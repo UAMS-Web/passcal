@@ -28,10 +28,10 @@ class ValidateImport extends Command
         // 1. Recurrence round-trip: stored recurrence → expansion === stored instances
         //    (instances were written verbatim from LiveWhale rows, so this proves
         //    the rule reproduces the source).
-        Event::query()->with('instances')->chunkById(500, function ($events) use ($expander, &$failures, &$checked) {
+        Event::query()->with('instances')->chunkById(500, function ($events) use ($expander, &$failures, &$checked): void {
             foreach ($events as $event) {
                 $expanded = collect($expander->expand($event))
-                    ->map(fn (CarbonImmutable $c) => $c->format('Y-m-d H:i'))
+                    ->map(fn (CarbonImmutable $c): string => $c->format('Y-m-d H:i'))
                     ->sort()->values()->all();
                 $stored = $event->instances
                     ->map(fn ($i) => $i->starts_at->format('Y-m-d H:i'))
@@ -51,6 +51,7 @@ class ValidateImport extends Command
                         ), 0, 4),
                     ];
                 }
+
                 $checked++;
             }
         });
@@ -96,13 +97,14 @@ class ValidateImport extends Command
         $stats = Event::query()
             ->selectRaw("recurrence, count(*) n")
             ->groupBy('recurrence')->pluck('n', 'recurrence');
-        $this->line('  Recurrence breakdown: ' . $stats->map(fn ($n, $k) => "$k=$n")->implode(', '));
+        $this->line('  Recurrence breakdown: ' . $stats->map(fn ($n, $k): string => "$k=$n")->implode(', '));
 
         if ($allOk) {
             $this->info('VALIDATION PASSED');
 
             return self::SUCCESS;
         }
+
         $this->error('VALIDATION FAILED');
 
         return self::FAILURE;

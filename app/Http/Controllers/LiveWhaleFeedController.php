@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
+use App\Services\Feeds\V2EventSerializer;
+use App\Models\EventInstance;
 use App\Models\Image;
 use App\Services\Feeds\FeedQuery;
 use App\Services\Feeds\V1EventSerializer;
@@ -23,12 +26,12 @@ class LiveWhaleFeedController extends Controller
         private readonly V1EventSerializer $serializer,
     ) {}
 
-    public function eventsV2(\Illuminate\Http\Request $request, string $filters = '')
+    public function eventsV2(Request $request, string $filters = '')
     {
         $started = microtime(true);
         $args = $this->feedQuery->parseSegments($filters);
         $responseFields = array_values(array_filter(array_map(
-            'trim',
+            trim(...),
             explode(',', $args['response_fields'][0] ?? ''),
         )));
 
@@ -38,9 +41,9 @@ class LiveWhaleFeedController extends Controller
         $total = (clone $query)->toBase()->getCountForPagination();
         $totalPages = max(1, (int) ceil($total / $perPage));
 
-        $v2 = app(\App\Services\Feeds\V2EventSerializer::class);
+        $v2 = app(V2EventSerializer::class);
         $data = $query->forPage($page, $perPage)->get()
-            ->map(fn ($i) => $v2->serialize($i, $responseFields, $this->feedQuery->windowStart))
+            ->map(fn (EventInstance $i) => $v2->serialize($i, $responseFields, $this->feedQuery->windowStart))
             ->all();
 
         $pageUrl = fn (int $p) => url('/live/json/v2/events' . ($filters ? '/' . $filters : '')) . ($p > 1 ? "?page={$p}" : '');
@@ -53,7 +56,7 @@ class LiveWhaleFeedController extends Controller
                 'page' => $page,
                 'total_pages' => $totalPages,
                 'response_fields' => $responseFields,
-                'supported_fields' => \App\Services\Feeds\V2EventSerializer::SUPPORTED_FIELDS,
+                'supported_fields' => V2EventSerializer::SUPPORTED_FIELDS,
                 'response_time' => round(microtime(true) - $started, 2),
             ],
             'links' => [
@@ -73,7 +76,7 @@ class LiveWhaleFeedController extends Controller
 
         return match ($format) {
             'json' => response()->json(
-                $instances->map(fn ($i) => $this->serializer->serialize($i, $this->feedQuery->windowStart))->all(),
+                $instances->map(fn (EventInstance $i): array => $this->serializer->serialize($i, $this->feedQuery->windowStart))->all(),
                 200,
                 ['Access-Control-Allow-Origin' => '*'],
                 JSON_UNESCAPED_SLASHES,
@@ -109,24 +112,29 @@ class LiveWhaleFeedController extends Controller
                     $lines[] = 'DTEND:' . CarbonImmutable::parse($instance->ends_at, 'UTC')->format('Ymd\THis\Z');
                 }
             }
+
             $lines[] = 'SUMMARY:' . $this->icalEscape($event->title);
             if ($event->location_text) {
                 $lines[] = 'LOCATION:' . $this->icalEscape($event->location_text);
             }
+
             if ($event->description) {
                 $lines[] = 'DESCRIPTION:' . $this->icalEscape(strip_tags($event->description));
                 $lines[] = 'X-LIVEWHALE-SUMMARY:' . $this->icalEscape($event->description);
             }
+
             $lines[] = 'URL:' . $this->serializer->eventUrl($event, $instance);
             if ($instance->is_canceled || $event->is_canceled) {
                 $lines[] = 'STATUS:CANCELLED';
             }
+
             $lines[] = 'X-LIVEWHALE-TYPE:events';
             $lines[] = 'X-LIVEWHALE-ID:' . ($instance->lw_id ?? $instance->id);
             $lines[] = 'X-LIVEWHALE-TIMEZONE:' . $event->timezone;
             if ($event->tags->isNotEmpty()) {
                 $lines[] = 'X-LIVEWHALE-TAGS:' . $this->icalEscape($event->tags->pluck('title')->implode('|'));
             }
+
             $lines[] = 'END:VEVENT';
         }
 
@@ -199,6 +207,7 @@ class LiveWhaleFeedController extends Controller
         if (! preg_match('#gid/(\d+)/(?:.*/)?([^/]+\.\w+)$#', 'gid/' . $path, $m)) {
             abort(404);
         }
+
         [, $gid, $file] = $m;
         // Strip LiveWhale's revision marker: name.rev.123456.jpg → name.jpg
         $file = preg_replace('/\.rev\.\d+(\.\w+)$/', '$1', $file);

@@ -56,7 +56,7 @@ class HarvestImages extends Command
                     $failed++;
                     $this->warn("  {$response->status()} {$url}");
                 }
-            } catch (\Throwable $e) {
+            } catch (\Throwable) {
                 $failed++;
                 $this->warn('  ERR ' . $url);
             }

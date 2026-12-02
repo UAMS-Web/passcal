@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Events\Pages;
 
+use App\Services\Recurrence\InstanceMaterializer;
 use App\Filament\Resources\Events\EventResource;
 use App\Services\Accessibility\PublishGate;
 use Filament\Actions\DeleteAction;
@@ -27,13 +28,14 @@ class EditEvent extends EditRecord
     protected function afterSave(): void
     {
         $record = $this->record->refresh();
-        app(\App\Services\Recurrence\InstanceMaterializer::class)->materialize($record);
+        app(InstanceMaterializer::class)->materialize($record);
         $result = app(PublishGate::class)->evaluate($record);
 
         if (! $result->passed()) {
             if ($record->status === 'published') {
                 $record->forceFill(['status' => 'pending'])->save();
             }
+
             Notification::make()
                 ->danger()
                 ->title($record->wasChanged('status') ? 'Unpublished: fix these accessibility issues' : 'Accessibility issues to fix before publishing')

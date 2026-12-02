@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Widgets\Schemas;
 
 use Filament\Forms\Components\KeyValue;
@@ -43,7 +45,7 @@ class WidgetForm
                     ->schema([
                         Placeholder::make('embed')
                             ->label('Paste into any page (WordPress, Statamic, plain HTML)')
-                            ->content(fn ($record) => new HtmlString(
+                            ->content(fn ($record): HtmlString => new HtmlString(
                                 $record
                                     ? '<pre style="white-space:pre-wrap;font-size:.8rem;background:#0f172a;color:#e2e8f0;padding:.75rem;border-radius:.5rem">'
                                         . e('<div class="lwcw" data-options="id=' . $record->id . '&format=html"></div>' . "\n"

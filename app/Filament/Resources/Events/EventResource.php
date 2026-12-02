@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Events;
 
+use Illuminate\Database\Eloquent\Builder;
 use App\Filament\Resources\Events\Pages\CreateEvent;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\Pages\ListEvents;
@@ -47,7 +48,7 @@ class EventResource extends Resource
     }
 
     /** Editors/publishers see their groups' events; curators and admins see all. */
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery();
         $user = auth()->user();

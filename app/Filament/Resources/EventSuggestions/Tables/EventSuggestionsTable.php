@@ -14,7 +14,7 @@ class EventSuggestionsTable
 {
     public static function configure(Table $table): Table
     {
-        $can = fn (EventSuggestion $record) => $record->status === 'pending'
+        $can = fn (EventSuggestion $record): bool => $record->status === 'pending'
             && auth()->user()?->can('publish', $record->event->replicate()->forceFill(['group_id' => $record->to_group_id]));
 
         return $table
@@ -23,7 +23,7 @@ class EventSuggestionsTable
                 TextColumn::make('event.group.name')->label('From'),
                 TextColumn::make('toGroup.name')->label('Suggested to'),
                 TextColumn::make('suggestedBy.name')->label('By'),
-                TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
+                TextColumn::make('status')->badge()->color(fn (string $state): string => match ($state) {
                     'pending' => 'warning',
                     'declined' => 'gray',
                     default => 'success',
@@ -43,7 +43,7 @@ class EventSuggestionsTable
                     ->icon('heroicon-o-link')
                     ->visible($can)
                     ->tooltip('Stays in sync with the original event')
-                    ->action(function (EventSuggestion $record) {
+                    ->action(function (EventSuggestion $record): void {
                         app(SharingService::class)->accept($record, linked: true);
                         Notification::make()->success()->title('Accepted as linked copy')->send();
                     }),
@@ -52,7 +52,7 @@ class EventSuggestionsTable
                     ->icon('heroicon-o-document-duplicate')
                     ->visible($can)
                     ->tooltip('Independent copy you can edit freely')
-                    ->action(function (EventSuggestion $record) {
+                    ->action(function (EventSuggestion $record): void {
                         app(SharingService::class)->accept($record, linked: false);
                         Notification::make()->success()->title('Copied — find it in Events as pending')->send();
                     }),

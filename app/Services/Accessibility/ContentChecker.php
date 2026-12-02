@@ -13,7 +13,6 @@ use App\Models\Event;
  */
 class ContentChecker
 {
-    /** @return CheckResult */
     public function check(Event $event): CheckResult
     {
         $result = new CheckResult;
@@ -59,16 +58,19 @@ class ContentChecker
         foreach ($xpath->query('//h1|//h2|//h3|//h4|//h5|//h6') as $h) {
             $levels[] = (int) substr($h->nodeName, 1);
         }
+
         if ($levels !== []) {
             if (min($levels) <= 2) {
                 $result->fail('heading_level', '1.3.1', "{$label}: use Heading 3 or smaller — Heading 1 and 2 are reserved for the page title and sections.");
             }
+
             $prev = null;
             foreach ($levels as $level) {
                 if ($prev !== null && $level > $prev + 1) {
                     $result->fail('heading_skip', '1.3.1', "{$label}: heading levels skip from h{$prev} to h{$level}; don't skip levels.");
                     break;
                 }
+
                 $prev = $level;
             }
         }
@@ -81,6 +83,7 @@ class ContentChecker
             foreach ($xpath->query('.//img[@alt]', $a) as $img) {
                 $hasImgAlt = $hasImgAlt || trim($img->getAttribute('alt')) !== '';
             }
+
             if ($text === '' && ! $hasImgAlt) {
                 $result->fail('empty_link', '2.4.4', "{$label}: a link has no text. Screen readers announce it as just \"link\".");
             } elseif (in_array(mb_strtolower($text), $meaningless, true)) {
