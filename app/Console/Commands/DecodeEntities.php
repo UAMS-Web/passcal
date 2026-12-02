@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
@@ -68,7 +70,7 @@ class DecodeEntities extends Command
             $total += $fixed;
         }
 
-        $this->info(($dry ? 'Dry run — ' : '') . "{$total} field(s) " . ($dry ? 'would be decoded.' : 'decoded.'));
+        $this->info(($dry ? 'Dry run — ' : '')."{$total} field(s) ".($dry ? 'would be decoded.' : 'decoded.'));
 
         return self::SUCCESS;
     }

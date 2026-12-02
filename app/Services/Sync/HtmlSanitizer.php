@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Sync;
 
 /**
@@ -22,7 +24,7 @@ class HtmlSanitizer
 
         // Plain text in, plain text out — wrapped as a paragraph.
         if ($html === strip_tags($html)) {
-            return '<p>' . nl2br(e(trim($html))) . '</p>';
+            return '<p>'.nl2br(e(trim($html))).'</p>';
         }
 
         // Strip Word/Outlook pseudo-namespaced tags before DOMDocument sees
@@ -37,7 +39,7 @@ class HtmlSanitizer
 
         $doc = new \DOMDocument;
         @$doc->loadHTML(
-            '<?xml encoding="utf-8"?><body>' . $html . '</body>',
+            '<?xml encoding="utf-8"?><body>'.$html.'</body>',
             LIBXML_NOERROR | LIBXML_NOWARNING,
         );
         $xpath = new \DOMXPath($doc);

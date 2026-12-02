@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Sync\Providers;
 
 use App\Models\LinkedCalendar;
@@ -28,7 +30,7 @@ class IcsProvider implements CalendarSyncProvider
         // Group expanded VEVENTs back into series by UID.
         $series = [];
         foreach ($vcal->select('VEVENT') as $vevent) {
-            $uid = (string) $vevent->UID ?: md5($vevent->SUMMARY . $vevent->DTSTART?->getValue());
+            $uid = (string) $vevent->UID ?: md5($vevent->SUMMARY.$vevent->DTSTART?->getValue());
             $series[$uid][] = $vevent;
         }
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Accessibility;
 
 /**
@@ -42,7 +44,7 @@ class AuthorHtmlSanitizer
 
         $doc = new \DOMDocument;
         @$doc->loadHTML(
-            '<?xml encoding="utf-8"?><body>' . $html . '</body>',
+            '<?xml encoding="utf-8"?><body>'.$html.'</body>',
             LIBXML_NOERROR | LIBXML_NOWARNING,
         );
         $body = $doc->getElementsByTagName('body')->item(0);

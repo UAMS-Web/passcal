@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Sync\Providers;
 
 use App\Models\LinkedCalendar;
@@ -34,13 +36,13 @@ class GraphProvider implements CalendarSyncProvider
     public function fetch(LinkedCalendar $calendar, CarbonImmutable $from, CarbonImmutable $until): array
     {
         $mailbox = $calendar->url;
-        $base = self::GRAPH . "/users/{$mailbox}";
+        $base = self::GRAPH."/users/{$mailbox}";
         if ($calendarId = $calendar->sync_state['calendar_id'] ?? null) {
             $base .= "/calendars/{$calendarId}";
         }
 
         $events = [];
-        $url = $base . '/calendarView';
+        $url = $base.'/calendarView';
         $query = [
             'startDateTime' => $from->toIso8601String(),
             'endDateTime' => $until->toIso8601String(),

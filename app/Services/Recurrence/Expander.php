@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Recurrence;
 
 use App\Models\Event;
@@ -41,12 +43,12 @@ class Expander
     }
 
     /**
-     * @param CarbonImmutable $localStart DTSTART in the event's local timezone
+     * @param  CarbonImmutable  $localStart  DTSTART in the event's local timezone
      * @return CarbonImmutable[] occurrence starts, UTC
      */
     public function expandRrule(string $rrule, CarbonImmutable $localStart): array
     {
-        $rule = new RRule('RRULE:' . $rrule, $localStart->toDateTime());
+        $rule = new RRule('RRULE:'.$rrule, $localStart->toDateTime());
 
         $out = [];
         // php-rrule yields occurrences already in DTSTART's timezone with
@@ -62,8 +64,8 @@ class Expander
     }
 
     /**
-     * @param CarbonImmutable[] $occurrences UTC
-     * @param string[] $exdates local wall-clock "Y-m-d H:i:s"
+     * @param  CarbonImmutable[]  $occurrences  UTC
+     * @param  string[]  $exdates  local wall-clock "Y-m-d H:i:s"
      * @return CarbonImmutable[]
      */
     private function applyExdates(array $occurrences, array $exdates, string $timezone): array

@@ -1,15 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Registration;
 use App\Services\Registration\EventFullException;
 use App\Services\Registration\RegistrationClosedException;
 use App\Services\Registration\RegistrationService;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 class RegistrationController extends Controller
