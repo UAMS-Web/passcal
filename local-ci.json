@@ -55,8 +55,8 @@
       ]
     },
     {
-      "name": "phpunit",
-      "run": "php artisan test --compact",
+      "name": "pest",
+      "run": "vendor/bin/pest --compact",
       "paths": [
         "**/*.php",
         "!vendor/**",
