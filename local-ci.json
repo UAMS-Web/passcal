@@ -8,7 +8,7 @@
       "wp-config\\.php$",
       "\\.sql(\\.gz)?$",
       "\\.(csv|tsv|xlsx?)$",
-      "\\.env(\\.|$)",
+      "(^|/)\\.env(\\.(local|production|prod|staging|testing|backup))?$",
       "\\.pem$",
       "\\.key$"
     ]
