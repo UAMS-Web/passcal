@@ -35,6 +35,9 @@ The long-form documentation lives in the [wiki](https://github.com/UAMS-Web/pass
 
 ## Tests
 
+The suite runs on Pest (PHPUnit remains the engine). Either entry point works:
+
 ```sh
+vendor/bin/pest
 php artisan test
 ```
