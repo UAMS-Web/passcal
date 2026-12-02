@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Groups\RelationManagers;
 
 use App\Models\Group;
@@ -43,7 +45,7 @@ class UsersRelationManager extends RelationManager
     {
         $user = Filament::auth()->user();
 
-        return (bool) ($user?->is_admin || $user?->isCurator());
+        return $user?->is_admin || $user?->isCurator();
     }
 
     public function form(Schema $schema): Schema

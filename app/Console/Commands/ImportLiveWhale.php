@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\Event;
@@ -93,6 +95,7 @@ class ImportLiveWhale extends Command
         ] as $table) {
             DB::table($table)->truncate();
         }
+
         DB::table('users')->whereNotNull('lw_id')->delete();
         DB::statement('SET FOREIGN_KEY_CHECKS=1');
         $this->line('Truncated PassCal tables.');
@@ -104,7 +107,7 @@ class ImportLiveWhale extends Command
             // directory holds a full URL ("https://calendar.uams.edu/get-healthy-uams/"); keep the path slug.
             $slug = trim((string) parse_url((string) $row->directory, PHP_URL_PATH), '/') ?: Str::slug($row->fullname);
             if (Group::where('slug', $slug)->where('lw_id', '!=', $row->id)->exists()) {
-                $slug .= '-' . $row->id;
+                $slug .= '-'.$row->id;
             }
 
             $group = Group::updateOrCreate(['lw_id' => $row->id], [
@@ -116,7 +119,8 @@ class ImportLiveWhale extends Command
             ]);
             $this->groupMap[$row->id] = $group->id;
         }
-        $this->line('Groups: ' . count($this->groupMap));
+
+        $this->line('Groups: '.count($this->groupMap));
     }
 
     private function importUsers(): void
@@ -139,14 +143,14 @@ class ImportLiveWhale extends Command
                 default => 'editor',
             };
 
-            $email = $row->email ?: $row->username . '@placeholder.uams.edu';
+            $email = $row->email ?: $row->username.'@placeholder.uams.edu';
             // Some people have two LiveWhale accounts sharing an email; suffix duplicates.
             if (User::where('email', $email)->where('lw_id', '!=', $row->id)->exists()) {
                 $email = preg_replace('/@/', "+lw{$row->id}@", $email, 1);
             }
 
             $user = User::updateOrCreate(['lw_id' => $row->id], [
-                'name' => trim(($row->firstname . ' ' . $row->lastname)) ?: $row->username,
+                'name' => trim(($row->firstname.' '.$row->lastname)) ?: $row->username,
                 'username' => $row->username,
                 'email' => $email,
                 // Passwords don't migrate (unknown hash + SSO planned): random, reset at onboarding.
@@ -165,8 +169,10 @@ class ImportLiveWhale extends Command
                     ]);
                 }
             }
+
             $count++;
         }
+
         $this->line("Users: {$count}");
     }
 
@@ -184,7 +190,8 @@ class ImportLiveWhale extends Command
             ]);
             $this->typeMap[$row->id] = $type->id;
         }
-        $this->line('Event types: ' . count($this->typeMap));
+
+        $this->line('Event types: '.count($this->typeMap));
     }
 
     private function importTags(): void
@@ -197,7 +204,8 @@ class ImportLiveWhale extends Command
             ]);
             $this->tagMap[$row->id] = $tag->id;
         }
-        $this->line('Tags: ' . count($this->tagMap));
+
+        $this->line('Tags: '.count($this->tagMap));
     }
 
     private function importPresetPlaces(): void
@@ -215,12 +223,13 @@ class ImportLiveWhale extends Command
             $this->placeCache[$this->placeKey($row)] = $place->id;
             $count++;
         }
+
         $this->line("Preset places: {$count}");
     }
 
     private function placeKey(object $row): string
     {
-        return mb_strtolower(trim($row->title)) . '|' . round((float) $row->latitude, 5) . '|' . round((float) $row->longitude, 5);
+        return mb_strtolower(trim($row->title)).'|'.round((float) $row->latitude, 5).'|'.round((float) $row->longitude, 5);
     }
 
     /** Find-or-create a PassCal place for an ad-hoc LiveWhale place row (dedupe by title+coords). */
@@ -230,15 +239,14 @@ class ImportLiveWhale extends Command
         if (! $row || trim($row->title) === '') {
             return null;
         }
+
         $key = $this->placeKey($row);
-        if (! isset($this->placeCache[$key])) {
-            $this->placeCache[$key] = Place::create([
-                'title' => $this->text(trim($row->title)),
-                'latitude' => $row->latitude ?: null,
-                'longitude' => $row->longitude ?: null,
-                'is_preset' => false,
-            ])->id;
-        }
+        $this->placeCache[$key] ??= Place::create([
+            'title' => $this->text(trim($row->title)),
+            'latitude' => $row->latitude ?: null,
+            'longitude' => $row->longitude ?: null,
+            'is_preset' => false,
+        ])->id;
 
         return $this->placeCache[$key];
     }
@@ -258,7 +266,8 @@ class ImportLiveWhale extends Command
             ]);
             $this->imageMap[$row->id] = $image->id;
         }
-        $this->line('Images: ' . count($this->imageMap));
+
+        $this->line('Images: '.count($this->imageMap));
     }
 
     private function importWidgets(): void
@@ -279,6 +288,7 @@ class ImportLiveWhale extends Command
             ]);
             $count++;
         }
+
         $this->line("Widgets: {$count} (ids preserved)");
     }
 
@@ -294,6 +304,7 @@ class ImportLiveWhale extends Command
 
                 continue;
             }
+
             LinkedCalendar::updateOrCreate(['lw_id' => $row->id], [
                 'group_id' => $this->groupMap[$row->gid] ?? array_values($this->groupMap)[0],
                 'title' => $this->text($row->title),
@@ -304,6 +315,7 @@ class ImportLiveWhale extends Command
             ]);
             $live++;
         }
+
         $this->line("Linked calendars: {$live} imported, {$dead} dead (cal.uams.edu) skipped");
     }
 
@@ -337,7 +349,7 @@ class ImportLiveWhale extends Command
             $bar->advance();
         }
 
-        foreach ($series as $eid => $seriesRows) {
+        foreach ($series as $seriesRows) {
             $seriesRows = $seriesRows->sortBy('date_dt')->values();
             $master = $seriesRows->first();
 
@@ -349,10 +361,10 @@ class ImportLiveWhale extends Command
             $exdates = null;
             if ($rrule !== null) {
                 $expandedSet = array_map(
-                    fn ($c) => $c->format('Y-m-d H:i'),
+                    fn (CarbonImmutable $c): string => $c->format('Y-m-d H:i'),
                     $this->expander->expandRrule($rrule, $localStart),
                 );
-                $sourceSet = $seriesRows->map(fn ($r) => CarbonImmutable::parse($r->date_dt, 'UTC')->format('Y-m-d H:i'))->all();
+                $sourceSet = $seriesRows->map(fn ($r): string => CarbonImmutable::parse($r->date_dt, 'UTC')->format('Y-m-d H:i'))->all();
                 $missing = array_diff($expandedSet, $sourceSet);   // in rule, deleted by editor
                 $extra = array_diff($sourceSet, $expandedSet);     // outside the rule
 
@@ -361,7 +373,7 @@ class ImportLiveWhale extends Command
                     // keep the editable rule, record deletions as EXDATEs.
                     $recurrence = 'rrule';
                     $exdates = array_values(array_map(
-                        fn (string $utc) => CarbonImmutable::parse($utc, 'UTC')->setTimezone($tz)->format('Y-m-d H:i:s'),
+                        fn (string $utc): string => CarbonImmutable::parse($utc, 'UTC')->setTimezone($tz)->format('Y-m-d H:i:s'),
                         $missing,
                     )) ?: null;
                 }
@@ -377,6 +389,7 @@ class ImportLiveWhale extends Command
             } else {
                 $rdateFallback++;
             }
+
             $bar->advance();
         }
 
@@ -413,7 +426,7 @@ class ImportLiveWhale extends Command
 
         $rdates = null;
         if ($recurrence === 'rdate') {
-            $rdates = $seriesRows->map(fn ($r) => [
+            $rdates = $seriesRows->map(fn ($r): array => [
                 'start' => CarbonImmutable::parse($r->date_dt, 'UTC')->setTimezone($tz)->format('Y-m-d H:i:s'),
                 'end' => $r->date2_dt ? CarbonImmutable::parse($r->date2_dt, 'UTC')->setTimezone($tz)->format('Y-m-d H:i:s') : null,
             ])->values()->all();
@@ -462,7 +475,7 @@ class ImportLiveWhale extends Command
                 'online_button_label' => $master->online_button_label,
                 'online_instructions' => $master->online_instructions,
                 'is_starred' => (bool) $master->is_starred,
-                'is_canceled' => $seriesRows->every(fn ($r) => (bool) $r->is_canceled),
+                'is_canceled' => $seriesRows->every(fn ($r): bool => (bool) $r->is_canceled),
                 'has_registration' => (bool) $master->has_registration,
                 'registration_limit' => $master->registration_limit,
                 'registration_opens_at' => $master->registration_open,
@@ -479,7 +492,7 @@ class ImportLiveWhale extends Command
         $event->types()->sync($linkIds($typeLinks)->map(fn ($id) => $this->typeMap[$id] ?? null)->filter()->all());
         $event->images()->sync(
             $linkIds($imageLinks)->map(fn ($id) => $this->imageMap[$id] ?? null)->filter()->values()
-                ->mapWithKeys(fn ($id, $i) => [$id => ['position' => $i]])->all(),
+                ->mapWithKeys(fn ($id, $i): array => [$id => ['position' => $i]])->all(),
         );
 
         return $event;
@@ -488,7 +501,7 @@ class ImportLiveWhale extends Command
     private function syncInstances(Event $event, $rows): void
     {
         $event->instances()->delete();
-        $event->instances()->createMany($rows->map(fn ($r) => [
+        $event->instances()->createMany($rows->map(fn ($r): array => [
             'starts_at' => $r->date_dt,
             'ends_at' => $r->date2_dt,
             'is_canceled' => (bool) $r->is_canceled,
@@ -519,6 +532,7 @@ class ImportLiveWhale extends Command
             ]);
             $count++;
         }
+
         $this->line("Registration archive: {$count}");
     }
 }

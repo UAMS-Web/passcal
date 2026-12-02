@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Events\Pages;
 
 use App\Filament\Resources\Events\EventResource;
@@ -22,6 +24,7 @@ class CreateEvent extends CreateRecord
             if ($record->status === 'published') {
                 $record->forceFill(['status' => 'pending'])->save();
             }
+
             Notification::make()
                 ->danger()
                 ->title('Saved, but not published: fix these accessibility issues')

@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Events\Schemas;
 
 use App\Services\Accessibility\AuthorHtmlSanitizer;
+use App\Services\Sync\HtmlSanitizer;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\RichEditor;
@@ -24,7 +27,7 @@ use Illuminate\Support\HtmlString;
 class EventForm
 {
     /** Description: the only fully rich field. */
-    private const DESCRIPTION_TOOLBAR = [
+    private const array DESCRIPTION_TOOLBAR = [
         ['bold', 'italic', 'link'],
         ['h3'],
         ['bulletList', 'orderedList', 'blockquote'],
@@ -32,7 +35,7 @@ class EventForm
     ];
 
     /** Online instructions: minimal — no headings or blockquote. */
-    private const MINIMAL_TOOLBAR = [
+    private const array MINIMAL_TOOLBAR = [
         ['bold', 'italic', 'link'],
         ['bulletList', 'orderedList'],
         ['undo', 'redo'],
@@ -47,13 +50,13 @@ class EventForm
                 Placeholder::make('a11y_failures')
                     ->label('Accessibility issues to fix before this can publish')
                     ->columnSpanFull()
-                    ->visible(fn ($record) => filled($record?->a11y_report['failures'] ?? null))
-                    ->content(fn ($record) => new HtmlString(
+                    ->visible(fn ($record): bool => filled($record?->a11y_report['failures'] ?? null))
+                    ->content(fn ($record): HtmlString => new HtmlString(
                         '<ul style="list-style:disc;padding-left:1.25rem;color:#b91c1c">'
-                        . collect($record->a11y_report['failures'])
-                            ->map(fn ($f) => '<li><strong>WCAG ' . e($f['criterion']) . ':</strong> ' . e($f['message']) . '</li>')
+                        .collect($record->a11y_report['failures'])
+                            ->map(fn ($f): string => '<li><strong>WCAG '.e($f['criterion']).':</strong> '.e($f['message']).'</li>')
                             ->implode('')
-                        . '</ul>',
+                        .'</ul>',
                     )),
 
                 Section::make('Event')
@@ -69,7 +72,7 @@ class EventForm
                             ->rows(2)
                             ->maxLength(300)
                             ->helperText('Short plain-text teaser shown in listings. No formatting.')
-                            ->dehydrateStateUsing(fn (?string $state) => filled($state) ? trim(strip_tags($state)) : null),
+                            ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? trim(strip_tags($state)) : null),
                         RichEditor::make('description')
                             ->columnSpanFull()
                             ->toolbarButtons(self::DESCRIPTION_TOOLBAR)
@@ -120,11 +123,11 @@ class EventForm
                         Placeholder::make('legacy_contact')
                             ->label('Imported contact info (replaced by the fields above once filled in)')
                             ->columnSpanFull()
-                            ->visible(fn ($record) => filled($record?->contact_info) && blank($record?->contact_name) && blank($record?->contact_email))
-                            ->content(fn ($record) => new HtmlString(
+                            ->visible(fn ($record): bool => filled($record?->contact_info) && blank($record?->contact_name) && blank($record?->contact_email))
+                            ->content(fn ($record): HtmlString => new HtmlString(
                                 '<div style="color:#6b7280">'
-                                . app(\App\Services\Sync\HtmlSanitizer::class)->sanitize($record->contact_info)
-                                . '</div>',
+                                .app(HtmlSanitizer::class)->sanitize($record->contact_info)
+                                .'</div>',
                             )),
                     ]),
 
@@ -156,7 +159,7 @@ class EventForm
                         Toggle::make('has_wait_list')->label('Waitlist when full')->live()->inline(false)
                             ->visible(fn ($get) => $get('has_registration')),
                         TextInput::make('wait_list_limit')->numeric()->minValue(1)
-                            ->visible(fn ($get) => $get('has_registration') && $get('has_wait_list')),
+                            ->visible(fn ($get): bool => $get('has_registration') && $get('has_wait_list')),
                         DateTimePicker::make('registration_opens_at')->seconds(false)
                             ->visible(fn ($get) => $get('has_registration')),
                         DateTimePicker::make('registration_closes_at')->seconds(false)
