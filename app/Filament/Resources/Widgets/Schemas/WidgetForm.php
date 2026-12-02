@@ -48,9 +48,9 @@ class WidgetForm
                             ->content(fn ($record): HtmlString => new HtmlString(
                                 $record
                                     ? '<pre style="white-space:pre-wrap;font-size:.8rem;background:#0f172a;color:#e2e8f0;padding:.75rem;border-radius:.5rem">'
-                                        . e('<div class="lwcw" data-options="id=' . $record->id . '&format=html"></div>' . "\n"
-                                        . '<script type="text/javascript" id="lw_lwcw" src="' . url('/livewhale/theme/core/scripts/lwcw.js') . '"></script>')
-                                        . '</pre>'
+                                        .e('<div class="lwcw" data-options="id='.$record->id.'&format=html"></div>'."\n"
+                                        .'<script type="text/javascript" id="lw_lwcw" src="'.url('/livewhale/theme/core/scripts/lwcw.js').'"></script>')
+                                        .'</pre>'
                                     : '<em>Save the widget first to get its embed code.</em>',
                             )),
                     ])->hiddenOn('create'),

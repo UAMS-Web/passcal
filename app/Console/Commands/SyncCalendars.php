@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\LinkedCalendar;
@@ -25,8 +27,12 @@ class SyncCalendars extends Command
                 $stats = $sync->sync($calendar);
                 $this->line(sprintf(
                     '%s [%s]: %d synced (%d published, %d in a11y queue), %d removed',
-                    $calendar->title, $calendar->provider,
-                    $stats['synced'], $stats['published'], $stats['queued'], $stats['removed'],
+                    $calendar->title,
+                    $calendar->provider,
+                    $stats['synced'],
+                    $stats['published'],
+                    $stats['queued'],
+                    $stats['removed'],
                 ));
             } catch (\Throwable $e) {
                 $failures++;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Feeds;
 
-use Carbon\CarbonImmutable;
 use App\Models\EventInstance;
+use Carbon\CarbonImmutable;
 
 /**
  * LiveWhale JSON API v2 item shape: the v1 fields regrouped behind

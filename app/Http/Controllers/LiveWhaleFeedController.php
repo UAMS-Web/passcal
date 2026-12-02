@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Services\Feeds\V2EventSerializer;
 use App\Models\EventInstance;
 use App\Models\Image;
 use App\Services\Feeds\FeedQuery;
 use App\Services\Feeds\V1EventSerializer;
+use App\Services\Feeds\V2EventSerializer;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 
@@ -46,7 +48,7 @@ class LiveWhaleFeedController extends Controller
             ->map(fn (EventInstance $i) => $v2->serialize($i, $responseFields, $this->feedQuery->windowStart))
             ->all();
 
-        $pageUrl = fn (int $p) => url('/live/json/v2/events' . ($filters ? '/' . $filters : '')) . ($p > 1 ? "?page={$p}" : '');
+        $pageUrl = fn (int $p) => url('/live/json/v2/events'.($filters ? '/'.$filters : '')).($p > 1 ? "?page={$p}" : '');
 
         return response()->json([
             'meta' => [
@@ -99,40 +101,40 @@ class LiveWhaleFeedController extends Controller
         foreach ($instances as $instance) {
             $event = $instance->event;
             $start = CarbonImmutable::parse($instance->starts_at, 'UTC');
-            $uid = ($instance->lw_id ?? 'pc-' . $instance->id) . '@passcal';
+            $uid = ($instance->lw_id ?? 'pc-'.$instance->id).'@passcal';
 
             $lines[] = 'BEGIN:VEVENT';
-            $lines[] = 'UID:' . $uid;
-            $lines[] = 'DTSTAMP:' . CarbonImmutable::now()->format('Ymd\THis\Z');
+            $lines[] = 'UID:'.$uid;
+            $lines[] = 'DTSTAMP:'.CarbonImmutable::now()->format('Ymd\THis\Z');
             if ($event->is_all_day) {
-                $lines[] = 'DTSTART;VALUE=DATE:' . $start->setTimezone($event->timezone)->format('Ymd');
+                $lines[] = 'DTSTART;VALUE=DATE:'.$start->setTimezone($event->timezone)->format('Ymd');
             } else {
-                $lines[] = 'DTSTART:' . $start->format('Ymd\THis\Z');
+                $lines[] = 'DTSTART:'.$start->format('Ymd\THis\Z');
                 if ($instance->ends_at) {
-                    $lines[] = 'DTEND:' . CarbonImmutable::parse($instance->ends_at, 'UTC')->format('Ymd\THis\Z');
+                    $lines[] = 'DTEND:'.CarbonImmutable::parse($instance->ends_at, 'UTC')->format('Ymd\THis\Z');
                 }
             }
 
-            $lines[] = 'SUMMARY:' . $this->icalEscape($event->title);
+            $lines[] = 'SUMMARY:'.$this->icalEscape($event->title);
             if ($event->location_text) {
-                $lines[] = 'LOCATION:' . $this->icalEscape($event->location_text);
+                $lines[] = 'LOCATION:'.$this->icalEscape($event->location_text);
             }
 
             if ($event->description) {
-                $lines[] = 'DESCRIPTION:' . $this->icalEscape(strip_tags($event->description));
-                $lines[] = 'X-LIVEWHALE-SUMMARY:' . $this->icalEscape($event->description);
+                $lines[] = 'DESCRIPTION:'.$this->icalEscape(strip_tags($event->description));
+                $lines[] = 'X-LIVEWHALE-SUMMARY:'.$this->icalEscape($event->description);
             }
 
-            $lines[] = 'URL:' . $this->serializer->eventUrl($event, $instance);
+            $lines[] = 'URL:'.$this->serializer->eventUrl($event, $instance);
             if ($instance->is_canceled || $event->is_canceled) {
                 $lines[] = 'STATUS:CANCELLED';
             }
 
             $lines[] = 'X-LIVEWHALE-TYPE:events';
-            $lines[] = 'X-LIVEWHALE-ID:' . ($instance->lw_id ?? $instance->id);
-            $lines[] = 'X-LIVEWHALE-TIMEZONE:' . $event->timezone;
+            $lines[] = 'X-LIVEWHALE-ID:'.($instance->lw_id ?? $instance->id);
+            $lines[] = 'X-LIVEWHALE-TIMEZONE:'.$event->timezone;
             if ($event->tags->isNotEmpty()) {
-                $lines[] = 'X-LIVEWHALE-TAGS:' . $this->icalEscape($event->tags->pluck('title')->implode('|'));
+                $lines[] = 'X-LIVEWHALE-TAGS:'.$this->icalEscape($event->tags->pluck('title')->implode('|'));
             }
 
             $lines[] = 'END:VEVENT';
@@ -140,14 +142,14 @@ class LiveWhaleFeedController extends Controller
 
         $lines[] = 'END:VCALENDAR';
 
-        $body = implode("\r\n", array_map($this->icalFold(...), $lines)) . "\r\n";
+        $body = implode("\r\n", array_map($this->icalFold(...), $lines))."\r\n";
 
         return response($body, 200, ['Content-Type' => 'text/calendar; charset=UTF-8']);
     }
 
     private function icalEscape(string $value): string
     {
-        return str_replace(["\\", "\n", "\r", ',', ';'], ["\\\\", '\n', '', '\,', '\;'], $value);
+        return str_replace(['\\', "\n", "\r", ',', ';'], ['\\\\', '\n', '', '\,', '\;'], $value);
     }
 
     /** RFC 5545 §3.1: lines over 75 octets are folded with CRLF + space. */
@@ -161,7 +163,7 @@ class LiveWhaleFeedController extends Controller
         $rest = substr($line, strlen($folded));
         while ($rest !== '') {
             $chunk = mb_strcut($rest, 0, 74);
-            $folded .= "\r\n " . $chunk;
+            $folded .= "\r\n ".$chunk;
             $rest = substr($rest, strlen($chunk));
         }
 
@@ -175,27 +177,27 @@ class LiveWhaleFeedController extends Controller
             $event = $instance->event;
             $start = CarbonImmutable::parse($instance->starts_at, 'UTC');
             $items .= '<item>'
-                . '<title>' . e($event->title) . '</title>'
-                . '<link>' . e($this->serializer->eventUrl($event, $instance)) . '</link>'
-                . '<guid isPermaLink="false">' . ($instance->lw_id ?? 'pc-' . $instance->id) . '</guid>'
-                . '<pubDate>' . $start->toRssString() . '</pubDate>'
-                . '<description>' . e(strip_tags((string) $event->description)) . '</description>'
-                . '<livewhale:type>events</livewhale:type>'
-                . '<livewhale:id>' . ($instance->lw_id ?? $instance->id) . '</livewhale:id>'
-                . '<livewhale:timezone>' . e($event->timezone) . '</livewhale:timezone>'
-                . '<livewhale:all_day>' . ($event->is_all_day ? '1' : '') . '</livewhale:all_day>'
-                . '</item>';
+                .'<title>'.e($event->title).'</title>'
+                .'<link>'.e($this->serializer->eventUrl($event, $instance)).'</link>'
+                .'<guid isPermaLink="false">'.($instance->lw_id ?? 'pc-'.$instance->id).'</guid>'
+                .'<pubDate>'.$start->toRssString().'</pubDate>'
+                .'<description>'.e(strip_tags((string) $event->description)).'</description>'
+                .'<livewhale:type>events</livewhale:type>'
+                .'<livewhale:id>'.($instance->lw_id ?? $instance->id).'</livewhale:id>'
+                .'<livewhale:timezone>'.e($event->timezone).'</livewhale:timezone>'
+                .'<livewhale:all_day>'.($event->is_all_day ? '1' : '').'</livewhale:all_day>'
+                .'</item>';
         }
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'
-            . '<rss version="2.0" xmlns:livewhale="http://www.livewhale.com/rss-module">'
-            . '<channel>'
-            . '<title>' . e(config('app.name')) . ' Events</title>'
-            . '<link>' . e(url('/')) . '</link>'
-            . '<description>Upcoming events</description>'
-            . '<generator>PassCal</generator>'
-            . $items
-            . '</channel></rss>';
+            .'<rss version="2.0" xmlns:livewhale="http://www.livewhale.com/rss-module">'
+            .'<channel>'
+            .'<title>'.e(config('app.name')).' Events</title>'
+            .'<link>'.e(url('/')).'</link>'
+            .'<description>Upcoming events</description>'
+            .'<generator>PassCal</generator>'
+            .$items
+            .'</channel></rss>';
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
@@ -204,7 +206,7 @@ class LiveWhaleFeedController extends Controller
     public function image(string $path)
     {
         // Accept both "gid/52/file.jpg" and transform forms "gid/52/width/80/.../file.jpg".
-        if (! preg_match('#gid/(\d+)/(?:.*/)?([^/]+\.\w+)$#', 'gid/' . $path, $m)) {
+        if (! preg_match('#gid/(\d+)/(?:.*/)?([^/]+\.\w+)$#', 'gid/'.$path, $m)) {
             abort(404);
         }
 

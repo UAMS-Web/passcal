@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
 use App\Mail\EventSubmitted;
 use App\Models\Event;
 use App\Models\Group;
 use App\Services\Accessibility\PublishGate;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 
@@ -48,15 +50,15 @@ class SubmissionController extends Controller
 
         $tz = config('passcal.timezone', 'America/Chicago');
         $allDay = (bool) ($data['all_day'] ?? false);
-        $start = CarbonImmutable::parse($data['date'] . ' ' . ($allDay ? '00:00' : $data['start_time']), $tz);
+        $start = CarbonImmutable::parse($data['date'].' '.($allDay ? '00:00' : $data['start_time']), $tz);
         $end = (! $allDay && filled($data['end_time'] ?? null))
-            ? CarbonImmutable::parse($data['date'] . ' ' . $data['end_time'], $tz)
+            ? CarbonImmutable::parse($data['date'].' '.$data['end_time'], $tz)
             : null;
 
         $event = Event::create([
             'group_id' => $data['group_id'],
             'title' => $data['title'],
-            'description' => '<p>' . nl2br(e(trim($data['description']))) . '</p>',
+            'description' => '<p>'.nl2br(e(trim($data['description']))).'</p>',
             'status' => 'pending',
             'visibility' => 'public',
             'starts_at' => $start->utc(),

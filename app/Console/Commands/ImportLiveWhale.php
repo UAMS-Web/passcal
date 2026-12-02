@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\Event;
@@ -105,7 +107,7 @@ class ImportLiveWhale extends Command
             // directory holds a full URL ("https://calendar.uams.edu/get-healthy-uams/"); keep the path slug.
             $slug = trim((string) parse_url((string) $row->directory, PHP_URL_PATH), '/') ?: Str::slug($row->fullname);
             if (Group::where('slug', $slug)->where('lw_id', '!=', $row->id)->exists()) {
-                $slug .= '-' . $row->id;
+                $slug .= '-'.$row->id;
             }
 
             $group = Group::updateOrCreate(['lw_id' => $row->id], [
@@ -118,7 +120,7 @@ class ImportLiveWhale extends Command
             $this->groupMap[$row->id] = $group->id;
         }
 
-        $this->line('Groups: ' . count($this->groupMap));
+        $this->line('Groups: '.count($this->groupMap));
     }
 
     private function importUsers(): void
@@ -141,14 +143,14 @@ class ImportLiveWhale extends Command
                 default => 'editor',
             };
 
-            $email = $row->email ?: $row->username . '@placeholder.uams.edu';
+            $email = $row->email ?: $row->username.'@placeholder.uams.edu';
             // Some people have two LiveWhale accounts sharing an email; suffix duplicates.
             if (User::where('email', $email)->where('lw_id', '!=', $row->id)->exists()) {
                 $email = preg_replace('/@/', "+lw{$row->id}@", $email, 1);
             }
 
             $user = User::updateOrCreate(['lw_id' => $row->id], [
-                'name' => trim(($row->firstname . ' ' . $row->lastname)) ?: $row->username,
+                'name' => trim(($row->firstname.' '.$row->lastname)) ?: $row->username,
                 'username' => $row->username,
                 'email' => $email,
                 // Passwords don't migrate (unknown hash + SSO planned): random, reset at onboarding.
@@ -189,7 +191,7 @@ class ImportLiveWhale extends Command
             $this->typeMap[$row->id] = $type->id;
         }
 
-        $this->line('Event types: ' . count($this->typeMap));
+        $this->line('Event types: '.count($this->typeMap));
     }
 
     private function importTags(): void
@@ -203,7 +205,7 @@ class ImportLiveWhale extends Command
             $this->tagMap[$row->id] = $tag->id;
         }
 
-        $this->line('Tags: ' . count($this->tagMap));
+        $this->line('Tags: '.count($this->tagMap));
     }
 
     private function importPresetPlaces(): void
@@ -227,7 +229,7 @@ class ImportLiveWhale extends Command
 
     private function placeKey(object $row): string
     {
-        return mb_strtolower(trim($row->title)) . '|' . round((float) $row->latitude, 5) . '|' . round((float) $row->longitude, 5);
+        return mb_strtolower(trim($row->title)).'|'.round((float) $row->latitude, 5).'|'.round((float) $row->longitude, 5);
     }
 
     /** Find-or-create a PassCal place for an ad-hoc LiveWhale place row (dedupe by title+coords). */
@@ -265,7 +267,7 @@ class ImportLiveWhale extends Command
             $this->imageMap[$row->id] = $image->id;
         }
 
-        $this->line('Images: ' . count($this->imageMap));
+        $this->line('Images: '.count($this->imageMap));
     }
 
     private function importWidgets(): void
