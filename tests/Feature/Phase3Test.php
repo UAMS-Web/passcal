@@ -184,6 +184,8 @@ class Phase3Test extends TestCase
 
     public function test_graph_webhook_validation_handshake(): void
     {
+        config(['passcal.graph.webhook_secret' => 'shared-secret']);
+
         $this->post('/webhooks/graph?validationToken=abc123')
             ->assertOk()
             ->assertHeader('Content-Type', 'text/plain; charset=UTF-8')

@@ -11,20 +11,28 @@ use Illuminate\Http\Request;
  * Outlook→PassCal updates. Subscriptions are created against this endpoint
  * with a clientState secret; notifications trigger a resync of the matching
  * linked calendar.
+ *
+ * The clientState secret is the only thing that tells a Graph notification
+ * from a forged one, so the endpoint answers 503 until
+ * PASSCAL_GRAPH_WEBHOOK_SECRET is set.
  */
 class GraphWebhookController extends Controller
 {
     public function __invoke(Request $request, CalendarSync $sync)
     {
+        $secret = (string) config('passcal.graph.webhook_secret');
+
+        abort_if($secret === '', 503, 'Graph webhook secret is not configured.');
+
         // Subscription handshake: echo validationToken as text/plain.
         if ($token = $request->query('validationToken')) {
             return response($token, 200, ['Content-Type' => 'text/plain']);
         }
 
-        $secret = config('passcal.graph.webhook_secret');
-
         foreach ($request->json('value', []) as $notification) {
-            if ($secret && ($notification['clientState'] ?? null) !== $secret) {
+            $clientState = $notification['clientState'] ?? null;
+
+            if (! is_string($clientState) || ! hash_equals($secret, $clientState)) {
                 continue; // not ours
             }
 
