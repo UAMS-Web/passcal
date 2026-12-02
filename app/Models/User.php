@@ -47,4 +47,10 @@ class User extends Authenticatable implements FilamentUser
     {
         return $this->groups()->wherePivot('role', 'curator')->exists();
     }
+
+    /** Whether the user holds any role in the given group. */
+    public function isMemberOf(?int $groupId): bool
+    {
+        return $groupId !== null && $this->groups()->where('groups.id', $groupId)->exists();
+    }
 }

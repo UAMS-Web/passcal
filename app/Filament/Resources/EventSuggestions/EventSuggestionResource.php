@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class EventSuggestionResource extends Resource
 {
@@ -28,6 +29,25 @@ class EventSuggestionResource extends Resource
     public static function table(Table $table): Table
     {
         return EventSuggestionsTable::configure($table);
+    }
+
+    /**
+     * Editors/publishers see suggestions sent from or to their own groups;
+     * curators and admins see all.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user && ! $user->is_admin && ! $user->isCurator()) {
+            $groupIds = $user->groups()->pluck('groups.id');
+            $query->where(fn ($q) => $q
+                ->whereIn('to_group_id', $groupIds)
+                ->orWhereHas('event', fn ($e) => $e->whereIn('group_id', $groupIds)));
+        }
+
+        return $query;
     }
 
     public static function getRelations(): array
