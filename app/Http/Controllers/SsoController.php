@@ -29,7 +29,7 @@ use Laravel\Socialite\Facades\Socialite;
 class SsoController extends Controller
 {
     /** Entra endpoints that are not a single tenant. */
-    private const SHARED_TENANTS = ['common', 'organizations', 'consumers'];
+    private const array SHARED_TENANTS = ['common', 'organizations', 'consumers'];
 
     public function redirect()
     {
