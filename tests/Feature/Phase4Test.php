@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Mail\EventSubmitted;
@@ -7,6 +9,7 @@ use App\Mail\RegistrationConfirmed;
 use App\Mail\RegistrationPromoted;
 use App\Models\Event;
 use App\Models\Group;
+use App\Models\User;
 use App\Services\Registration\EventFullException;
 use App\Services\Registration\RegistrationService;
 use App\Services\Sharing\SharingService;
@@ -145,7 +148,7 @@ class Phase4Test extends TestCase
     {
         Mail::fake();
         $group = $this->group();
-        $publisher = \App\Models\User::create(['name' => 'P', 'email' => 'p@test.test', 'password' => 'x']);
+        $publisher = User::create(['name' => 'P', 'email' => 'p@test.test', 'password' => 'x']);
         $publisher->groups()->attach($group, ['role' => 'publisher']);
 
         $this->post('/submit', [

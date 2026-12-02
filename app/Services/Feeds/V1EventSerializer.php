@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Feeds;
 
 use App\Models\Event;
@@ -103,12 +105,12 @@ class V1EventSerializer
     {
         $parts = array_filter([
             filled($event->contact_name) ? e($event->contact_name) : null,
-            filled($event->contact_email) ? '<a href="mailto:' . e($event->contact_email) . '">' . e($event->contact_email) . '</a>' : null,
-            filled($event->contact_phone) ? '<a href="tel:' . e(preg_replace('/[^+\d]/', '', $event->contact_phone)) . '">' . e($event->contact_phone) . '</a>' : null,
+            filled($event->contact_email) ? '<a href="mailto:'.e($event->contact_email).'">'.e($event->contact_email).'</a>' : null,
+            filled($event->contact_phone) ? '<a href="tel:'.e(preg_replace('/[^+\d]/', '', $event->contact_phone)).'">'.e($event->contact_phone).'</a>' : null,
         ]);
 
         if ($parts !== []) {
-            return '<p>' . implode('<br />', $parts) . '</p>';
+            return '<p>'.implode('<br />', $parts).'</p>';
         }
 
         return $event->contact_info;
@@ -127,7 +129,7 @@ class V1EventSerializer
     {
         $date = $local->format('F j');
         if (! $local->isCurrentYear()) {
-            $date .= '<span class="lw_date_year">, ' . $local->year . '</span>';
+            $date .= '<span class="lw_date_year">, '.$local->year.'</span>';
         }
 
         return $date;
@@ -138,7 +140,7 @@ class V1EventSerializer
     {
         $s = $start->format('g:ia');
         if ($end instanceof CarbonImmutable && $end->format('g:ia') !== $s) {
-            return $s . ' - ' . $end->format('g:ia');
+            return $s.' - '.$end->format('g:ia');
         }
 
         return $s;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail;
 
 use App\Models\Registration;
@@ -46,29 +48,30 @@ class RegistrationConfirmed extends Mailable
     {
         $event = $this->registration->event;
         $start = CarbonImmutable::parse(
-            $this->registration->instance?->starts_at ?? $event->starts_at, 'UTC',
+            $this->registration->instance?->starts_at ?? $event->starts_at,
+            'UTC',
         );
         $end = $this->registration->instance?->ends_at ?? $event->ends_at;
 
         $lines = [
             'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PassCal//EN', 'METHOD:PUBLISH',
             'BEGIN:VEVENT',
-            'UID:reg-' . $this->registration->id . '@passcal',
-            'DTSTAMP:' . CarbonImmutable::now()->format('Ymd\THis\Z'),
-            'DTSTART:' . $start->format('Ymd\THis\Z'),
+            'UID:reg-'.$this->registration->id.'@passcal',
+            'DTSTAMP:'.CarbonImmutable::now()->format('Ymd\THis\Z'),
+            'DTSTART:'.$start->format('Ymd\THis\Z'),
         ];
         if ($end) {
-            $lines[] = 'DTEND:' . CarbonImmutable::parse($end, 'UTC')->format('Ymd\THis\Z');
+            $lines[] = 'DTEND:'.CarbonImmutable::parse($end, 'UTC')->format('Ymd\THis\Z');
         }
 
-        $lines[] = 'SUMMARY:' . str_replace([',', ';'], ['\,', '\;'], $event->title);
+        $lines[] = 'SUMMARY:'.str_replace([',', ';'], ['\,', '\;'], $event->title);
         if ($event->location_text) {
-            $lines[] = 'LOCATION:' . str_replace([',', ';'], ['\,', '\;'], $event->location_text);
+            $lines[] = 'LOCATION:'.str_replace([',', ';'], ['\,', '\;'], $event->location_text);
         }
 
         $lines[] = 'END:VEVENT';
         $lines[] = 'END:VCALENDAR';
 
-        return implode("\r\n", $lines) . "\r\n";
+        return implode("\r\n", $lines)."\r\n";
     }
 }

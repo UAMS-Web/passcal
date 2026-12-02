@@ -25,7 +25,7 @@ Full DDL extracted to `schema.sql` (repo root). Restored locally to MySQL db `lw
 ## Key tables
 
 ### `livewhale_events` (20,980 rows live; AUTO_INCREMENT ≈ 1,492,058)
-**⚠️ Storage model (verified): one row per OCCURRENCE, not per series.** Recurring
+**Warning: storage model (verified): one row per OCCURRENCE, not per series.** Recurring
 events are pre-expanded; all occurrences of a series share an `eid` (md5 hash) and
 carry identical copies of the `repeats*` rule fields. Live data: 6,730 one-off events
 + 13,001 occurrence rows across 975 series. Importer strategy: `GROUP BY eid`, read
@@ -76,7 +76,7 @@ mirror feed filter params: max, group, tag, …), `syntax` = XML widget definiti
 (`<widget type="events"><arg id="...">...</arg></widget>`). Both trivially
 parseable. Import preserving `id` verbatim.
 
-### `livewhale_places` (AI ≈ 1,700,239 ⚠️)
+### `livewhale_places` (AI ≈ 1,700,239, a very large id space)
 `title`, `latitude`/`longitude`, `is_preset` (true saved Places vs per-event ad-hoc
 rows), `requires_reservation`. The huge id space ⇒ LiveWhale appears to create a
 place row per event-location usage; import strategy: migrate `is_preset` places as
@@ -92,7 +92,7 @@ Audience vs Campus). Decode the tinyint→dimension mapping after restore.
 ### `livewhale_images` (AI=782)
 `filename`, `extension`, `alt` (varchar(140)), `caption`, `credit`, `is_decoration`
 (decorative flag — maps to our a11y model), `hash`. Linked via `images2any`.
-⚠️ The dump contains DB rows only — **image binaries live on the LiveWhale filesystem**;
+**Warning:** The dump contains DB rows only — **image binaries live on the LiveWhale filesystem**;
 harvest originals via the live site (`/live/image/...` URLs) before decommission.
 
 ### `livewhale_events_subscriptions` (AI=120) — "linked calendars"
@@ -104,7 +104,7 @@ which groups already depend on external feeds (relevant to Graph sync priorities
 ### `livewhale_events_registrations` (AI=1071)
 Historical RSVP rows exist (~1k id space) even though current/future events have
 none. `custom_fields` text column (serialized). Decide: migrate as archive or drop.
-🔶 DISCUSS — recommend importing into an archive table, cheap to keep.
+**Discuss:** — recommend importing into an archive table, cheap to keep.
 
 ### Supporting tables (mostly skippable for import)
 `activity` (audit log), `auth_tokens`, `autosaves`, `revisions`, `editing_sessions`,
@@ -127,10 +127,10 @@ ingredient versioning), `images_collections`, `resource_*`, `feeds`/`feeds_rate_
 | tags | 197 | |
 | events_categories | 16 | type 1 = Event Types (12), type 2 = Audience (4); no Campus rows |
 | images | 768 | binaries NOT in dump — harvest from live site |
-| events_registrations | 1,037 | historical RSVP data exists; import as archive 🔶 |
+| events_registrations | 1,037 | historical RSVP data exists; import as archive (**discuss**) |
 | events_subscriptions | 41 | **38 are vestigial**: webcal URLs to `cal.uams.edu` (legacy WP all-in-one-event-calendar exports; that host now 301s to calendar.uams.edu itself — dead, though still polled hourly). Only 3 real: Google Calendar ICS feeds (Community Outreach, UAMS ENT, Mammovan). Migrate those 3; drop the rest. |
 | public_submissions | 0 | submission form unused |
-| payments_orders | 0 | ✅ payments confirmed empty (D8) |
+| payments_orders | 0 | payments confirmed empty (D8) |
 
 ## Import-relevant conclusions
 
@@ -144,7 +144,7 @@ ingredient versioning), `images_collections`, `resource_*`, `feeds`/`feeds_rate_
 5. **Category dimensions**: `events_categories.type` 1=Event Type, 2=Audience.
 6. **Image binaries are NOT in the dump** — harvest originals from live site before decommission.
 7. **Slugs table drives URL preservation.**
-8. DB flavor: **MySQL 8** (settles Postgres-vs-MySQL pragmatically — 🔶 still our
+8. DB flavor: **MySQL 8** (settles Postgres-vs-MySQL pragmatically — **Discuss:** still our
    choice for PassCal's own schema; importing from MySQL doesn't bind us).
 
 ## Remaining inspection items

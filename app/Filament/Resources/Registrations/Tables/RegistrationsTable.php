@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Registrations\Tables;
 
 use App\Models\Registration;
@@ -58,7 +60,7 @@ class RegistrationsTable
                             }
 
                             fclose($out);
-                        }, 'registrations-' . now()->format('Y-m-d') . '.csv');
+                        }, 'registrations-'.now()->format('Y-m-d').'.csv');
                     }),
             ])
             ->recordActions([

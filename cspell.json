@@ -14,7 +14,17 @@
         }
     ],
     "dictionaries": ["project-words"],
-    "overrides": [],
+    "overrides": [
+        {
+            // Product names, a package author's handle and RFC 5545 property names that the wiki pages
+            // quote as vocabulary (docs/wiki/). Scoped here so the words stay unknown everywhere else.
+            "filename": "**/docs/wiki/*.md",
+            "words": [
+                "cutover", "Datetimes", "EXDATEs", "ical", "lwcw", "passcal", "rlanvin", "RDATE", "rrule",
+                "RRULE", "upserts", "waitlist", "livewhale"
+            ]
+        }
+    ],
     // scripts/spell.mjs reads files with --dot so .github/ and .githooks/ are checked, which also makes
     // every other dot-path reachable. Each exclusion below is deliberate.
     // .claude/, .agents/ and .cursor/ hold the files the sync writes: their spelling is checked at
