@@ -115,6 +115,9 @@ php artisan passcal:dev-user         # local dev admin (dev@passcal.test)
 
 ## Tests
 
+The suite runs on Pest (PHPUnit remains the engine). Either entry point works:
+
 ```sh
+vendor/bin/pest
 php artisan test
 ```
