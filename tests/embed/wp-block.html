@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>uams-2020 LiveWhale block embed verification</title>
+</head>
+<body>
+    <!-- Markup below reproduces exactly what the uams-2020 WordPress theme's
+         blocks/livewhale.php template emits (lines 67-84), with only the script
+         hostname changed — the same one-line change (or zero changes, after
+         hostname takeover) the real cutover requires. -->
+    <section class="livewhale-calendar content-block bg-auto" id="4">
+        <div class="uams-module">
+            <div class="wrap">
+                <h2>Upcoming Events</h2>
+                <!-- Livewhale Calendar Widget -->
+                <div class="lwcw" data-options="id=4&format=html"></div>
+                <script type="text/javascript" id="lw_lwcw" src="http://passcal.test/livewhale/theme/core/scripts/lwcw.js"></script>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

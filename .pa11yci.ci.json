@@ -1,0 +1,18 @@
+{
+    "defaults": {
+        "standard": "WCAG2AA",
+        "runners": ["axe", "htmlcs"],
+        "timeout": 30000,
+        "chromeLaunchConfig": {
+            "args": ["--no-sandbox"]
+        }
+    },
+    "urls": [
+        "http://127.0.0.1:8000/",
+        "http://127.0.0.1:8000/?view=month",
+        "http://127.0.0.1:8000/ci-group",
+        "http://127.0.0.1:8000/ci-group/event/1-ci-sample-event",
+        "http://127.0.0.1:8000/submit",
+        "http://127.0.0.1:8000/admin/login"
+    ]
+}

@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Filament\Resources\EventSuggestions\Pages;
+
+use App\Filament\Resources\EventSuggestions\EventSuggestionResource;
+use Filament\Actions\CreateAction;
+use Filament\Resources\Pages\ListRecords;
+
+class ListEventSuggestions extends ListRecords
+{
+    protected static string $resource = EventSuggestionResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            CreateAction::make(),
+        ];
+    }
+}

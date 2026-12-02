@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Services\Accessibility;
+
+/**
+ * Strict allowlist sanitizer for staff-authored rich text (PLAN §6: the best
+ * gate is an input that can't produce the violation). The locked-down editor
+ * UI is the first line; this is the boundary that holds when content arrives
+ * by paste, devtools, or anything else the toolbar didn't offer.
+ *
+ * Policy (matches the editor's toolbar):
+ *  - allowed: p, br, strong, em, a[href], ul, ol, li, h3, blockquote
+ *  - b/i normalize to strong/em; any h1-h6 demotes to h3
+ *  - removed outright (content and all): script, style, iframe, video, audio,
+ *    object, embed, form, img (images go through the managed attachment flow)
+ *  - everything else unwraps — the junk tag dies, its text survives
+ *  - href: http(s), mailto, tel only; all other attributes dropped
+ */
+class AuthorHtmlSanitizer
+{
+    private const ALLOWED = ['p', 'br', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'h3', 'blockquote'];
+
+    private const NORMALIZE = ['b' => 'strong', 'i' => 'em', 'h1' => 'h3', 'h2' => 'h3', 'h4' => 'h3', 'h5' => 'h3', 'h6' => 'h3'];
+
+    private const REMOVE = ['script', 'style', 'iframe', 'video', 'audio', 'object', 'embed', 'form', 'input', 'button', 'img', 'meta', 'link', 'title', 'xml'];
+
+    public function sanitize(?string $html): ?string
+    {
+        if (blank($html)) {
+            return null;
+        }
+
+        // Strip Word/Outlook pseudo-namespaced tags before DOMDocument sees
+        // them. On some libxml builds (Ubuntu CI), `<o:p>` is parsed as a
+        // plain `p`, so the colon-in-name removal below never matches and
+        // empty nested paragraphs survive.
+        $html = preg_replace(
+            '#</?[a-z]+:\w+[^>]*>#i',
+            '',
+            $html
+        ) ?? $html;
+
+        $doc = new \DOMDocument;
+        @$doc->loadHTML(
+            '<?xml encoding="utf-8"?><body>' . $html . '</body>',
+            LIBXML_NOERROR | LIBXML_NOWARNING,
+        );
+        $body = $doc->getElementsByTagName('body')->item(0);
+
+        $this->walk($doc, $body);
+
+        $out = '';
+        foreach (iterator_to_array($body->childNodes) as $child) {
+            $out .= $doc->saveHTML($child);
+        }
+        $out = trim($out);
+
+        return $out === '' ? null : $out;
+    }
+
+    private function walk(\DOMDocument $doc, \DOMNode $node): void
+    {
+        foreach (iterator_to_array($node->childNodes ?? []) as $child) {
+            if (! $child instanceof \DOMElement) {
+                if ($child instanceof \DOMComment || $child instanceof \DOMProcessingInstruction) {
+                    $node->removeChild($child);
+                }
+
+                continue;
+            }
+
+            $tag = strtolower($child->nodeName);
+
+            if (in_array($tag, self::REMOVE, true) || str_contains($tag, ':')) {
+                $node->removeChild($child);
+
+                continue;
+            }
+
+            if (isset(self::NORMALIZE[$tag])) {
+                $child = $this->rename($doc, $child, self::NORMALIZE[$tag]);
+                $tag = strtolower($child->nodeName);
+            }
+
+            if (! in_array($tag, self::ALLOWED, true)) {
+                // Unwrap: lift children into the parent, drop the tag.
+                while ($child->firstChild) {
+                    $node->insertBefore($child->firstChild, $child);
+                }
+                $node->removeChild($child);
+                // Children are now siblings; the outer loop snapshot misses
+                // them, so re-walk the parent.
+                $this->walk($doc, $node);
+
+                return;
+            }
+
+            $this->scrubAttributes($child, $tag);
+            $this->walk($doc, $child);
+
+            // Drop links whose href didn't survive scrubbing.
+            if ($tag === 'a' && ! $child->hasAttribute('href')) {
+                while ($child->firstChild) {
+                    $node->insertBefore($child->firstChild, $child);
+                }
+                $node->removeChild($child);
+            }
+        }
+    }
+
+    private function rename(\DOMDocument $doc, \DOMElement $element, string $to): \DOMElement
+    {
+        $new = $doc->createElement($to);
+        while ($element->firstChild) {
+            $new->appendChild($element->firstChild);
+        }
+        foreach (iterator_to_array($element->attributes) as $attr) {
+            $new->setAttribute($attr->name, $attr->value);
+        }
+        $element->parentNode->replaceChild($new, $element);
+
+        return $new;
+    }
+
+    private function scrubAttributes(\DOMElement $element, string $tag): void
+    {
+        foreach (iterator_to_array($element->attributes) as $attr) {
+            $name = strtolower($attr->name);
+            if ($tag === 'a' && $name === 'href') {
+                $href = trim($attr->value);
+                if (preg_match('#^(https?:|mailto:|tel:|/)#i', $href)) {
+                    continue;
+                }
+            }
+            $element->removeAttribute($attr->name);
+        }
+    }
+}

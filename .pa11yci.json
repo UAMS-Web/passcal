@@ -1,0 +1,19 @@
+{
+    "defaults": {
+        "standard": "WCAG2AA",
+        "runners": ["axe", "htmlcs"],
+        "timeout": 30000,
+        "chromeLaunchConfig": {
+            "args": ["--no-sandbox"]
+        }
+    },
+    "urls": [
+        "http://passcal.test/",
+        "http://passcal.test/?view=month",
+        "http://passcal.test/get-healthy-uams",
+        "http://passcal.test/get-healthy-uams?view=month",
+        "http://passcal.test/get-healthy-uams/event/1490147-online-mindfulness-sessions",
+        "http://passcal.test/submit",
+        "http://passcal.test/admin/login"
+    ]
+}

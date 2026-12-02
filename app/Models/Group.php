@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Group extends Model
+{
+    /**
+     * Group-scoped roles, mirroring LiveWhale (PLAN §2). Single source of truth
+     * for the membership UI and the role validation in EventPolicy.
+     */
+    public const ROLES = [
+        'editor' => 'Editor — create/edit events, cannot publish',
+        'publisher' => 'Publisher — editor + publish (still a11y-gated)',
+        'curator' => 'Curator — publisher across all groups they see',
+        'admin' => 'Admin — full control of this group',
+    ];
+
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['is_excluded' => 'bool'];
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(Event::class);
+    }
+
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)->withPivot('role');
+    }
+
+    public function linkedCalendars(): HasMany
+    {
+        return $this->hasMany(LinkedCalendar::class);
+    }
+}

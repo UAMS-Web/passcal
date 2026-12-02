@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - run: composer install --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test
+
+  accessibility:
+    # Layer-1 WCAG 2.2 AA conformance gate (PLAN §6): every page pa11y-ci
+    # covers must be clean for the build to pass.
+    runs-on: ubuntu-latest
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: database/ci.sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: composer install --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: touch database/ci.sqlite
+      - name: Seed a representative dataset
+        run: php artisan migrate --force && php artisan db:seed --class=A11yCiSeeder --force
+      - name: Serve and audit
+        run: |
+          php artisan serve --port=8000 &
+          sleep 2
+          npm ci
+          # Root puppeteer and pa11y-ci's nested puppeteer-core pin different
+          # Chrome builds; install whatever the top-level package fetches, then
+          # point pa11y at that binary so version drift does not fail the job.
+          npx puppeteer browsers install chrome
+          export CHROME_PATH="$(find "$HOME/.cache/puppeteer" -type f -path '*/chrome-linux64/chrome' | head -n1)"
+          test -n "$CHROME_PATH"
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync(".pa11yci.ci.json", "utf8"));
+            cfg.defaults.chromeLaunchConfig.executablePath = process.env.CHROME_PATH;
+            fs.writeFileSync(".pa11yci.ci.json", JSON.stringify(cfg, null, 2));
+          '
+          npx pa11y-ci --config .pa11yci.ci.json

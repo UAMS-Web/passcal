@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\Event;
+use App\Models\Image;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Pre-cutover readiness report (PLAN Phase 4): everything that must be true
+ * before calendar.uams.edu DNS points at PassCal.
+ */
+class CutoverCheck extends Command
+{
+    protected $signature = 'passcal:cutover-check {--live=https://calendar.uams.edu : Live LiveWhale base URL for parity sampling}';
+
+    protected $description = 'Check cutover readiness: data freshness, a11y queue, widget ids, live-feed parity';
+
+    private bool $ok = true;
+
+    public function handle(): int
+    {
+        // 1. Import freshness: how stale is our copy vs the live site?
+        $latest = Event::whereNotNull('lw_id')->max('updated_at');
+        $this->report(
+            now()->parse($latest)->gt(now()->subDays(7)),
+            "Import freshness: latest imported change {$latest}",
+            'Re-export a LiveWhale backup and re-run passcal:import-livewhale before cutover.',
+        );
+
+        // 2. A11y remediation queue (upcoming events only).
+        $queue = Event::where('a11y_status', 'failed')
+            ->whereHas('instances', fn ($q) => $q->where('starts_at', '>=', now()))
+            ->count();
+        $legacyUnchecked = Event::whereIn('a11y_status', ['legacy', 'unchecked'])
+            ->whereNull('a11y_report')
+            ->whereHas('instances', fn ($q) => $q->where('starts_at', '>=', now()))
+            ->count();
+        $this->report($queue === 0, "A11y queue: {$queue} upcoming events failing checks", 'Work the queue in /admin/events (filter A11y status = Failed).');
+        $this->report($legacyUnchecked === 0, "A11y coverage: {$legacyUnchecked} upcoming events never audited", 'Run passcal:a11y-audit --upcoming-only.');
+
+        // 3. Widget ids intact (the WordPress contract).
+        $lwWidgets = DB::connection('livewhale')->table('widgets')->pluck('id');
+        $missing = $lwWidgets->diff(DB::table('widgets')->pluck('id'));
+        $this->report($missing->isEmpty(), 'Widget ids: all LiveWhale ids present', 'Missing: ' . $missing->implode(', '));
+
+        // 4. Images harvested.
+        $unharvested = Image::whereNotNull('filename')->whereNull('disk_path')->count();
+        $this->report($unharvested <= 1, "Images: {$unharvested} not harvested", 'Run passcal:harvest-images while the live site is still up.');
+
+        // 5. Live-feed parity sample: same event by id, same v1 fields.
+        $this->liveParityCheck();
+
+        // 6. Feeds + widget respond locally.
+        foreach (['/live/json/events/max/1', '/live/ical/events/max/1', '/live/rss/events/max/1', '/livewhale/theme/core/scripts/lwcw.js'] as $path) {
+            try {
+                $status = Http::timeout(10)->get(url($path))->status();
+            } catch (\Throwable) {
+                $status = 0;
+            }
+            $this->report($status === 200, "Endpoint {$path}: HTTP {$status}", 'Fix before cutover.');
+        }
+
+        $this->newLine();
+        $this->ok ? $this->info('CUTOVER CHECK PASSED') : $this->error('CUTOVER CHECK: items need attention');
+
+        return $this->ok ? self::SUCCESS : self::FAILURE;
+    }
+
+    private function liveParityCheck(): void
+    {
+        try {
+            $live = Http::timeout(15)->get(rtrim($this->option('live'), '/') . '/live/json/events/max/3')->json();
+        } catch (\Throwable) {
+            $this->warn('~ Live parity: live site unreachable, skipped');
+
+            return;
+        }
+
+        foreach ($live as $liveItem) {
+            // Same default window as the live request, so ongoing multi-day
+            // clamping applies identically on both sides.
+            $ours = Http::timeout(10)->get(url('/live/json/events/id/' . $liveItem['id']))->json()[0] ?? null;
+            if (! $ours) {
+                $this->report(false, "Live parity: event {$liveItem['id']} (\"" . str($liveItem['title'])->limit(30) . '") not found in PassCal', 'Data drift — re-import from a fresh backup.');
+
+                continue;
+            }
+            $fieldsMissing = array_diff(array_keys($liveItem), array_keys($ours));
+            $sameStart = ($ours['date_utc'] ?? null) === ($liveItem['date_utc'] ?? null);
+            $this->report(
+                $fieldsMissing === [] && $sameStart,
+                "Live parity: event {$liveItem['id']} matches (fields + start time)",
+                $sameStart ? 'Missing fields: ' . implode(', ', $fieldsMissing) : "Start differs: ours={$ours['date_utc']} live={$liveItem['date_utc']}",
+            );
+        }
+    }
+
+    private function report(bool $pass, string $label, string $hint): void
+    {
+        if ($pass) {
+            $this->line("  ✓ {$label}");
+        } else {
+            $this->ok = false;
+            $this->line("  ✗ {$label}");
+            $this->line("      → {$hint}");
+        }
+    }
+}

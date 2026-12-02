@@ -1,0 +1,28 @@
+{
+    "name": "passcal/statamic-passcal",
+    "description": "PassCal events for Statamic: server-rendered {{ passcal:events }} tag",
+    "type": "statamic-addon",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Passcal\\Statamic\\": "src"
+        }
+    },
+    "require": {
+        "php": "^8.2",
+        "statamic/cms": "^5.0 || ^6.0"
+    },
+    "extra": {
+        "statamic": {
+            "name": "PassCal",
+            "description": "Embed PassCal events in Statamic templates"
+        },
+        "laravel": {
+            "providers": [
+                "Passcal\\Statamic\\ServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

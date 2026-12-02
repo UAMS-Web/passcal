@@ -1,0 +1,21 @@
+<?php
+
+namespace Passcal\Statamic;
+
+use Statamic\Providers\AddonServiceProvider;
+
+class ServiceProvider extends AddonServiceProvider
+{
+    protected $tags = [
+        Tags\Passcal::class,
+    ];
+
+    public function bootAddon(): void
+    {
+        $this->mergeConfigFrom(__DIR__ . '/../config/passcal.php', 'statamic-passcal');
+
+        $this->publishes([
+            __DIR__ . '/../config/passcal.php' => config_path('statamic-passcal.php'),
+        ], 'statamic-passcal-config');
+    }
+}
