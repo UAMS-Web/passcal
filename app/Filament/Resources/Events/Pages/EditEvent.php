@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Events\Pages;
 
-use App\Services\Recurrence\InstanceMaterializer;
 use App\Filament\Resources\Events\EventResource;
 use App\Services\Accessibility\PublishGate;
+use App\Services\Recurrence\InstanceMaterializer;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;

@@ -2,15 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\SsoController;
-use App\Http\Controllers\GraphWebhookController;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
-use App\Http\Controllers\RegistrationController;
-use App\Http\Controllers\SubmissionController;
-
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\GraphWebhookController;
 use App\Http\Controllers\LiveWhaleFeedController;
+use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\SsoController;
+use App\Http\Controllers\SubmissionController;
 use App\Http\Controllers\WidgetController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 // ── LiveWhale compatibility layer (PLAN §4a, D1) ─────────────────────────────

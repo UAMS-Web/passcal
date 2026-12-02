@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Recurrence;
 
-use Carbon\CarbonInterval;
 use App\Models\Event;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterval;
 
 /**
  * Regenerates an event's materialized instances from its recurrence after

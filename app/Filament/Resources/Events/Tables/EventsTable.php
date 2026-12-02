@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Events\Tables;
 
-use Filament\Forms\Components\Select;
-use App\Models\Group;
-use App\Services\Sharing\SharingService;
 use App\Models\Event;
+use App\Models\Group;
 use App\Services\Accessibility\PublishGate;
+use App\Services\Sharing\SharingService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;

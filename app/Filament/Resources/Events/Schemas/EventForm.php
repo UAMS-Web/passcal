@@ -1,9 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Events\Schemas;
 
-use App\Services\Sync\HtmlSanitizer;
 use App\Services\Accessibility\AuthorHtmlSanitizer;
+use App\Services\Sync\HtmlSanitizer;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\RichEditor;
@@ -51,10 +53,10 @@ class EventForm
                     ->visible(fn ($record): bool => filled($record?->a11y_report['failures'] ?? null))
                     ->content(fn ($record): HtmlString => new HtmlString(
                         '<ul style="list-style:disc;padding-left:1.25rem;color:#b91c1c">'
-                        . collect($record->a11y_report['failures'])
-                            ->map(fn ($f): string => '<li><strong>WCAG ' . e($f['criterion']) . ':</strong> ' . e($f['message']) . '</li>')
+                        .collect($record->a11y_report['failures'])
+                            ->map(fn ($f): string => '<li><strong>WCAG '.e($f['criterion']).':</strong> '.e($f['message']).'</li>')
                             ->implode('')
-                        . '</ul>',
+                        .'</ul>',
                     )),
 
                 Section::make('Event')
@@ -124,8 +126,8 @@ class EventForm
                             ->visible(fn ($record): bool => filled($record?->contact_info) && blank($record?->contact_name) && blank($record?->contact_email))
                             ->content(fn ($record): HtmlString => new HtmlString(
                                 '<div style="color:#6b7280">'
-                                . app(HtmlSanitizer::class)->sanitize($record->contact_info)
-                                . '</div>',
+                                .app(HtmlSanitizer::class)->sanitize($record->contact_info)
+                                .'</div>',
                             )),
                     ]),
 

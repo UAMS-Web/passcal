@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\Event;
@@ -81,8 +83,8 @@ class Phase3Test extends TestCase
     // ── Linked-calendar sync ────────────────────────────────────────────
 
     private const ICS = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\n"
-        . "BEGIN:VEVENT\r\nUID:abc-1\r\nDTSTART:%s\r\nDTEND:%s\r\n"
-        . "SUMMARY:Synced Event\r\nDESCRIPTION:Hello\r\nLOCATION:Room 1\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        ."BEGIN:VEVENT\r\nUID:abc-1\r\nDTSTART:%s\r\nDTEND:%s\r\n"
+        ."SUMMARY:Synced Event\r\nDESCRIPTION:Hello\r\nLOCATION:Room 1\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 
     public function test_ics_sync_publishes_passing_event(): void
     {
@@ -112,9 +114,9 @@ class Phase3Test extends TestCase
     {
         $start = now()->addDays(3)->utc();
         $ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//T//EN\r\nBEGIN:VEVENT\r\n"
-            . "UID:bad-1\r\nDTSTART:{$start->format('Ymd\THis\Z')}\r\nSUMMARY:Bad Links\r\n"
-            . "X-ALT-DESC;FMTTYPE=text/html:<p><a href=\"https://x.test\">click here</a></p>\r\n"
-            . "END:VEVENT\r\nEND:VCALENDAR\r\n";
+            ."UID:bad-1\r\nDTSTART:{$start->format('Ymd\THis\Z')}\r\nSUMMARY:Bad Links\r\n"
+            ."X-ALT-DESC;FMTTYPE=text/html:<p><a href=\"https://x.test\">click here</a></p>\r\n"
+            ."END:VEVENT\r\nEND:VCALENDAR\r\n";
         Http::fake(['feeds.test/*' => Http::response($ics)]);
 
         $calendar = LinkedCalendar::create([
@@ -144,7 +146,9 @@ class Phase3Test extends TestCase
 
         $start = now()->addDays(3)->utc();
         Http::fake(['feeds.test/*' => Http::response(sprintf(
-            self::ICS, $start->format('Ymd\THis\Z'), $start->addHour()->format('Ymd\THis\Z'),
+            self::ICS,
+            $start->format('Ymd\THis\Z'),
+            $start->addHour()->format('Ymd\THis\Z'),
         ))]);
 
         $stats = app(CalendarSync::class)->sync($calendar);

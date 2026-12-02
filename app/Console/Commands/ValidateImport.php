@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\Event;
@@ -56,9 +58,9 @@ class ValidateImport extends Command
             }
         });
 
-        $this->line("Round-trip: {$checked} events checked, " . count($failures) . ' mismatches');
+        $this->line("Round-trip: {$checked} events checked, ".count($failures).' mismatches');
         foreach (array_slice($failures, 0, (int) $this->option('show-failures')) as $f) {
-            $this->warn("  #{$f['event']} [{$f['recurrence']}] \"{$f['title']}\" expanded={$f['expanded']} stored={$f['stored']} diff=" . implode(', ', $f['diff_sample']));
+            $this->warn("  #{$f['event']} [{$f['recurrence']}] \"{$f['title']}\" expanded={$f['expanded']} stored={$f['stored']} diff=".implode(', ', $f['diff_sample']));
         }
 
         // 2. Aggregate counts vs the LiveWhale source.
@@ -90,14 +92,14 @@ class ValidateImport extends Command
 
         // 3. Widget id preservation spot check.
         $widgetIdsMatch = ! DB::table('widgets')->whereNotIn('id', $lw('widgets')->pluck('id'))->exists();
-        $this->line(($widgetIdsMatch ? '  ✓' : '  ✗') . ' widget ids all match LiveWhale ids');
+        $this->line(($widgetIdsMatch ? '  ✓' : '  ✗').' widget ids all match LiveWhale ids');
         $allOk = $allOk && $widgetIdsMatch;
 
         // 4. Recurrence quality stats.
         $stats = Event::query()
-            ->selectRaw("recurrence, count(*) n")
+            ->selectRaw('recurrence, count(*) n')
             ->groupBy('recurrence')->pluck('n', 'recurrence');
-        $this->line('  Recurrence breakdown: ' . $stats->map(fn ($n, $k): string => "$k=$n")->implode(', '));
+        $this->line('  Recurrence breakdown: '.$stats->map(fn ($n, $k): string => "$k=$n")->implode(', '));
 
         if ($allOk) {
             $this->info('VALIDATION PASSED');

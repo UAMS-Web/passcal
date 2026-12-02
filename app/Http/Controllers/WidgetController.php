@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use Illuminate\Contracts\Routing\ResponseFactory;
-use Illuminate\Http\Response;
 use App\Models\Widget;
 use App\Services\Feeds\FeedQuery;
 use App\Services\Feeds\V1EventSerializer;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * lwcw-compatible embeddable widget (PLAN §4b).
@@ -77,7 +79,7 @@ class WidgetController extends Controller
     {
         $segments = [];
         $push = function (string $key, string $value) use (&$segments): void {
-            $segments[] = rawurlencode($key) . '/' . rawurlencode($value);
+            $segments[] = rawurlencode($key).'/'.rawurlencode($value);
         };
 
         foreach (['group', 'category', 'start_date', 'end_date', 'tag_mode', 'search'] as $key) {
@@ -99,7 +101,7 @@ class WidgetController extends Controller
         }
 
         if (! empty($options['max_days'])) {
-            $push('end_date', '+' . (int) $options['max_days'] . ' days');
+            $push('end_date', '+'.(int) $options['max_days'].' days');
         }
 
         if (! empty($options['only_starred'])) {

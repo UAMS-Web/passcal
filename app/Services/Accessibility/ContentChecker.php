@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Accessibility;
 
 use App\Models\Event;
@@ -47,7 +49,7 @@ class ContentChecker
     {
         $doc = new \DOMDocument;
         @$doc->loadHTML(
-            '<?xml encoding="utf-8"?><body>' . $html . '</body>',
+            '<?xml encoding="utf-8"?><body>'.$html.'</body>',
             LIBXML_NOERROR | LIBXML_NOWARNING,
         );
         $xpath = new \DOMXPath($doc);
