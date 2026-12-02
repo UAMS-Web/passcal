@@ -130,4 +130,4 @@ node .claude/skills/local-ci/local-ci.mjs --dry-run
 node .claude/skills/local-ci/local-ci.mjs --all
 ```
 
-Private repositories validate with this runner rather than billed Actions minutes.
+The runner runs the same checks locally, before a push. The gate is the `CI` workflow on the pull request, which calls the shared chain in `UAMS-Web/uams-ci-workflows`.
