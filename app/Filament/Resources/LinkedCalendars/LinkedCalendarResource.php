@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\LinkedCalendars;
 
 use App\Filament\Resources\LinkedCalendars\Pages\CreateLinkedCalendar;

@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         // Live RSVP (the archive table holds LiveWhale history).
-        Schema::create('registrations', function (Blueprint $table) {
+        Schema::create('registrations', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('event_id')->constrained()->cascadeOnDelete();
             $table->foreignId('event_instance_id')->nullable()->constrained()->cascadeOnDelete();
@@ -25,7 +25,7 @@ return new class extends Migration
             $table->index(['event_id', 'status']);
         });
 
-        Schema::create('event_suggestions', function (Blueprint $table) {
+        Schema::create('event_suggestions', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('event_id')->constrained()->cascadeOnDelete();
             $table->foreignId('to_group_id')->constrained('groups')->cascadeOnDelete();
@@ -35,7 +35,7 @@ return new class extends Migration
             $table->unique(['event_id', 'to_group_id']);
         });
 
-        Schema::table('events', function (Blueprint $table) {
+        Schema::table('events', function (Blueprint $table): void {
             $table->boolean('is_shared')->default(false)->after('is_starred');
             // Linked copies: stay synced to their origin event on update.
             $table->foreignId('origin_event_id')->nullable()->after('external_uid')
@@ -48,7 +48,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('events', function (Blueprint $table) {
+        Schema::table('events', function (Blueprint $table): void {
             $table->dropConstrainedForeignId('origin_event_id');
             $table->dropColumn(['is_shared', 'submitter_name', 'submitter_email']);
         });

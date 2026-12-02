@@ -13,7 +13,8 @@ use Illuminate\Queue\SerializesModels;
 
 class RegistrationConfirmed extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable;
+    use SerializesModels;
 
     public function __construct(public Registration $registration) {}
 
@@ -36,7 +37,7 @@ class RegistrationConfirmed extends Mailable
         }
 
         return [
-            Attachment::fromData(fn () => $this->ics(), 'event.ics')
+            Attachment::fromData(fn (): string => $this->ics(), 'event.ics')
                 ->withMime('text/calendar'),
         ];
     }
@@ -59,10 +60,12 @@ class RegistrationConfirmed extends Mailable
         if ($end) {
             $lines[] = 'DTEND:' . CarbonImmutable::parse($end, 'UTC')->format('Ymd\THis\Z');
         }
+
         $lines[] = 'SUMMARY:' . str_replace([',', ';'], ['\,', '\;'], $event->title);
         if ($event->location_text) {
             $lines[] = 'LOCATION:' . str_replace([',', ';'], ['\,', '\;'], $event->location_text);
         }
+
         $lines[] = 'END:VEVENT';
         $lines[] = 'END:VCALENDAR';
 

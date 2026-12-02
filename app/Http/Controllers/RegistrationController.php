@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Registration;
@@ -38,7 +40,7 @@ class RegistrationController extends Controller
         return back()->with('registration_status', $registration->status);
     }
 
-    public function cancel(string $token, RegistrationService $service)
+    public function cancel(string $token, RegistrationService $service): Factory|View
     {
         $registration = Registration::where('cancel_token', $token)->firstOrFail();
         $service->cancel($registration);

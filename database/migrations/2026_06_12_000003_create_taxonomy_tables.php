@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('places', function (Blueprint $table) {
+        Schema::create('places', function (Blueprint $table): void {
             $table->id();
             $table->string('title');
             $table->decimal('latitude', 10, 7)->nullable();
@@ -21,7 +21,7 @@ return new class extends Migration
             $table->index(['title', 'latitude', 'longitude']); // dedupe lookups during import
         });
 
-        Schema::create('tags', function (Blueprint $table) {
+        Schema::create('tags', function (Blueprint $table): void {
             $table->id();
             $table->string('title');
             $table->foreignId('group_id')->nullable()->constrained()->nullOnDelete(); // null = global
@@ -32,7 +32,7 @@ return new class extends Migration
         });
 
         // LiveWhale "events_categories"; dimension distinguishes Event Type vs Audience vs Campus…
-        Schema::create('event_types', function (Blueprint $table) {
+        Schema::create('event_types', function (Blueprint $table): void {
             $table->id();
             $table->string('dimension', 30)->default('type'); // type|audience|campus
             $table->string('title', 100);
@@ -42,7 +42,7 @@ return new class extends Migration
             $table->unique(['dimension', 'title']);
         });
 
-        Schema::create('images', function (Blueprint $table) {
+        Schema::create('images', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('group_id')->nullable()->constrained()->nullOnDelete();
             $table->string('filename')->nullable();

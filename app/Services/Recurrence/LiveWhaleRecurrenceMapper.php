@@ -21,7 +21,7 @@ use Carbon\CarbonImmutable;
  */
 class LiveWhaleRecurrenceMapper
 {
-    private const WEEKDAYS = [1 => 'SU', 2 => 'MO', 3 => 'TU', 4 => 'WE', 5 => 'TH', 6 => 'FR', 7 => 'SA'];
+    private const array WEEKDAYS = [1 => 'SU', 2 => 'MO', 3 => 'TU', 4 => 'WE', 5 => 'TH', 6 => 'FR', 7 => 'SA'];
 
     /**
      * @param object $row  a LiveWhale event occurrence row (rule fields are
@@ -66,9 +66,9 @@ class LiveWhaleRecurrenceMapper
     /** "2,4,5" (1=Sun…7=Sat) → "MO,WE,TH" */
     private function byDayList(?string $repeatsOn): string
     {
-        $days = array_filter(array_map('trim', explode(',', (string) $repeatsOn)));
+        $days = array_filter(array_map(trim(...), explode(',', (string) $repeatsOn)));
 
-        return implode(',', array_map(fn ($d) => self::WEEKDAYS[(int) $d], $days));
+        return implode(',', array_map(fn (string $d): string => self::WEEKDAYS[(int) $d], $days));
     }
 
     /** Monthly-by-weekday-position, e.g. third Monday → "3MO"; 5th occurrence = "last" → "-1MO". */

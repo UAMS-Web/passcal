@@ -10,9 +10,9 @@ namespace App\Services\Sync;
  */
 class HtmlSanitizer
 {
-    private const DROP_TAGS = ['script', 'style', 'meta', 'link', 'o:p', 'xml'];
+    private const array DROP_TAGS = ['script', 'style', 'meta', 'link', 'o:p', 'xml'];
 
-    private const KEEP_ATTRS = ['href', 'src', 'alt', 'title', 'colspan', 'rowspan', 'scope'];
+    private const array KEEP_ATTRS = ['href', 'src', 'alt', 'title', 'colspan', 'rowspan', 'scope'];
 
     public function sanitize(?string $html): ?string
     {

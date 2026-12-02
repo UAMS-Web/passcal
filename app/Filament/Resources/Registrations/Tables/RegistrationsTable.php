@@ -23,7 +23,7 @@ class RegistrationsTable
                 TextColumn::make('lastname')->label('Last')->searchable(),
                 TextColumn::make('email')->searchable(),
                 TextColumn::make('attending')->numeric(),
-                TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
+                TextColumn::make('status')->badge()->color(fn (string $state): string => match ($state) {
                     'confirmed' => 'success',
                     'waitlisted' => 'warning',
                     'cancelled' => 'gray',
@@ -47,7 +47,7 @@ class RegistrationsTable
                     ->action(function ($livewire) {
                         $rows = $livewire->getFilteredTableQuery()->with('event')->get();
 
-                        return response()->streamDownload(function () use ($rows) {
+                        return response()->streamDownload(function () use ($rows): void {
                             $out = fopen('php://output', 'w');
                             fputcsv($out, ['Event', 'First name', 'Last name', 'Email', 'Phone', 'Attending', 'Status', 'Comments', 'Registered at']);
                             foreach ($rows as $r) {
@@ -56,6 +56,7 @@ class RegistrationsTable
                                     $r->phone, $r->attending, $r->status, $r->comments, $r->created_at,
                                 ]);
                             }
+
                             fclose($out);
                         }, 'registrations-' . now()->format('Y-m-d') . '.csv');
                     }),
@@ -67,7 +68,7 @@ class RegistrationsTable
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->visible(fn (Registration $record) => $record->status !== 'cancelled')
+                    ->visible(fn (Registration $record): bool => $record->status !== 'cancelled')
                     ->action(fn (Registration $record) => app(RegistrationService::class)->cancel($record)),
             ])
             ->toolbarActions([

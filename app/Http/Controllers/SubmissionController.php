@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
 use App\Mail\EventSubmitted;
 use App\Models\Event;
 use App\Models\Group;
@@ -17,7 +19,7 @@ use Illuminate\Support\Facades\Mail;
  */
 class SubmissionController extends Controller
 {
-    public function create()
+    public function create(): Factory|View
     {
         return view('calendar.submit', [
             'groups' => Group::where('is_excluded', false)->orderBy('name')->get(),
@@ -80,7 +82,7 @@ class SubmissionController extends Controller
         return redirect()->route('submit.thanks');
     }
 
-    public function thanks()
+    public function thanks(): Factory|View
     {
         return view('calendar.submit-thanks');
     }

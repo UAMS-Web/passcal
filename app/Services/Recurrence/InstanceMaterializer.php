@@ -2,6 +2,7 @@
 
 namespace App\Services\Recurrence;
 
+use Carbon\CarbonInterval;
 use App\Models\Event;
 use Carbon\CarbonImmutable;
 
@@ -36,13 +37,14 @@ class InstanceMaterializer
                 $rdateEnd = null;
                 if ($event->recurrence === 'rdate') {
                     $rdateEnd = collect($event->rdates)->first(
-                        fn ($d) => CarbonImmutable::parse($d['start'], $event->timezone)->utc()->format('Y-m-d H:i') === $key,
+                        fn ($d): bool => CarbonImmutable::parse($d['start'], $event->timezone)->utc()->format('Y-m-d H:i') === $key,
                     )['end'] ?? null;
                     $rdateEnd = $rdateEnd ? CarbonImmutable::parse($rdateEnd, $event->timezone)->utc() : null;
                 }
+
                 $keep[] = $event->instances()->create([
                     'starts_at' => $start,
-                    'ends_at' => $rdateEnd ?? ($duration ? $start->add($duration) : null),
+                    'ends_at' => $rdateEnd ?? ($duration instanceof CarbonInterval ? $start->add($duration) : null),
                 ])->id;
             }
         }

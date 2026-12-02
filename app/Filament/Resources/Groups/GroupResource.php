@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Groups;
 
 use App\Filament\Resources\Groups\Pages\CreateGroup;

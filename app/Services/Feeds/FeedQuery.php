@@ -28,9 +28,10 @@ class FeedQuery
     /** @return array<string, list<string>> */
     public function parseSegments(string $path): array
     {
-        $parts = array_values(array_filter(explode('/', trim($path, '/')), fn ($p) => $p !== ''));
+        $parts = array_values(array_filter(explode('/', trim($path, '/')), fn ($p): bool => $p !== ''));
         $args = [];
-        for ($i = 0; $i + 1 < count($parts); $i += 2) {
+        $counter = count($parts);
+        for ($i = 0; $i + 1 < $counter; $i += 2) {
             $args[strtolower(urldecode($parts[$i]))][] = urldecode($parts[$i + 1]);
         }
 
@@ -41,7 +42,7 @@ class FeedQuery
     {
         $args = $this->parseSegments($path);
         $one = fn (string $key) => isset($args[$key]) ? $args[$key][0] : null;
-        $flag = fn (string $key) => filter_var($one($key) ?? 'false', FILTER_VALIDATE_BOOLEAN);
+        $flag = fn (string $key): bool => filter_var($one($key) ?? 'false', FILTER_VALIDATE_BOOLEAN);
 
         $query = EventInstance::query()
             ->with(['event.group', 'event.place', 'event.tags', 'event.types', 'event.images'])
@@ -60,9 +61,10 @@ class FeedQuery
                 ->where('starts_at', '<', $start->utc())
                 ->where('ends_at', '>=', $start->utc())
                 ->whereHas('event', fn ($e) => $e->where('is_multi_day', true))));
-        if ($end = $this->parseDate($one('end_date'))) {
+        if (($end = $this->parseDate($one('end_date'))) instanceof CarbonImmutable) {
             $query->where('starts_at', '<=', $end->endOfDay()->utc());
         }
+
         if ($flag('only_today')) {
             $query->where('starts_at', '<=', CarbonImmutable::now()->endOfDay()->utc());
         }
@@ -70,6 +72,7 @@ class FeedQuery
         foreach ($args['group'] ?? [] as $group) {
             $query->whereHas('event.group', fn ($q) => $q->where('name', $group)->orWhere('public_name', $group)->orWhere('slug', $group));
         }
+
         foreach ($args['exclude_group'] ?? [] as $group) {
             $query->whereDoesntHave('event.group', fn ($q) => $q->where('name', $group)->orWhere('public_name', $group));
         }
@@ -84,6 +87,7 @@ class FeedQuery
                 }
             }
         }
+
         foreach ($args['exclude_tag'] ?? [] as $tag) {
             $query->whereDoesntHave('event.tags', fn ($q) => $q->where('title', $tag));
         }
@@ -97,20 +101,25 @@ class FeedQuery
         if ($flag('only_starred')) {
             $query->whereHas('event', fn ($q) => $q->where('is_starred', true));
         }
+
         if ($flag('only_canceled')) {
             $query->where('is_canceled', true);
         }
+
         if ($flag('require_image')) {
             $query->whereHas('event.images');
         }
+
         if ($flag('has_location')) {
             $query->whereHas('event', fn ($q) => $q->whereNotNull('place_id')->orWhereNotNull('location_text'));
         }
+
         if ($search = $one('search')) {
             $query->whereHas('event', fn ($q) => $q->where(
                 fn ($w) => $w->where('title', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%"),
             ));
         }
+
         if ($id = $one('id')) {
             $query->where(fn ($w) => $w->where('lw_id', $id)->orWhere('id', $id));
         }

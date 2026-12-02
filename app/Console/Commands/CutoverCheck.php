@@ -60,6 +60,7 @@ class CutoverCheck extends Command
             } catch (\Throwable) {
                 $status = 0;
             }
+
             $this->report($status === 200, "Endpoint {$path}: HTTP {$status}", 'Fix before cutover.');
         }
 
@@ -88,6 +89,7 @@ class CutoverCheck extends Command
 
                 continue;
             }
+
             $fieldsMissing = array_diff(array_keys($liveItem), array_keys($ours));
             $sameStart = ($ours['date_utc'] ?? null) === ($liveItem['date_utc'] ?? null);
             $this->report(

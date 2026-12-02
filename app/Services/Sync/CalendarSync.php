@@ -39,6 +39,7 @@ class CalendarSync
             if ($ext->occurrences === []) {
                 continue;
             }
+
             $seenUids[] = $ext->uid;
 
             $first = collect($ext->occurrences)->sortBy('start')->first();
@@ -58,7 +59,7 @@ class CalendarSync
                     'is_all_day' => $ext->allDay,
                     'recurrence' => count($ext->occurrences) > 1 ? 'rdate' : 'none',
                     'rdates' => count($ext->occurrences) > 1
-                        ? collect($ext->occurrences)->map(fn ($o) => [
+                        ? collect($ext->occurrences)->map(fn ($o): array => [
                             'start' => $o['start']->setTimezone($ext->timezone)->format('Y-m-d H:i:s'),
                             'end' => $o['end']?->setTimezone($ext->timezone)->format('Y-m-d H:i:s'),
                         ])->values()->all()
@@ -70,7 +71,7 @@ class CalendarSync
             );
 
             $event->instances()->delete();
-            $event->instances()->createMany(array_map(fn ($o) => [
+            $event->instances()->createMany(array_map(fn (array $o): array => [
                 'starts_at' => $o['start'],
                 'ends_at' => $o['end'],
                 'is_canceled' => $o['canceled'],

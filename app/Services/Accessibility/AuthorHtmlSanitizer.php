@@ -18,11 +18,11 @@ namespace App\Services\Accessibility;
  */
 class AuthorHtmlSanitizer
 {
-    private const ALLOWED = ['p', 'br', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'h3', 'blockquote'];
+    private const array ALLOWED = ['p', 'br', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'h3', 'blockquote'];
 
-    private const NORMALIZE = ['b' => 'strong', 'i' => 'em', 'h1' => 'h3', 'h2' => 'h3', 'h4' => 'h3', 'h5' => 'h3', 'h6' => 'h3'];
+    private const array NORMALIZE = ['b' => 'strong', 'i' => 'em', 'h1' => 'h3', 'h2' => 'h3', 'h4' => 'h3', 'h5' => 'h3', 'h6' => 'h3'];
 
-    private const REMOVE = ['script', 'style', 'iframe', 'video', 'audio', 'object', 'embed', 'form', 'input', 'button', 'img', 'meta', 'link', 'title', 'xml'];
+    private const array REMOVE = ['script', 'style', 'iframe', 'video', 'audio', 'object', 'embed', 'form', 'input', 'button', 'img', 'meta', 'link', 'title', 'xml'];
 
     public function sanitize(?string $html): ?string
     {
@@ -53,6 +53,7 @@ class AuthorHtmlSanitizer
         foreach (iterator_to_array($body->childNodes) as $child) {
             $out .= $doc->saveHTML($child);
         }
+
         $out = trim($out);
 
         return $out === '' ? null : $out;
@@ -84,9 +85,10 @@ class AuthorHtmlSanitizer
 
             if (! in_array($tag, self::ALLOWED, true)) {
                 // Unwrap: lift children into the parent, drop the tag.
-                while ($child->firstChild) {
+                while ($child->firstChild instanceof \DOMNode) {
                     $node->insertBefore($child->firstChild, $child);
                 }
+
                 $node->removeChild($child);
                 // Children are now siblings; the outer loop snapshot misses
                 // them, so re-walk the parent.
@@ -100,9 +102,10 @@ class AuthorHtmlSanitizer
 
             // Drop links whose href didn't survive scrubbing.
             if ($tag === 'a' && ! $child->hasAttribute('href')) {
-                while ($child->firstChild) {
+                while ($child->firstChild instanceof \DOMNode) {
                     $node->insertBefore($child->firstChild, $child);
                 }
+
                 $node->removeChild($child);
             }
         }
@@ -111,12 +114,14 @@ class AuthorHtmlSanitizer
     private function rename(\DOMDocument $doc, \DOMElement $element, string $to): \DOMElement
     {
         $new = $doc->createElement($to);
-        while ($element->firstChild) {
+        while ($element->firstChild instanceof \DOMNode) {
             $new->appendChild($element->firstChild);
         }
+
         foreach (iterator_to_array($element->attributes) as $attr) {
             $new->setAttribute($attr->name, $attr->value);
         }
+
         $element->parentNode->replaceChild($new, $element);
 
         return $new;
@@ -132,6 +137,7 @@ class AuthorHtmlSanitizer
                     continue;
                 }
             }
+
             $element->removeAttribute($attr->name);
         }
     }

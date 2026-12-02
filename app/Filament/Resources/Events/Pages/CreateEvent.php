@@ -22,6 +22,7 @@ class CreateEvent extends CreateRecord
             if ($record->status === 'published') {
                 $record->forceFill(['status' => 'pending'])->save();
             }
+
             Notification::make()
                 ->danger()
                 ->title('Saved, but not published: fix these accessibility issues')

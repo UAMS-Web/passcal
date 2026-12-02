@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Http\Response;
 use App\Models\Widget;
 use App\Services\Feeds\FeedQuery;
 use App\Services\Feeds\V1EventSerializer;
@@ -28,7 +30,7 @@ class WidgetController extends Controller
         private readonly V1EventSerializer $serializer,
     ) {}
 
-    public function script()
+    public function script(): ResponseFactory|Response
     {
         $js = view('widgets.lwcw-js', ['endpoint' => url('/live/widget/render')])->render();
 
@@ -38,7 +40,7 @@ class WidgetController extends Controller
         ]);
     }
 
-    public function render(Request $request)
+    public function render(Request $request): ResponseFactory|Response
     {
         $options = $request->query();
 
@@ -54,7 +56,7 @@ class WidgetController extends Controller
 
         // Group by local calendar day, LiveWhale-style.
         $days = $instances->groupBy(
-            fn ($i) => CarbonImmutable::parse($i->starts_at, 'UTC')->setTimezone($i->event->timezone)->format('Y-m-d'),
+            fn ($i): string => CarbonImmutable::parse($i->starts_at, 'UTC')->setTimezone($i->event->timezone)->format('Y-m-d'),
         );
 
         $html = view('widgets.events', [
@@ -74,7 +76,7 @@ class WidgetController extends Controller
     private function optionsToFilterPath(array $options): string
     {
         $segments = [];
-        $push = function (string $key, string $value) use (&$segments) {
+        $push = function (string $key, string $value) use (&$segments): void {
             $segments[] = rawurlencode($key) . '/' . rawurlencode($value);
         };
 
@@ -83,22 +85,27 @@ class WidgetController extends Controller
                 $push($key, (string) $options[$key]);
             }
         }
+
         // LiveWhale widget tags use | as OR within a single arg.
         if (! empty($options['tag'])) {
             $tags = preg_split('/\|/', (string) $options['tag'], -1, PREG_SPLIT_NO_EMPTY);
             foreach ($tags as $tag) {
                 $push('tag', trim($tag));
             }
+
             if (count($tags) > 1 && empty($options['tag_mode'])) {
                 $push('tag_mode', 'any');
             }
         }
+
         if (! empty($options['max_days'])) {
             $push('end_date', '+' . (int) $options['max_days'] . ' days');
         }
+
         if (! empty($options['only_starred'])) {
             $push('only_starred', 'true');
         }
+
         $push('max', (string) (int) ($options['max'] ?? 25));
 
         return implode('/', $segments);

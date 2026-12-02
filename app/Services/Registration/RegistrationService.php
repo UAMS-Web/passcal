@@ -33,10 +33,12 @@ class RegistrationService
                     if (! $event->has_wait_list) {
                         throw new EventFullException('This event is full.');
                     }
+
                     $waitlisted = $this->seatsTaken($event, 'waitlisted');
                     if ($event->wait_list_limit && $waitlisted + $data['attending'] > $event->wait_list_limit) {
                         throw new EventFullException('This event and its waitlist are full.');
                     }
+
                     $status = 'waitlisted';
                 }
             }
@@ -60,7 +62,7 @@ class RegistrationService
             return;
         }
 
-        DB::transaction(function () use ($registration) {
+        DB::transaction(function () use ($registration): void {
             $registration->update(['status' => 'cancelled']);
             $this->promoteFromWaitlist($registration->event);
         });
@@ -82,6 +84,7 @@ class RegistrationService
             if ($candidate->attending > $free) {
                 break; // strict FIFO: don't skip ahead of a larger party
             }
+
             $candidate->update(['status' => 'confirmed']);
             $free -= $candidate->attending;
             Mail::to($candidate->email)->queue(new RegistrationPromoted($candidate));
@@ -98,9 +101,11 @@ class RegistrationService
         if (! $event->has_registration || $event->status !== 'published') {
             throw new RegistrationClosedException('Registration is not available for this event.');
         }
+
         if ($event->registration_opens_at?->isFuture()) {
             throw new RegistrationClosedException('Registration has not opened yet.');
         }
+
         if ($event->registration_closes_at?->isPast()) {
             throw new RegistrationClosedException('Registration has closed.');
         }

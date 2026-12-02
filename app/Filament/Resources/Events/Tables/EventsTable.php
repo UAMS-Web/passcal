@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\Events\Tables;
 
+use Filament\Forms\Components\Select;
+use App\Models\Group;
+use App\Services\Sharing\SharingService;
 use App\Models\Event;
 use App\Services\Accessibility\PublishGate;
 use Filament\Actions\Action;
@@ -21,13 +24,13 @@ class EventsTable
                 TextColumn::make('title')->searchable()->limit(45),
                 TextColumn::make('group.name')->label('Group')->sortable(),
                 TextColumn::make('starts_at')->dateTime('M j, Y g:ia')->sortable(),
-                TextColumn::make('recurrence')->badge()->color(fn (string $state) => $state === 'none' ? 'gray' : 'info'),
-                TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
+                TextColumn::make('recurrence')->badge()->color(fn (string $state): string => $state === 'none' ? 'gray' : 'info'),
+                TextColumn::make('status')->badge()->color(fn (string $state): string => match ($state) {
                     'published' => 'success',
                     'pending' => 'warning',
                     default => 'gray',
                 }),
-                TextColumn::make('a11y_status')->label('A11y')->badge()->color(fn (string $state) => match ($state) {
+                TextColumn::make('a11y_status')->label('A11y')->badge()->color(fn (string $state): string => match ($state) {
                     'passed' => 'success',
                     'failed' => 'danger',
                     'legacy' => 'warning',
@@ -51,9 +54,9 @@ class EventsTable
                 Action::make('publish')
                     ->label('Publish')
                     ->icon('heroicon-o-check-circle')
-                    ->visible(fn (Event $record) => $record->status !== 'published'
+                    ->visible(fn (Event $record): bool => $record->status !== 'published'
                         && auth()->user()?->can('publish', $record))
-                    ->action(function (Event $record) {
+                    ->action(function (Event $record): void {
                         $result = app(PublishGate::class)->publish($record);
                         if ($result->passed()) {
                             Notification::make()->success()->title('Event published')->send();
@@ -70,17 +73,17 @@ class EventsTable
                     ->label('Suggest to group')
                     ->icon('heroicon-o-share')
                     ->schema([
-                        \Filament\Forms\Components\Select::make('group_id')
+                        Select::make('group_id')
                             ->label('Suggest to')
-                            ->options(fn (Event $record) => \App\Models\Group::where('id', '!=', $record->group_id)
+                            ->options(fn (Event $record) => Group::where('id', '!=', $record->group_id)
                                 ->orderBy('name')->pluck('name', 'id'))
                             ->searchable()
                             ->required(),
                     ])
-                    ->action(function (Event $record, array $data) {
-                        app(\App\Services\Sharing\SharingService::class)->suggest(
+                    ->action(function (Event $record, array $data): void {
+                        app(SharingService::class)->suggest(
                             $record,
-                            \App\Models\Group::findOrFail($data['group_id']),
+                            Group::findOrFail($data['group_id']),
                             auth()->user(),
                         );
                         Notification::make()->success()->title('Suggestion sent')->send();
@@ -88,8 +91,8 @@ class EventsTable
                 Action::make('recheck')
                     ->label('Re-check a11y')
                     ->icon('heroicon-o-shield-check')
-                    ->visible(fn (Event $record) => $record->status === 'published')
-                    ->action(function (Event $record) {
+                    ->visible(fn (Event $record): bool => $record->status === 'published')
+                    ->action(function (Event $record): void {
                         $result = app(PublishGate::class)->publish($record);
                         Notification::make()
                             ->{$result->passed() ? 'success' : 'danger'}()

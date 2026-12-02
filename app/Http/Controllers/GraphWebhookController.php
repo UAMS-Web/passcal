@@ -32,7 +32,7 @@ class GraphWebhookController extends Controller
                 ->where('sync_state->subscription_id', $notification['subscriptionId'] ?? '')
                 ->first();
 
-            $calendar?->is_active && dispatch(fn () => $sync->sync($calendar))->afterResponse();
+            $calendar?->is_active && dispatch(fn (): array => $sync->sync($calendar))->afterResponse();
         }
 
         return response()->noContent(202);

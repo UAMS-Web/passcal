@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Http;
  */
 class GraphProvider implements CalendarSyncProvider
 {
-    private const GRAPH = 'https://graph.microsoft.com/v1.0';
+    private const string GRAPH = 'https://graph.microsoft.com/v1.0';
 
     public static function configured(): bool
     {
@@ -60,6 +60,7 @@ class GraphProvider implements CalendarSyncProvider
                 $key = $item['seriesMasterId'] ?? $item['id'];
                 $bySeries[$key][] = $item;
             }
+
             $url = $response['@odata.nextLink'] ?? null;
             $query = []; // nextLink already carries the query string
         } while ($url);
@@ -76,7 +77,7 @@ class GraphProvider implements CalendarSyncProvider
                 url: $first['webLink'] ?? null,
                 allDay: (bool) ($first['isAllDay'] ?? false),
                 timezone: config('passcal.timezone', 'America/Chicago'),
-                occurrences: array_map(fn ($item) => [
+                occurrences: array_map(fn (array $item): array => [
                     'start' => CarbonImmutable::parse($item['start']['dateTime'], $item['start']['timeZone'] ?? 'UTC')->utc(),
                     'end' => isset($item['end']['dateTime'])
                         ? CarbonImmutable::parse($item['end']['dateTime'], $item['end']['timeZone'] ?? 'UTC')->utc()
