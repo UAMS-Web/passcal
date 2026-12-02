@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Feeds;
 
 use App\Models\Event;
@@ -15,7 +17,7 @@ use Carbon\CarbonImmutable;
 class V1EventSerializer
 {
     /** Offset added to PassCal-native instance ids so they never collide with LiveWhale ids. */
-    private const ID_OFFSET = 10_000_000;
+    private const int ID_OFFSET = 10_000_000;
 
     public function serialize(EventInstance $instance, ?CarbonImmutable $windowStart = null): array
     {
@@ -26,9 +28,10 @@ class V1EventSerializer
 
         // LiveWhale behavior: an ongoing multi-day event (June 1-30, queried on
         // June 12) is reported with its date clamped to the window start.
-        if ($windowStart && $event->is_multi_day && $start->lt($windowStart) && $end?->gte($windowStart)) {
+        if ($windowStart instanceof CarbonImmutable && $event->is_multi_day && $start->lt($windowStart) && $end?->gte($windowStart)) {
             $start = $windowStart->setTimezone($tz)->startOfDay();
         }
+
         $allDay = $event->is_all_day;
         $image = $event->images->first();
         $gid = $event->group->lw_id ?? $event->group_id;
@@ -46,11 +49,11 @@ class V1EventSerializer
             'date_ts' => $start->getTimestamp(),
             'tz_offset' => (string) ($start->utcOffset() * 60),
             'timezone' => $tz,
-            'date2_time' => ($allDay || ! $end || $end->format('g:ia') === $start->format('g:ia')) ? null : $end->format('g:ia'),
-            'date2_utc' => ($allDay || ! $end) ? null : $end->utc()->format('Y-m-d H:i:s'),
-            'date2_iso' => ($allDay || ! $end) ? null : $end->format('Y-m-d\TH:i:sP'),
-            'date2_ts' => ($allDay || ! $end) ? null : $end->getTimestamp(),
-            'tz2_offset' => ($allDay || ! $end) ? null : (string) ($end->utcOffset() * 60),
+            'date2_time' => ($allDay || ! $end instanceof CarbonImmutable || $end->format('g:ia') === $start->format('g:ia')) ? null : $end->format('g:ia'),
+            'date2_utc' => ($allDay || ! $end instanceof CarbonImmutable) ? null : $end->utc()->format('Y-m-d H:i:s'),
+            'date2_iso' => ($allDay || ! $end instanceof CarbonImmutable) ? null : $end->format('Y-m-d\TH:i:sP'),
+            'date2_ts' => ($allDay || ! $end instanceof CarbonImmutable) ? null : $end->getTimestamp(),
+            'tz2_offset' => ($allDay || ! $end instanceof CarbonImmutable) ? null : (string) ($end->utcOffset() * 60),
             'is_all_day' => $this->bool($allDay),
             'repeats' => $this->repeatsLabel($event),
             'repeats_until' => $this->repeatsUntil($event),
@@ -102,12 +105,12 @@ class V1EventSerializer
     {
         $parts = array_filter([
             filled($event->contact_name) ? e($event->contact_name) : null,
-            filled($event->contact_email) ? '<a href="mailto:' . e($event->contact_email) . '">' . e($event->contact_email) . '</a>' : null,
-            filled($event->contact_phone) ? '<a href="tel:' . e(preg_replace('/[^+\d]/', '', $event->contact_phone)) . '">' . e($event->contact_phone) . '</a>' : null,
+            filled($event->contact_email) ? '<a href="mailto:'.e($event->contact_email).'">'.e($event->contact_email).'</a>' : null,
+            filled($event->contact_phone) ? '<a href="tel:'.e(preg_replace('/[^+\d]/', '', $event->contact_phone)).'">'.e($event->contact_phone).'</a>' : null,
         ]);
 
         if ($parts !== []) {
-            return '<p>' . implode('<br />', $parts) . '</p>';
+            return '<p>'.implode('<br />', $parts).'</p>';
         }
 
         return $event->contact_info;
@@ -126,7 +129,7 @@ class V1EventSerializer
     {
         $date = $local->format('F j');
         if (! $local->isCurrentYear()) {
-            $date .= '<span class="lw_date_year">, ' . $local->year . '</span>';
+            $date .= '<span class="lw_date_year">, '.$local->year.'</span>';
         }
 
         return $date;
@@ -136,8 +139,8 @@ class V1EventSerializer
     private function displayTimeRange(CarbonImmutable $start, ?CarbonImmutable $end): string
     {
         $s = $start->format('g:ia');
-        if ($end && $end->format('g:ia') !== $s) {
-            return $s . ' - ' . $end->format('g:ia');
+        if ($end instanceof CarbonImmutable && $end->format('g:ia') !== $s) {
+            return $s.' - '.$end->format('g:ia');
         }
 
         return $s;
@@ -149,6 +152,7 @@ class V1EventSerializer
         if ($event->recurrence === 'none') {
             return null;
         }
+
         if ($event->recurrence === 'rdate') {
             return 'custom dates';
         }
@@ -174,6 +178,7 @@ class V1EventSerializer
         if (! $event->rrule || ! preg_match('/UNTIL=(\d{8}T\d{6}Z)/', $event->rrule, $m)) {
             return null;
         }
+
         $local = CarbonImmutable::createFromFormat('Ymd\THis\Z', $m[1], 'UTC')->setTimezone($event->timezone);
 
         return $this->displayDate($local);

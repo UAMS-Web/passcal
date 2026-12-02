@@ -1,3 +1,13 @@
+# RUN_REMOTE_CI: budget kill-switch.
+# GitHub Actions minutes bill at the organization level, one pool shared by
+# every UAMS-Web repository, and only private repositories consume them. This
+# repository is private. Every job below is gated on
+# `if: vars.RUN_REMOTE_CI != 'false'`: with the variable set to `false` the jobs
+# report `skipped` and consume no runner minutes; unset, or any other value,
+# runs them as before.
+#
+# While the switch is off, the local CI runner (.claude/skills/local-ci/) is
+# the whole gate, not a fallback. Its verdict is posted on the pull request.
 name: CI
 
 on:
@@ -7,6 +17,8 @@ on:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
+    if: vars.RUN_REMOTE_CI != 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -17,9 +29,11 @@ jobs:
       - run: php artisan test
 
   accessibility:
-    # Layer-1 WCAG 2.2 AA conformance gate (PLAN §6): every page pa11y-ci
+    # Layer-1 WCAG 2.2 AA conformance gate (PLAN ┬º6): every page pa11y-ci
     # covers must be clean for the build to pass.
     runs-on: ubuntu-latest
+    # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
+    if: vars.RUN_REMOTE_CI != 'false'
     env:
       DB_CONNECTION: sqlite
       DB_DATABASE: database/ci.sqlite

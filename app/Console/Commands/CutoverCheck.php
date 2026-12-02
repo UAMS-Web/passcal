@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\Event;
@@ -44,7 +46,7 @@ class CutoverCheck extends Command
         // 3. Widget ids intact (the WordPress contract).
         $lwWidgets = DB::connection('livewhale')->table('widgets')->pluck('id');
         $missing = $lwWidgets->diff(DB::table('widgets')->pluck('id'));
-        $this->report($missing->isEmpty(), 'Widget ids: all LiveWhale ids present', 'Missing: ' . $missing->implode(', '));
+        $this->report($missing->isEmpty(), 'Widget ids: all LiveWhale ids present', 'Missing: '.$missing->implode(', '));
 
         // 4. Images harvested.
         $unharvested = Image::whereNotNull('filename')->whereNull('disk_path')->count();
@@ -60,6 +62,7 @@ class CutoverCheck extends Command
             } catch (\Throwable) {
                 $status = 0;
             }
+
             $this->report($status === 200, "Endpoint {$path}: HTTP {$status}", 'Fix before cutover.');
         }
 
@@ -72,7 +75,7 @@ class CutoverCheck extends Command
     private function liveParityCheck(): void
     {
         try {
-            $live = Http::timeout(15)->get(rtrim($this->option('live'), '/') . '/live/json/events/max/3')->json();
+            $live = Http::timeout(15)->get(rtrim($this->option('live'), '/').'/live/json/events/max/3')->json();
         } catch (\Throwable) {
             $this->warn('~ Live parity: live site unreachable, skipped');
 
@@ -82,18 +85,19 @@ class CutoverCheck extends Command
         foreach ($live as $liveItem) {
             // Same default window as the live request, so ongoing multi-day
             // clamping applies identically on both sides.
-            $ours = Http::timeout(10)->get(url('/live/json/events/id/' . $liveItem['id']))->json()[0] ?? null;
+            $ours = Http::timeout(10)->get(url('/live/json/events/id/'.$liveItem['id']))->json()[0] ?? null;
             if (! $ours) {
-                $this->report(false, "Live parity: event {$liveItem['id']} (\"" . str($liveItem['title'])->limit(30) . '") not found in PassCal', 'Data drift — re-import from a fresh backup.');
+                $this->report(false, "Live parity: event {$liveItem['id']} (\"".str($liveItem['title'])->limit(30).'") not found in PassCal', 'Data drift — re-import from a fresh backup.');
 
                 continue;
             }
+
             $fieldsMissing = array_diff(array_keys($liveItem), array_keys($ours));
             $sameStart = ($ours['date_utc'] ?? null) === ($liveItem['date_utc'] ?? null);
             $this->report(
                 $fieldsMissing === [] && $sameStart,
                 "Live parity: event {$liveItem['id']} matches (fields + start time)",
-                $sameStart ? 'Missing fields: ' . implode(', ', $fieldsMissing) : "Start differs: ours={$ours['date_utc']} live={$liveItem['date_utc']}",
+                $sameStart ? 'Missing fields: '.implode(', ', $fieldsMissing) : "Start differs: ours={$ours['date_utc']} live={$liveItem['date_utc']}",
             );
         }
     }

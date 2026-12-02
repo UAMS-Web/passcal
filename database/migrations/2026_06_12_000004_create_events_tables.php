@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -8,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('events', function (Blueprint $table) {
+        Schema::create('events', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('group_id')->constrained()->cascadeOnDelete();
             $table->string('title');
@@ -70,7 +72,7 @@ return new class extends Migration
         });
 
         // Materialized occurrences (LiveWhale-style instances, the query/feed surface).
-        Schema::create('event_instances', function (Blueprint $table) {
+        Schema::create('event_instances', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('event_id')->constrained()->cascadeOnDelete();
             $table->dateTime('starts_at'); // UTC
@@ -81,19 +83,19 @@ return new class extends Migration
             $table->index('starts_at');
         });
 
-        Schema::create('event_tag', function (Blueprint $table) {
+        Schema::create('event_tag', function (Blueprint $table): void {
             $table->foreignId('event_id')->constrained()->cascadeOnDelete();
             $table->foreignId('tag_id')->constrained()->cascadeOnDelete();
             $table->primary(['event_id', 'tag_id']);
         });
 
-        Schema::create('event_event_type', function (Blueprint $table) {
+        Schema::create('event_event_type', function (Blueprint $table): void {
             $table->foreignId('event_id')->constrained()->cascadeOnDelete();
             $table->foreignId('event_type_id')->constrained()->cascadeOnDelete();
             $table->primary(['event_id', 'event_type_id']);
         });
 
-        Schema::create('event_image', function (Blueprint $table) {
+        Schema::create('event_image', function (Blueprint $table): void {
             $table->foreignId('event_id')->constrained()->cascadeOnDelete();
             $table->foreignId('image_id')->constrained()->cascadeOnDelete();
             $table->unsignedInteger('position')->default(0);

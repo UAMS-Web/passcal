@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\Image;
@@ -56,9 +58,9 @@ class HarvestImages extends Command
                     $failed++;
                     $this->warn("  {$response->status()} {$url}");
                 }
-            } catch (\Throwable $e) {
+            } catch (\Throwable) {
                 $failed++;
-                $this->warn('  ERR ' . $url);
+                $this->warn('  ERR '.$url);
             }
         }
 

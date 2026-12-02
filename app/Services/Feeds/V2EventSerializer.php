@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Feeds;
 
 use App\Models\EventInstance;
+use Carbon\CarbonImmutable;
 
 /**
  * LiveWhale JSON API v2 item shape: the v1 fields regrouped behind
@@ -18,7 +21,7 @@ class V2EventSerializer
     ];
 
     /** Field group → v1 keys it unlocks, in v2's key order. */
-    private const GROUPS = [
+    private const array GROUPS = [
         'group_title' => ['group_title'],
         'summary' => ['summary'],
         'description' => ['description'],
@@ -32,7 +35,7 @@ class V2EventSerializer
         'custom_fields' => [],
     ];
 
-    private const CORE = [
+    private const array CORE = [
         'id', 'gid', 'title', 'url', 'date', 'date_time', 'date_utc', 'date_iso', 'date_ts',
         'tz_offset', 'timezone', 'date2_time', 'date2_utc', 'date2_iso', 'date2_ts', 'tz2_offset',
         'is_all_day', 'repeats', 'repeats_until', 'repeats_start', 'repeats_end', 'is_starred',
@@ -41,7 +44,7 @@ class V2EventSerializer
     ];
 
     /** Key order in the full ("all") response, mirrored from live output. */
-    private const FULL_ORDER = [
+    private const array FULL_ORDER = [
         'id', 'gid', 'group_title', 'title', 'url', 'date', 'date_time', 'date_utc', 'date_iso',
         'date_ts', 'tz_offset', 'timezone', 'date2_time', 'date2_utc', 'date2_iso', 'date2_ts',
         'tz2_offset', 'is_all_day', 'repeats', 'repeats_until', 'repeats_start', 'repeats_end',
@@ -57,7 +60,7 @@ class V2EventSerializer
     public function __construct(private readonly V1EventSerializer $v1) {}
 
     /** @param list<string> $responseFields requested field groups, or ['all'] */
-    public function serialize(EventInstance $instance, array $responseFields, ?\Carbon\CarbonImmutable $windowStart = null): array
+    public function serialize(EventInstance $instance, array $responseFields, ?CarbonImmutable $windowStart = null): array
     {
         $full = $this->v1->serialize($instance, $windowStart);
         $full['tz_offset'] = (int) $full['tz_offset'];
@@ -69,6 +72,7 @@ class V2EventSerializer
         foreach ($groups as $group) {
             $allowed = array_merge($allowed, self::GROUPS[$group] ?? []);
         }
+
         $allowed = array_flip($allowed);
 
         $out = [];

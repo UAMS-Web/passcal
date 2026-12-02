@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Recurrence;
 
 use Carbon\CarbonImmutable;
@@ -21,21 +23,21 @@ use Carbon\CarbonImmutable;
  */
 class LiveWhaleRecurrenceMapper
 {
-    private const WEEKDAYS = [1 => 'SU', 2 => 'MO', 3 => 'TU', 4 => 'WE', 5 => 'TH', 6 => 'FR', 7 => 'SA'];
+    private const array WEEKDAYS = [1 => 'SU', 2 => 'MO', 3 => 'TU', 4 => 'WE', 5 => 'TH', 6 => 'FR', 7 => 'SA'];
 
     /**
-     * @param object $row  a LiveWhale event occurrence row (rule fields are
-     *                     replicated on every row of a series)
-     * @param CarbonImmutable $localStart  series start in the event's local timezone
+     * @param  object  $row  a LiveWhale event occurrence row (rule fields are
+     *                       replicated on every row of a series)
+     * @param  CarbonImmutable  $localStart  series start in the event's local timezone
      */
     public function toRrule(object $row, CarbonImmutable $localStart): ?string
     {
         $parts = match ((int) $row->repeats) {
             1 => ['FREQ=DAILY'],
-            2 => ['FREQ=WEEKLY', 'BYDAY=' . $this->byDayList($row->repeats_on)],
+            2 => ['FREQ=WEEKLY', 'BYDAY='.$this->byDayList($row->repeats_on)],
             3 => ['FREQ=MONTHLY', (int) $row->repeats_by === 2
-                ? 'BYDAY=' . $this->nthWeekday($localStart)
-                : 'BYMONTHDAY=' . $localStart->day],
+                ? 'BYDAY='.$this->nthWeekday($localStart)
+                : 'BYMONTHDAY='.$localStart->day],
             4 => ['FREQ=WEEKLY', 'BYDAY=MO,TU,WE,TH,FR'],
             5 => ['FREQ=WEEKLY', 'BYDAY=MO,WE,FR'],
             6 => ['FREQ=WEEKLY', 'BYDAY=TU,TH'],
@@ -49,15 +51,15 @@ class LiveWhaleRecurrenceMapper
 
         $interval = (int) ($row->repeats_every ?? 0);
         if ($interval > 1) {
-            $parts[] = 'INTERVAL=' . $interval;
+            $parts[] = 'INTERVAL='.$interval;
         }
 
         if (! empty($row->repeats_until)) {
             // RFC 5545: with a tz-aware DTSTART, UNTIL must be UTC. LiveWhale's
             // repeats_until is already UTC in the dump.
-            $parts[] = 'UNTIL=' . CarbonImmutable::parse($row->repeats_until, 'UTC')->format('Ymd\THis\Z');
+            $parts[] = 'UNTIL='.CarbonImmutable::parse($row->repeats_until, 'UTC')->format('Ymd\THis\Z');
         } elseif (! empty($row->repeats_occurrences)) {
-            $parts[] = 'COUNT=' . (int) $row->repeats_occurrences;
+            $parts[] = 'COUNT='.(int) $row->repeats_occurrences;
         }
 
         return implode(';', $parts);
@@ -66,9 +68,9 @@ class LiveWhaleRecurrenceMapper
     /** "2,4,5" (1=Sun…7=Sat) → "MO,WE,TH" */
     private function byDayList(?string $repeatsOn): string
     {
-        $days = array_filter(array_map('trim', explode(',', (string) $repeatsOn)));
+        $days = array_filter(array_map(trim(...), explode(',', (string) $repeatsOn)));
 
-        return implode(',', array_map(fn ($d) => self::WEEKDAYS[(int) $d], $days));
+        return implode(',', array_map(fn (string $d): string => self::WEEKDAYS[(int) $d], $days));
     }
 
     /** Monthly-by-weekday-position, e.g. third Monday → "3MO"; 5th occurrence = "last" → "-1MO". */
@@ -77,6 +79,6 @@ class LiveWhaleRecurrenceMapper
         $nth = intdiv($localStart->day - 1, 7) + 1;
         $day = self::WEEKDAYS[$localStart->dayOfWeek + 1];
 
-        return ($nth === 5 ? -1 : $nth) . $day;
+        return ($nth === 5 ? -1 : $nth).$day;
     }
 }

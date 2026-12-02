@@ -1,9 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\Event;
-use App\Models\EventInstance;
 use App\Models\Group;
 use App\Models\Image;
 use App\Models\Widget;
@@ -148,7 +149,7 @@ class FeedAndGateTest extends TestCase
         $event = $this->makeEvent([
             'status' => 'pending',
             'description' => '<p><a href="https://x.test">click here</a> and '
-                . '<span style="color:#eee">low contrast text</span></p>',
+                .'<span style="color:#eee">low contrast text</span></p>',
         ]);
 
         $result = app(PublishGate::class)->publish($event);

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Passcal\Statamic\Tags;
 
 use Illuminate\Support\Facades\Cache;
@@ -32,15 +34,15 @@ class Passcal extends Tags
         $segments = [];
         foreach (self::FILTER_PARAMS as $param) {
             if (filled($value = $this->params->get($param))) {
-                $segments[] = rawurlencode($param) . '/' . rawurlencode((string) $value);
+                $segments[] = rawurlencode($param).'/'.rawurlencode((string) $value);
             }
         }
 
         $url = rtrim(config('statamic-passcal.base_url'), '/')
-            . '/live/json/events' . ($segments ? '/' . implode('/', $segments) : '');
+            .'/live/json/events'.($segments ? '/'.implode('/', $segments) : '');
 
         $events = Cache::remember(
-            'statamic-passcal:' . md5($url),
+            'statamic-passcal:'.md5($url),
             (int) config('statamic-passcal.cache_ttl', 300),
             function () use ($url) {
                 try {
