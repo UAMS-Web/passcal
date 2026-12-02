@@ -7,7 +7,6 @@
 # application to resolve types, so the `stan` job needs the framework prepared
 # (`.env`, application key) where a bare PHPStan run would not.
 includes:
-    - vendor/larastan/larastan/extension.neon
     # PHPStan's opt-in preview channel: turns on rules and stricter analysis
     # that become default in the next major, so the eventual major upgrade
     # carries no accumulated analysis debt. Ships inside phpstan/phpstan, so it
