@@ -19,6 +19,7 @@
         "socialiteproviders/microsoft-azure": "^5.2"
     },
     "require-dev": {
+        "cweagans/composer-patches": "^2.0",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.12",
         "laravel/boost": "^2.0",
@@ -27,11 +28,12 @@
         "laravel/pint": "^1.27",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "pestphp/pest": "^4.7",
-        "pestphp/pest-plugin-laravel": "^4.1",
+        "pestphp/pest": "^5.0",
+        "pestphp/pest-plugin-laravel": "*",
         "phpstan/extension-installer": "^1.4",
-        "phpunit/phpunit": "^12.5.12",
-        "rector/rector": "^2.6"
+        "phpunit/phpunit": "^13.3",
+        "rector/rector": "^2.6",
+        "uams-web/patches-pest-plugin-mutate": "^1.4.0"
     },
     "autoload": {
         "psr-4": {
@@ -68,7 +70,8 @@
             "@php artisan filament:upgrade"
         ],
         "post-update-cmd": [
-            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
+            "@php .claude/skills/upstream-patch-lifecycle/scripts/ensure-patches-applied.php"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
@@ -87,7 +90,11 @@
         "test:refactor:sweep": "rector --dry-run --clear-cache --config=rector-sweep.php",
         "stan": "phpstan analyse --no-progress --memory-limit=2G",
         "pint": "pint",
-        "test:pint": "pint --test"
+        "test:pint": "pint --test",
+        "mutate": [
+            "Composer\Config::disableProcessTimeout",
+            "@php vendor/bin/pest --mutate --path=app"
+        ]
     },
     "extra": {
         "laravel": {
@@ -104,9 +111,15 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true,
-            "phpstan/extension-installer": true
+            "phpstan/extension-installer": true,
+            "cweagans/composer-patches": true
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [{
+        "name": "patches-pest-plugin-mutate",
+        "type": "vcs",
+        "url": "https://github.com/UAMS-Web/patches-pest-plugin-mutate.git"
+    }]
 }
