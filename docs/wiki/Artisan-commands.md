@@ -1,4 +1,4 @@
-Written against the `main` branch.
+Written against `v0.1.1`.
 
 Every `passcal:` command in `app/Console/Commands/`, with what it does. Run each with `php artisan <command>`.
 
