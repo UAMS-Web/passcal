@@ -15,6 +15,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class RegistrationResource extends Resource
 {
@@ -30,6 +31,23 @@ class RegistrationResource extends Resource
     public static function table(Table $table): Table
     {
         return RegistrationsTable::configure($table);
+    }
+
+    /**
+     * Editors/publishers see registrations for their groups' events only;
+     * curators and admins see all. The CSV export reads this query too.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user && ! $user->is_admin && ! $user->isCurator()) {
+            $groupIds = $user->groups()->pluck('groups.id');
+            $query->whereHas('event', fn ($q) => $q->whereIn('group_id', $groupIds));
+        }
+
+        return $query;
     }
 
     public static function getRelations(): array

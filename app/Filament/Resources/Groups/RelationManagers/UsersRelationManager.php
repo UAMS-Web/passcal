@@ -38,8 +38,8 @@ class UsersRelationManager extends RelationManager
 
     /**
      * Managing who belongs to a group (and their role) is an elevated function,
-     * so the panel only renders for global admins and curators. Editors and
-     * publishers can still edit the group's other fields.
+     * so the panel only renders for global admins and curators. GroupPolicy
+     * keeps editors and publishers out of the group resource altogether.
      */
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
