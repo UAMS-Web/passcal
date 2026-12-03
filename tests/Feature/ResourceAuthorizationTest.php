@@ -285,4 +285,3 @@ class ResourceAuthorizationTest extends TestCase
         $this->assertTrue(UsersRelationManager::canViewForRecord($group, EditGroup::class));
     }
 }
-// probe
