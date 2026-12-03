@@ -83,6 +83,9 @@ jobs:
           php artisan serve --port=8000 &
           sleep 2
           npm ci
+          # A dependency update that breaks the asset build must fail here.
+          npm run build
+          test -f public/build/manifest.json
           # Root puppeteer and pa11y-ci's nested puppeteer-core pin different
           # Chrome builds; install whatever the top-level package fetches, then
           # point pa11y at that binary so version drift does not fail the job.
