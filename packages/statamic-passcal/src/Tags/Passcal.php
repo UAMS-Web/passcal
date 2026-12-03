@@ -24,7 +24,7 @@ use Statamic\Tags\Tags;
  */
 class Passcal extends Tags
 {
-    private const FILTER_PARAMS = [
+    private const array FILTER_PARAMS = [
         'group', 'tag', 'tag_mode', 'category', 'audience',
         'start_date', 'end_date', 'only_starred', 'search', 'max',
     ];
@@ -39,7 +39,7 @@ class Passcal extends Tags
         }
 
         $url = rtrim(config('statamic-passcal.base_url'), '/')
-            .'/live/json/events'.($segments ? '/'.implode('/', $segments) : '');
+            .'/live/json/events'.($segments !== [] ? '/'.implode('/', $segments) : '');
 
         $events = Cache::remember(
             'statamic-passcal:'.md5($url),
