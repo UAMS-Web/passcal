@@ -19,6 +19,8 @@ name: CI
 #
 # Jobs kept beside the call, each with the reason the chain has no counterpart:
 # - `tests`: the Pest suite with a generated application key (see above).
+# - `changed-tests`: the report of changed test files run against the base branch's source.
+#   It reports and never gates (UAMS-Web/uams-claude-skills#865).
 # - `accessibility`: the layer-1 WCAG 2.2 AA gate of PLAN.md section 6. It seeds a SQLite
 #   dataset, serves the application and runs pa11y-ci over every covered page. The chain has
 #   no job that serves the application.
@@ -59,6 +61,25 @@ jobs:
       - uses: ./.github/actions/setup
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test
+
+  changed-tests:
+    # Report only: the script runs a pull request's changed test files against the base
+    # branch's source and writes a per-file report to the job summary. It gates nothing but a
+    # comparison that could not run. It reads the event itself, so it has no `if:` (a skipped
+    # job fails the aggregate) and reports a push as nothing to compare. The suite needs an
+    # application key before it boots; the value below is a placeholder, not a secret.
+    name: Changed tests against base
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Changed tests against base
+        run: node .claude/skills/pest-testing/scripts/changed-tests-against-base.mjs
 
   accessibility:
     # Layer-1 WCAG 2.2 AA conformance gate (PLAN.md section 6): every page pa11y-ci
@@ -103,7 +124,7 @@ jobs:
   # The one check a ruleset requires from this workflow.
   ci:
     name: CI
-    needs: [checks, tests, accessibility]
+    needs: [checks, tests, changed-tests, accessibility]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
