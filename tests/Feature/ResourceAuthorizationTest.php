@@ -219,13 +219,12 @@ class ResourceAuthorizationTest extends TestCase
     }
 
     // ── Navigation, create buttons and the members panel ────────────────
-
     /**
      * Filament registers a resource's navigation item only when the resource is
      * both flagged for navigation and accessible to the signed-in user, and it
      * caches the built menu per process, so the two checks are read directly.
      *
-     * @param  class-string<\Filament\Resources\Resource>  $resource
+     * @param  class-string<resource>  $resource
      */
     private function inNavigation(string $resource, User $user): bool
     {

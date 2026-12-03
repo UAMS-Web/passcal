@@ -49,6 +49,7 @@ class FeedAndGateTest extends TestCase
         $response = $this->get('/live/json/events');
 
         $response->assertOk();
+
         $item = $response->json(0);
         $this->assertSame('Feed Shape Event', $item['title']);
         // The compatibility contract: LiveWhale v1 field names present.
@@ -97,7 +98,7 @@ class FeedAndGateTest extends TestCase
 
     public function test_widget_renders_saved_widget_by_livewhale_id(): void
     {
-        $event = $this->makeEvent(['title' => 'Widget Event']);
+        $this->makeEvent(['title' => 'Widget Event']);
         Widget::create([
             'id' => 540, // ids are preserved from LiveWhale
             'title' => 'Sidebar', 'type' => 'events',

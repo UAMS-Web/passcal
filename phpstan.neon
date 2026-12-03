@@ -73,6 +73,7 @@ parameters:
         - config
         - database
         - routes
+        - tests
 
     # Machine-generated files with no hand-written control flow (large
     # reference-data enums, for example) go under `analyse` so they stay in the
