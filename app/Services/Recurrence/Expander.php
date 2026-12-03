@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Recurrence;
 
 use App\Models\Event;
@@ -16,7 +18,7 @@ use RRule\RRule;
 class Expander
 {
     /** Hard ceiling for unbounded rules so a bad rule can't run away. */
-    private const MAX_OCCURRENCES = 1500;
+    private const int MAX_OCCURRENCES = 1500;
 
     /**
      * @return CarbonImmutable[] occurrence starts, UTC
@@ -33,7 +35,7 @@ class Expander
                 $event->timezone,
             ),
             'rdate' => array_map(
-                fn (array $d) => CarbonImmutable::parse($d['start'], $event->timezone)->utc(),
+                fn (array $d): CarbonImmutable => CarbonImmutable::parse($d['start'], $event->timezone)->utc(),
                 $event->rdates ?? [],
             ),
             default => [CarbonImmutable::parse($event->starts_at, 'UTC')],
@@ -41,12 +43,12 @@ class Expander
     }
 
     /**
-     * @param CarbonImmutable $localStart DTSTART in the event's local timezone
+     * @param  CarbonImmutable  $localStart  DTSTART in the event's local timezone
      * @return CarbonImmutable[] occurrence starts, UTC
      */
     public function expandRrule(string $rrule, CarbonImmutable $localStart): array
     {
-        $rule = new RRule('RRULE:' . $rrule, $localStart->toDateTime());
+        $rule = new RRule('RRULE:'.$rrule, $localStart->toDateTime());
 
         $out = [];
         // php-rrule yields occurrences already in DTSTART's timezone with
@@ -62,8 +64,8 @@ class Expander
     }
 
     /**
-     * @param CarbonImmutable[] $occurrences UTC
-     * @param string[] $exdates local wall-clock "Y-m-d H:i:s"
+     * @param  CarbonImmutable[]  $occurrences  UTC
+     * @param  string[]  $exdates  local wall-clock "Y-m-d H:i:s"
      * @return CarbonImmutable[]
      */
     private function applyExdates(array $occurrences, array $exdates, string $timezone): array
@@ -73,13 +75,13 @@ class Expander
         }
 
         $excluded = array_flip(array_map(
-            fn (string $d) => CarbonImmutable::parse($d, $timezone)->utc()->format('Y-m-d H:i'),
+            fn (string $d): string => CarbonImmutable::parse($d, $timezone)->utc()->format('Y-m-d H:i'),
             $exdates,
         ));
 
         return array_values(array_filter(
             $occurrences,
-            fn (CarbonImmutable $c) => ! isset($excluded[$c->format('Y-m-d H:i')]),
+            fn (CarbonImmutable $c): bool => ! isset($excluded[$c->format('Y-m-d H:i')]),
         ));
     }
 }

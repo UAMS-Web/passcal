@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\LinkedCalendars\Tables;
 
 use App\Models\LinkedCalendar;
@@ -71,10 +73,10 @@ class LinkedCalendarsTable
                                 ->body("{$stats['synced']} synced — {$stats['published']} published, {$stats['queued']} in a11y queue, {$stats['removed']} removed.")
                                 ->success()
                                 ->send();
-                        } catch (\Throwable $e) {
+                        } catch (\Throwable $throwable) {
                             Notification::make()
                                 ->title('Sync failed')
-                                ->body($e->getMessage())
+                                ->body($throwable->getMessage())
                                 ->danger()
                                 ->send();
                         }

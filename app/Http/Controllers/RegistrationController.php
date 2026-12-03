@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\Event;
@@ -8,6 +10,8 @@ use App\Models\Registration;
 use App\Services\Registration\EventFullException;
 use App\Services\Registration\RegistrationClosedException;
 use App\Services\Registration\RegistrationService;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 class RegistrationController extends Controller
@@ -38,7 +42,7 @@ class RegistrationController extends Controller
         return back()->with('registration_status', $registration->status);
     }
 
-    public function cancel(string $token, RegistrationService $service)
+    public function cancel(string $token, RegistrationService $service): Factory|View
     {
         $registration = Registration::where('cancel_token', $token)->firstOrFail();
         $service->cancel($registration);

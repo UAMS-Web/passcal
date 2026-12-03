@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\Event;
@@ -27,7 +29,7 @@ class A11yAudit extends Command
         $failing = 0;
         $total = 0;
 
-        $query->chunkById(500, function ($events) use ($checker, &$byCheck, &$failing, &$total) {
+        $query->chunkById(500, function ($events) use ($checker, &$byCheck, &$failing, &$total): void {
             foreach ($events as $event) {
                 $result = $checker->check($event);
                 $event->forceFill([
@@ -44,6 +46,7 @@ class A11yAudit extends Command
                         $byCheck[$f['check']] = ($byCheck[$f['check']] ?? 0) + 1;
                     }
                 }
+
                 $total++;
             }
         });

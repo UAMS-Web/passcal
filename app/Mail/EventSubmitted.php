@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail;
 
 use App\Models\Event;
@@ -11,7 +13,8 @@ use Illuminate\Queue\SerializesModels;
 
 class EventSubmitted extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable;
+    use SerializesModels;
 
     public function __construct(public Event $event) {}
 

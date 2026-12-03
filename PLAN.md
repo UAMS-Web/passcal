@@ -13,7 +13,7 @@
 | D3 | The WP integration is the **standard `lwcw` embed in the uams-2020 theme** (verified in source — see §4b). No SSO currently exists at UAMS for the calendar; plan local auth first, Entra ID later (§4e). |
 | D4 | **A11y gate is a hard block with no override.** Automatable checks are objective and fixable; an override path becomes the default path. |
 | D5 | **Microsoft 365/Outlook import & sync** is in scope (UAMS is a Microsoft campus) — via Microsoft Graph (§4d). |
-| D6 | **PassCal takes over `calendar.uams.edu` at cutover.** Existing WP embeds and feed consumers need zero changes. |
+| D6 | **PassCal serves the same `calendar.uams.edu` feed and embed URLs.** Existing WP embeds and feed consumers need zero changes. |
 | D7 | **LiveWhale backups exportable in SQL or XML** — the SQL dump becomes the importer's primary source (§5); public feeds become the validation oracle. |
 | D8 | **Payments are not used** — confirmed out of scope. |
 | D9 | **The 6 RSVP-enabled events have zero registrations** — RSVP confirmed tier 2 with no migration-history burden. |
@@ -101,7 +101,7 @@ site, and the embed model matches editors' existing LiveWhale mental model.
 
 ### Proposed stack
 - **Laravel 12** (PHP 8.4, Herd) + **MySQL/Postgres** 🔶 DISCUSS which (lean Postgres
-  for recurring-event range queries; MySQL fine if that's what UAMS hosting offers).
+  for recurring-event range queries; MySQL is fine too).
 - **Filament** for the admin panel (groups, events, places, moderation, users) — fast to build, decent a11y baseline we'll audit and patch.
 - Public front-end: **server-rendered Blade + Alpine.js** (progressive enhancement), *not* a JS SPA. SSR is the safer WCAG 2.2 AA default and better for SEO than LiveWhale's client-rendered front-end.
 - Recurrence: store the **RRULE** (RFC 5545) + exceptions; expand via php-rrule into a materialized `event_instances` table for fast feed/query reads. Mirrors LiveWhale's parent/instance model and Graph's recurrence model (§4d), and makes the importer straightforward.
@@ -139,7 +139,7 @@ PassCal serves both:
    `data-options="id=N&format=html"`. Kept indefinitely — it's a thin router over the
    internal API and it's what keeps every existing campus embed alive.
 
-Compatibility contract to verify during shadow mode: field names/types of v1 JSON
+Compatibility contract to verify against the live feeds: field names/types of v1 JSON
 (including quirks: booleans as `1`/`null`, four redundant date formats, HTML-fragment
 descriptions, `thumbnail:html` picture markup), RSS `livewhale:` namespace, ICS
 `X-LIVEWHALE-*` props, image transform URLs (`/live/image/gid/.../width/...`).
@@ -162,8 +162,8 @@ Findings from https://github.com/UAMS-Web/uams-2020:
    (`lwcw`, `lw_events_day`, `lw_events_header_date`, …) so existing theme styling holds.
 2. **Existing LiveWhale widget IDs must survive migration** (D2 gives us the widget
    definitions). The WP side then needs zero content edits.
-3. Cutover: **hostname takeover decided (D6)** — PassCal serves `calendar.uams.edu`,
-   WP needs *no change at all*. (Still worth a future theme PR making the script URL
+3. **Same URLs (D6)** — PassCal serves the `calendar.uams.edu` feed and embed URLs,
+   so WP needs *no change at all*. (Still worth a future theme PR making the script URL
    filterable/settings-driven for resilience.)
 4. Optional later: small PassCal WP plugin (block wrapping the same embed, hostname in
    settings, graceful no-JS fallback link).
@@ -195,7 +195,6 @@ Single **Entra ID app registration** powers both Graph sync and (later) SSO.
   safely can (strip Word cruft, normalize headings) before judging.
 - Permissions: application-level `Calendars.Read` scoped via Entra **application
   access policy** to only the opted-in mailboxes (avoid tenant-wide read).
-  🔶 DISCUSS with UAMS IT — this needs a tenant admin.
 
 **Outbound — PassCal ➜ Outlook:**
 - Keep it subscription-based: ICS feed URLs per calendar/group/type/tag, which Outlook
@@ -206,7 +205,6 @@ Single **Entra ID app registration** powers both Graph sync and (later) SSO.
 - Launch with Laravel local auth (password + 2FA for admins).
 - Fast-follow: **Entra ID OIDC** via the same app registration as Graph. UAMS staff
   sign in with their Microsoft accounts; group-role assignments stay in PassCal.
-  Needs the same UAMS IT/tenant-admin conversation as §4d — bundle the asks.
 
 ---
 
@@ -225,12 +223,11 @@ Single **Entra ID app registration** powers both Graph sync and (later) SSO.
    for the same date ranges — this simultaneously validates the importer *and* the
    LiveWhale-compatibility layer (D1) against ground truth.
 3. **Sync mode:** importer is repeatable (upsert keyed on LiveWhale ids) against fresh
-   backups, so PassCal runs in shadow mode for weeks before cutover; final backup +
-   import during the cutover window.
+   backups.
 4. **A11y triage at import:** imported events bypass the *block* but get audited and
    flagged (§6); the remediation report (e.g., "188 events with images missing alt
-   text") becomes a content-team work queue before/after cutover.
-5. **URL preservation:** since PassCal takes over `calendar.uams.edu` (D6), match
+   text") becomes a content-team work queue.
+5. **URL preservation:** since PassCal serves the `calendar.uams.edu` URLs (D6), match
    LiveWhale's URL scheme for event/group pages where practical and 301-redirect the
    rest; LiveWhale event ids retained as canonical ids in the compat layer.
 
@@ -239,7 +236,7 @@ Single **Entra ID app registration** powers both Graph sync and (later) SSO.
 ## 6. WCAG 2.2 AA as a publishing gate (the differentiator)
 
 Requirement: *no event is published unless it meets WCAG 2.2 AA.* **Hard block, no
-override (D4)** — applies equally to hand-authored, imported-after-cutover, and
+override (D4)** — applies equally to hand-authored, imported, and
 Graph-synced events. Three layers:
 
 ### Layer 1 — Platform conformance (our job, once)
@@ -281,9 +278,7 @@ gate is an input that can't produce the violation.
 
 **Phase 0 — Discovery (1 wk)**
 Pull a LiveWhale SQL backup, restore locally, document the schema (events/recurrence,
-groups, users, widgets, places, tags/types tables). Open the UAMS IT conversation:
-Entra app registration (Graph read + future OIDC), hosting target, hostname-takeover
-logistics (DNS/TLS for calendar.uams.edu). Pick DB. ADRs.
+groups, users, widgets, places, tags/types tables). Pick DB. ADRs.
 
 **Phase 1 — Core + importer (the spine)** — ✅ core complete 2026-06-12
 Laravel app scaffolded; entities + migrations + models; RRULE recurrence engine
@@ -312,7 +307,7 @@ errors** (wired into GitHub Actions as a blocking job with seeded dataset);
 PassCal, injects 10 events with the theme's exact CSS hook selector matching**
 (`tests/embed/verify-embed.mjs`).
 Deferred: search stays DB-LIKE (fine at 21k instances; Meilisearch when needed);
-manual screen-reader pass scheduled before cutover (automated ≠ full Layer 1).
+manual screen-reader pass still owed (automated ≠ full Layer 1).
 
 **Phase 3 — Integrations + auth** — ✅ code complete 2026-06-12
 Built and verified:
@@ -330,13 +325,12 @@ Built and verified:
 - **Entra ID SSO scaffold**: Socialite azure driver, /auth/microsoft flow matching
   imported users by email/username, off until `PASSCAL_SSO_ENABLED` + credentials.
 33 tests passing.
-*Blocked on external dependencies (documented in §8):* real Outlook calendar sync
-+ SSO activation need the **Entra app registration** (UAMS IT); WP verification on
+*Not yet exercised (documented in §8):* real Outlook calendar sync
++ SSO activation need an **Entra app registration**; WP verification on
 the *production* theme needs a WP install with **ACF Pro** (the embed contract
-itself is already browser-verified); the human **pilot editor group** is
-organizational rollout, enabled by the roles work.
+itself is already browser-verified).
 
-**Phase 4 — Parity tier 2 + cutover** — ✅ build complete 2026-06-12; cutover pending
+**Phase 4 — Parity tier 2** — ✅ build complete 2026-06-12
 Built and tested:
 - **RSVP**: public registration form on event pages, capacity + waitlist with FIFO
   auto-promotion, confirmation email with ICS attachment, tokenized cancel link,
@@ -355,21 +349,17 @@ Built and tested:
   currently PASSING**. (It caught and we fixed a real compat gap: ongoing multi-day
   events now stay in feeds clamped to the window start, matching LiveWhale.)
 43 tests + pa11y 7/7 pages clean.
-Remaining for actual cutover (operational): work any future a11y queue items, fresh
-backup + final import, Entra-dependent items (Graph GA, SSO on), then
-`calendar.uams.edu` + `cal.uams.edu` DNS (D6) and LiveWhale decommission window.
+Remaining: any future a11y queue items, and the Entra-dependent items (Graph GA, SSO on).
 
 ---
 
 ## 8. Remaining open questions
 
-1. **Hosting:** where does PassCal run in production (on-prem UAMS, cloud)? Affects DB choice, image storage, Graph webhook reachability, and who operates the `calendar.uams.edu` cutover.
-2. **DB:** Postgres vs MySQL (likely decided by hosting; LiveWhale's backup is SQL, so restoring it locally in Phase 0 will tell us its source flavor).
-3. **Entra ID:** who at UAMS IT can create the app registration and application access policy? (Blocks §4d/§4e — start early, it's the longest external dependency.)
-4. **A11y gate details:** strip inline text color entirely vs contrast-check it; PDF attachment policy (attestation vs require HTML alternative vs disallow).
+1. **DB:** Postgres vs MySQL (LiveWhale's backup is SQL, so restoring it locally in Phase 0 will tell us its source flavor).
+2. **A11y gate details:** strip inline text color entirely vs contrast-check it; PDF attachment policy (attestation vs require HTML alternative vs disallow).
 
 ### Resolved
-- ~~Hostname~~ → takeover of calendar.uams.edu (D6)
+- ~~Hostname~~ → same `calendar.uams.edu` URLs (D6)
 - ~~LiveWhale data access~~ → SQL/XML backups (D7)
 - ~~Payments~~ → not used (D8)
 - ~~RSVP launch-criticality~~ → 6 events, zero registrations; tier 2 (D9)

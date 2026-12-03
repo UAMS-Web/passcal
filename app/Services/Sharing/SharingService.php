@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Sharing;
 
 use App\Mail\EventSuggested;
@@ -63,7 +65,7 @@ class SharingService
 
         $copy->instances()->delete();
         $copy->instances()->createMany(
-            $origin->instances->map(fn ($i) => [
+            $origin->instances->map(fn ($i): array => [
                 'starts_at' => $i->starts_at,
                 'ends_at' => $i->ends_at,
                 'is_canceled' => $i->is_canceled,
@@ -88,7 +90,7 @@ class SharingService
         ]);
 
         $copy->instances()->createMany(
-            $origin->instances->map(fn ($i) => [
+            $origin->instances->map(fn ($i): array => [
                 'starts_at' => $i->starts_at,
                 'ends_at' => $i->ends_at,
                 'is_canceled' => $i->is_canceled,

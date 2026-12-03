@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -10,7 +12,7 @@ return new class extends Migration
     {
         // Saved embed widgets. ids are NOT auto-assigned on import: existing WordPress
         // embeds reference LiveWhale widget ids verbatim, so imported rows keep them.
-        Schema::create('widgets', function (Blueprint $table) {
+        Schema::create('widgets', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('group_id')->nullable()->constrained()->nullOnDelete();
             $table->string('title');
@@ -21,7 +23,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('linked_calendars', function (Blueprint $table) {
+        Schema::create('linked_calendars', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('group_id')->constrained()->cascadeOnDelete();
             $table->string('title');
@@ -36,7 +38,7 @@ return new class extends Migration
         });
 
         // Historical LiveWhale RSVPs, kept as a read-only archive.
-        Schema::create('registration_archives', function (Blueprint $table) {
+        Schema::create('registration_archives', function (Blueprint $table): void {
             $table->id();
             $table->unsignedInteger('lw_id')->unique();
             $table->unsignedInteger('lw_event_id'); // LiveWhale events.id (occurrence row)

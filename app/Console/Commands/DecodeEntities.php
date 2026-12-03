@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
@@ -22,7 +24,7 @@ class DecodeEntities extends Command
     protected $description = 'Decode HTML entities left in plain-text title/name/location fields by the LiveWhale import';
 
     /** @var array<string, string[]> table => plain-text columns */
-    private const TARGETS = [
+    private const array TARGETS = [
         'groups' => ['name', 'public_name'],
         'event_types' => ['title'],
         'tags' => ['title'],
@@ -53,6 +55,7 @@ class DecodeEntities extends Command
                     if ($decoded === $value) {
                         continue;
                     }
+
                     $fixed++;
                     if (! $dry) {
                         DB::table($table)->where('id', $row->id)->update([$column => $decoded]);
@@ -63,10 +66,11 @@ class DecodeEntities extends Command
             if ($fixed > 0) {
                 $this->line(sprintf('  %-18s %d %s', $table, $fixed, $dry ? 'would change' : 'updated'));
             }
+
             $total += $fixed;
         }
 
-        $this->info(($dry ? 'Dry run — ' : '') . "{$total} field(s) " . ($dry ? 'would be decoded.' : 'decoded.'));
+        $this->info(($dry ? 'Dry run — ' : '')."{$total} field(s) ".($dry ? 'would be decoded.' : 'decoded.'));
 
         return self::SUCCESS;
     }

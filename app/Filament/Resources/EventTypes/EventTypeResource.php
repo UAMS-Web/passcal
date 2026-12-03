@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\EventTypes;
 
 use App\Filament\Resources\EventTypes\Pages\CreateEventType;
