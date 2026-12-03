@@ -126,7 +126,7 @@ Template: [`templates/wordpress-plugin/`](templates/wordpress-plugin/). Two Comp
 
 | File (drop `.dist` when copying) | What it is |
 | --- | --- |
-| `composer.require-dev.jsonc` | The `require-dev`, `config` and `scripts` keys to merge into the root `composer.json`: Pest 5 and Brain Monkey, the development PHP pin, and the `setup:integration`, `test`, `test:unit` and `test:integration` scripts. Not a `composer.json` of its own. |
+| `composer.require-dev.jsonc` | The `require-dev`, `config` and `scripts` keys to merge into the root `composer.json`: Pest 5 and Brain Monkey, the development PHP pin, and the `setup:integration`, `test`, `test:unit`, `mutate` and `test:integration` scripts. Not a `composer.json` of its own. The shared chain's `mutate` job runs `composer mutate` and appends `--min=100`, with `--path` narrowed to the changed files, so a plugin without the script fails that job with `Command "mutate" is not defined.`; the script names every Unit test file, because a bare run maps no test to a mutant, and a new Unit test file is added to it. |
 | `phpunit.xml` | The root configuration: the `Unit` testsuite only, and the paths coverage measures (`<source>`). |
 | `tests/bootstrap.php.dist` | The Unit bootstrap: Composer's autoloader, Patchwork, `ABSPATH`, the plugin's definition files. No WordPress. |
 | `tests/Pest.php.dist` | Brain Monkey around every Unit test, with its expectations added to the assertion count through Mockery's PHPUnit integration (`MockeryPHPUnitIntegration`). |
@@ -350,6 +350,18 @@ Before trusting a mutation score:
 - A mutant child that never launches can still be scored as killed. Confirm by inspection that mutant processes actually run (log growth, non-fabricated survivor output) before recording a pass.
 - Where [`pcov-setup`](../pcov-setup/SKILL.md) is present, run its instrument check (`php .claude/skills/pcov-setup/scripts/check-mutation-instrument.php`, or the repository's copy under `scripts/`) before a wave of scores.
 
+### Identify and confirm runs from a dispatch
+
+A coverage chain is three tickets: **identify** lists the surviving mutants, **kill** kills or annotates them, and **confirm** shows that nothing unexplained is left. Where the repository's remote CI is on, the identify and confirm runs are a dispatch of the shared workflow's `mutate` job, not a local run on a seat (UAMS-Web/uams-claude-skills#995).
+
+- **Dispatch the caller's `ci.yml`**: `gh workflow run ci.yml --ref <branch>` (the caller template carries `workflow_dispatch`). A dispatch, like a `schedule` run, mutates everything `composer mutate` covers under `mutate-full-timeout-minutes`, sharded by `mutate-shards`. A pull request or a push mutates only the changed PHP files under `mutate-paths`, so a pull request that changes only tests runs no mutation, and its run is never the identify or confirm run.
+- **Take it on the default branch**, or on a scratch branch that adds the file to `mutate-paths` when the population holds a file the caller does not list. Delete the scratch branch afterward; nothing merges from it.
+- **The kill pull request shows its survivors gone from a dispatch on its own branch** before it merges. The pull request's own run does not show this, for the reason in the first bullet.
+- **A scheduled pass may stand as the identify run** when it ran on the default branch after the last change to the population's source and its result is current. Say so on the ticket and name the run.
+- **Where remote CI is off** (private repositories, where `RUN_REMOTE_CI` is not set), the job cannot be dispatched. The identify and confirm runs stay local on Linux or macOS with the same command, and the ticket keeps its `heavy-run` label.
+
+Each leg of the job, at `v0.20.0` (UAMS-Web/uams-ci-workflows#89), writes a per-file table of the mutants that did not die (survived, uncovered or timed out) to the run's job summary, prints the log's `Mutations:` and `Score:` lines in its "Report the leg" step, and keeps its whole log as the `mutate-log-<n>` artifact, `<n>` being the leg's number. The record on the identify and confirm tickets names the run URL, the version of the shared workflow the caller pins, the mutant total from the `Mutations:` line of each leg, and the per-file rows from the summary, with the artifact for the rest. The killing test files are not measured: Pest does not report which test kills a mutant (UAMS-Web/uams-ci-workflows#98), so the record states them as not measured. A per-file total and score is not in the summary at `v0.20.0`, so the record does not claim one; a later tag adds it (UAMS-Web/uams-ci-workflows#96), and taking that tag is UAMS-Web/uams-claude-skills#997.
+
 ### Closing record
 
 When the coverage ticket closes, record on it:
@@ -405,39 +417,7 @@ The GitHub Actions form of the suite job is the `pest` job in the `code-quality`
 
 **In a public repository whose `ci.yml` runs the suite, run nothing locally before opening the pull request**: open it as a draft, and its remote run is the pre-PR check. Flip it to ready once every remote check on its head is green, and fix a red one by pushing to the same branch. Run a test locally while writing it, and keep a local run of the suite for the cases remote CI cannot cover: a change whose criteria name Windows or another platform it does not run, the full mutation run a coverage ticket records, and a run that needs a loaded WordPress install or the importer's host application. The [`writing-pull-requests`](../writing-pull-requests/SKILL.md) skill's *Draft state and merge order* owns this, and the pre-merge validation of a ready pull request is unchanged. The rest of this section applies where the suite has no remote run: a private repository, or a public one with no `ci.yml`.
 
-Where remote CI does not run the suite, run `composer test` (or the suite scripts) on the branch before asking for review. When this repository already has the shared local CI runner, also run it ([`local-ci`](../local-ci/SKILL.md)) so the reviewer sees the runner's verdict for the commit under review; if the runner is not in the tree yet, adopt it per that skill, or keep using the Composer scripts until then. The test job in `local-ci.json` for a Laravel application, a Statamic site or a library:
-
-```json
-{
-    "name": "pest",
-    "run": "vendor/bin/pest",
-    "paths": ["**/*.php", "!vendor/**", "phpunit.xml*", "composer.lock"]
-}
-```
-
-A WordPress plugin or theme runs its two suites as two jobs, each in its own process from its own Composer setup, so a failure names its layer, and adds the [floor lint job](#the-floor-lint-job). `php` at the top of `local-ci.json` is `8.4`, the development PHP:
-
-```json
-{
-    "name": "pest-unit",
-    "run": "vendor/bin/pest",
-    "paths": ["**/*.php", "!vendor/**", "!tests/Integration/**", "phpunit.xml", "composer.lock"]
-},
-{
-    "name": "phpunit-integration",
-    "run": "php tests/Integration/vendor/bin/phpunit --configuration tests/Integration/phpunit.xml",
-    "paths": ["**/*.php", "!vendor/**", "tests/Integration/phpunit.xml", "tests/Integration/composer.lock"]
-},
-{
-    "name": "lint-floor",
-    "run": "php -l",
-    "php": "8.2",
-    "each": ["**/*.php", "!vendor/**", "!tests/**"],
-    "always": true
-}
-```
-
-The Integration job needs the test database and reads the same `WP_TESTS_*` variables from the environment the runner is started in. It runs PHPUnit through `php` so the runner's resolved PHP runs it, the same PHP as the Unit job. A repository whose Composer `test` script selects testsuites or processes differently runs that command instead (the `run` of each job is the command the repository's own scripts run). A repository on PHPUnit uses `vendor/bin/phpunit`.
+This repository is public, so Actions minutes are not billed and the suite can run in Actions on every pull request: a workflow that runs `composer install` and the repository's `composer test` script. A WordPress Integration suite there needs a MySQL service container and the `WP_TESTS_*` variables set in the job. Once that workflow exists, its run on the draft is the pre-PR check, as above; until it does, run the suite locally before opening the pull request.
 
 ## Forks of vendor plugins
 
