@@ -20,7 +20,8 @@ use Laravel\Socialite\Facades\Socialite;
  * `common` endpoint otherwise, which accepts an account from any Entra tenant
  * or personal Microsoft account.
  *
- * Matching: by the email Entra asserts, and nothing else. The LiveWhale import
+ * Matching: by the Entra object id once bound, otherwise by the email Entra
+ * asserts (binding the id on that first sign-in), and nothing else. The LiveWhale import
  * preserved usernames (the UAMS mailbox local-parts), but matching on a
  * local-part would let an identity whose local-part collides sign in as that
  * user. New users get an account with no group roles — a group admin assigns
@@ -47,18 +48,42 @@ class SsoController extends Controller
 
         abort_if(blank($email), 403, 'Entra ID did not assert an email address for this account.');
 
-        $user = User::where('email', $email)->first();
+        $objectId = (string) $azure->getId();
+
+        abort_if(blank($objectId), 403, 'Entra ID did not assert an object id for this account.');
+
+        // The object id is the stable identity: it survives a renamed or
+        // reissued email. An account with no bound id is matched by email once,
+        // and the id is bound on that first sign-in. entra_id is not mass
+        // assignable, so a form cannot set it.
+        $user = User::where('entra_id', $objectId)->first();
+
+        if ($user === null) {
+            $user = User::where('email', $email)->first();
+
+            abort_if(
+                $user !== null && filled($user->entra_id),
+                403,
+                'This account is bound to a different Entra ID identity.',
+            );
+
+            $user?->forceFill(['entra_id' => $objectId])->save();
+        }
 
         // The local-part is a display convenience. A collision with an
         // imported username is not an identity match, so leave it empty.
         $username = Str::before((string) $email, '@');
 
-        $user ??= User::create([
-            'name' => $azure->getName() ?: $email,
-            'username' => User::where('username', $username)->exists() ? null : $username,
-            'email' => $email,
-            'password' => Hash::make(Str::random(40)),
-        ]);
+        if ($user === null) {
+            $user = new User([
+                'name' => $azure->getName() ?: $email,
+                'username' => User::where('username', $username)->exists() ? null : $username,
+                'email' => $email,
+                'password' => Hash::make(Str::random(40)),
+            ]);
+            $user->entra_id = $objectId;
+            $user->save();
+        }
 
         Auth::login($user, remember: true);
 

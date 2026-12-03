@@ -91,4 +91,63 @@ class SsoTenantTest extends TestCase
         $this->assertGuest();
         $this->assertSame(0, User::count());
     }
+
+    public function test_first_sign_in_binds_the_entra_object_id(): void
+    {
+        $existing = User::create([
+            'name' => 'Jane', 'username' => 'jdoe', 'email' => 'jdoe@uams.edu', 'password' => 'x',
+        ]);
+        Socialite::shouldReceive('driver->user')->once()->andReturn($this->entraUser('jdoe@uams.edu'));
+
+        $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
+
+        $this->assertSame('oid-jdoe@uams.edu', $existing->fresh()->entra_id);
+    }
+
+    public function test_a_bound_object_id_signs_in_even_when_the_email_changed(): void
+    {
+        $existing = User::create([
+            'name' => 'Jane', 'username' => 'jdoe', 'email' => 'jdoe@uams.edu', 'password' => 'x',
+        ]);
+        $existing->forceFill(['entra_id' => 'oid-jdoe@uams.edu'])->save();
+        $renamed = $this->entraUser('jane.doe@uams.edu')->map(['id' => 'oid-jdoe@uams.edu']);
+        Socialite::shouldReceive('driver->user')->once()->andReturn($renamed);
+
+        $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
+
+        $this->assertAuthenticatedAs($existing);
+        $this->assertSame(1, User::count());
+    }
+
+    public function test_an_email_bound_to_a_different_object_id_is_refused(): void
+    {
+        $existing = User::create([
+            'name' => 'Jane', 'username' => 'jdoe', 'email' => 'jdoe@uams.edu', 'password' => 'x',
+        ]);
+        $existing->forceFill(['entra_id' => 'oid-someone-else'])->save();
+        Socialite::shouldReceive('driver->user')->once()->andReturn($this->entraUser('jdoe@uams.edu'));
+
+        $this->get('/auth/microsoft/callback')->assertForbidden();
+
+        $this->assertGuest();
+        $this->assertSame('oid-someone-else', $existing->fresh()->entra_id);
+    }
+
+    public function test_a_new_account_records_the_object_id(): void
+    {
+        Socialite::shouldReceive('driver->user')->once()->andReturn($this->entraUser('new@uams.edu'));
+
+        $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
+
+        $this->assertSame('oid-new@uams.edu', User::firstWhere('email', 'new@uams.edu')->entra_id);
+    }
+
+    public function test_an_identity_without_an_object_id_is_refused(): void
+    {
+        Socialite::shouldReceive('driver->user')->once()->andReturn($this->entraUser('jdoe@uams.edu')->map(['id' => '']));
+
+        $this->get('/auth/microsoft/callback')->assertForbidden();
+
+        $this->assertGuest();
+    }
 }
