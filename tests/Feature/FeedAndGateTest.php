@@ -2,183 +2,164 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature;
-
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Image;
 use App\Models\Widget;
 use App\Services\Accessibility\PublishGate;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 
-class FeedAndGateTest extends TestCase
+/**
+ * The LiveWhale-compatible JSON and iCalendar feeds, the widget renderer, the
+ * lwcw.js script route, the accessibility publish gate and the event detail page.
+ */
+function feedEvent(array $attrs = [], array $instanceAttrs = []): Event
 {
-    use RefreshDatabase;
+    $group = Group::firstOrCreate(
+        ['slug' => 'test-group'],
+        ['name' => 'Test Group', 'timezone' => 'America/Chicago'],
+    );
 
-    private function makeEvent(array $attrs = [], array $instanceAttrs = []): Event
-    {
-        $group = Group::firstOrCreate(
-            ['slug' => 'test-group'],
-            ['name' => 'Test Group', 'timezone' => 'America/Chicago'],
-        );
+    $event = Event::create(array_merge([
+        'group_id' => $group->id,
+        'title' => 'Test Event',
+        'status' => 'published',
+        'visibility' => 'public',
+        'starts_at' => now()->addDay()->setTime(18, 0), // UTC
+        'ends_at' => now()->addDay()->setTime(19, 0),
+        'timezone' => 'America/Chicago',
+        'recurrence' => 'none',
+    ], $attrs));
 
-        $event = Event::create(array_merge([
-            'group_id' => $group->id,
-            'title' => 'Test Event',
-            'status' => 'published',
-            'visibility' => 'public',
-            'starts_at' => now()->addDay()->setTime(18, 0), // UTC
-            'ends_at' => now()->addDay()->setTime(19, 0),
-            'timezone' => 'America/Chicago',
-            'recurrence' => 'none',
-        ], $attrs));
+    $event->instances()->create(array_merge([
+        'starts_at' => $event->starts_at,
+        'ends_at' => $event->ends_at,
+    ], $instanceAttrs));
 
-        $event->instances()->create(array_merge([
-            'starts_at' => $event->starts_at,
-            'ends_at' => $event->ends_at,
-        ], $instanceAttrs));
+    return $event;
+}
 
-        return $event;
-    }
+it('serves the v1 JSON feed in the LiveWhale shape', function (): void {
+    feedEvent(['title' => 'Feed Shape Event']);
 
-    public function test_v1_json_feed_shape(): void
-    {
-        $this->makeEvent(['title' => 'Feed Shape Event']);
+    $response = $this->get('/live/json/events');
 
-        $response = $this->get('/live/json/events');
+    $response->assertOk();
 
-        $response->assertOk();
+    $item = $response->json(0);
 
-        $item = $response->json(0);
-        $this->assertSame('Feed Shape Event', $item['title']);
+    expect($item['title'])->toBe('Feed Shape Event')
         // The compatibility contract: LiveWhale v1 field names present.
-        foreach ([
+        ->and($item)->toHaveKeys([
             'id', 'gid', 'group_title', 'url', 'date', 'date_utc', 'date_iso', 'date_ts',
             'tz_offset', 'timezone', 'is_all_day', 'repeats', 'description', 'location',
             'event_types', 'event_types_audience', 'tags', 'tags_global', 'last_modified',
-        ] as $key) {
-            $this->assertArrayHasKey($key, $item, "missing v1 field: {$key}");
-        }
-        $this->assertNull($item['is_all_day'], 'booleans must serialize as 1/null');
-    }
+        ])
+        // Booleans must serialize as 1 or null.
+        ->and($item['is_all_day'])->toBeNull();
+});
 
-    public function test_feed_filters_by_group_segment(): void
-    {
-        $this->makeEvent();
-        $other = Group::create(['name' => 'Other', 'slug' => 'other', 'timezone' => 'America/Chicago']);
-        Event::create([
-            'group_id' => $other->id, 'title' => 'Other Event', 'status' => 'published',
-            'visibility' => 'public', 'starts_at' => now()->addDay(), 'timezone' => 'America/Chicago',
-            'recurrence' => 'none',
-        ])->instances()->create(['starts_at' => now()->addDay()]);
+it('filters the feed by group segment', function (): void {
+    feedEvent();
+    $other = Group::create(['name' => 'Other', 'slug' => 'other', 'timezone' => 'America/Chicago']);
+    Event::create([
+        'group_id' => $other->id, 'title' => 'Other Event', 'status' => 'published',
+        'visibility' => 'public', 'starts_at' => now()->addDay(), 'timezone' => 'America/Chicago',
+        'recurrence' => 'none',
+    ])->instances()->create(['starts_at' => now()->addDay()]);
 
-        $this->get('/live/json/events/group/Test%20Group')
-            ->assertOk()
-            ->assertJsonCount(1)
-            ->assertJsonPath('0.group_title', 'Test Group');
-    }
+    $this->get('/live/json/events/group/Test%20Group')
+        ->assertOk()
+        ->assertJsonCount(1)
+        ->assertJsonPath('0.group_title', 'Test Group');
+});
 
-    public function test_unpublished_events_stay_out_of_feeds(): void
-    {
-        $this->makeEvent(['status' => 'pending']);
+it('keeps unpublished events out of the feeds', function (): void {
+    feedEvent(['status' => 'pending']);
 
-        $this->get('/live/json/events')->assertOk()->assertJsonCount(0);
-    }
+    $this->get('/live/json/events')->assertOk()->assertJsonCount(0);
+});
 
-    public function test_ical_feed_is_valid_enough_for_subscribers(): void
-    {
-        $this->makeEvent(['title' => 'ICS Event']);
+it('serves an iCalendar feed subscribers can read', function (): void {
+    feedEvent(['title' => 'ICS Event']);
 
-        $body = $this->get('/live/ical/events')->assertOk()->getContent();
-        $this->assertStringContainsString('BEGIN:VCALENDAR', $body);
-        $this->assertStringContainsString('SUMMARY:ICS Event', $body);
-        $this->assertStringContainsString('X-LIVEWHALE-TYPE:events', $body);
-    }
+    $body = $this->get('/live/ical/events')->assertOk()->getContent();
 
-    public function test_widget_renders_saved_widget_by_livewhale_id(): void
-    {
-        $this->makeEvent(['title' => 'Widget Event']);
-        Widget::create([
-            'id' => 540, // ids are preserved from LiveWhale
-            'title' => 'Sidebar', 'type' => 'events',
-            'args' => ['max' => '5', 'header' => 'Coming Up'],
-        ]);
+    expect($body)->toContain('BEGIN:VCALENDAR', 'SUMMARY:ICS Event', 'X-LIVEWHALE-TYPE:events');
+});
 
-        $response = $this->get('/live/widget/render?id=540&format=html');
+it('renders a saved widget by its LiveWhale id', function (): void {
+    feedEvent(['title' => 'Widget Event']);
+    Widget::create([
+        'id' => 540, // ids are preserved from LiveWhale
+        'title' => 'Sidebar', 'type' => 'events',
+        'args' => ['max' => '5', 'header' => 'Coming Up'],
+    ]);
 
-        $response->assertOk();
-        $response->assertSee('lw_events_day', false); // class names the WP theme styles
-        $response->assertSee('Coming Up');
-        $response->assertSee('Widget Event');
-    }
+    $response = $this->get('/live/widget/render?id=540&format=html');
 
-    public function test_lwcw_script_serves_at_wordpress_hardcoded_path(): void
-    {
-        $this->get('/livewhale/theme/core/scripts/lwcw.js')
-            ->assertOk()
-            ->assertHeader('Content-Type', 'application/javascript; charset=UTF-8');
-    }
+    $response->assertOk();
+    $response->assertSee('lw_events_day', false); // class names the WP theme styles
+    $response->assertSee('Coming Up');
+    $response->assertSee('Widget Event');
+});
 
-    public function test_gate_blocks_image_without_alt(): void
-    {
-        $event = $this->makeEvent(['status' => 'pending']);
-        $image = Image::create(['filename' => 'photo', 'extension' => 'jpg', 'alt' => null]);
-        $event->images()->attach($image, ['position' => 0]);
+it('serves lwcw.js at the path WordPress hardcodes', function (): void {
+    $this->get('/livewhale/theme/core/scripts/lwcw.js')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/javascript; charset=UTF-8');
+});
 
-        $result = app(PublishGate::class)->publish($event->load('images'));
+it('blocks an image without alt text at the publish gate', function (): void {
+    $event = feedEvent(['status' => 'pending']);
+    $image = Image::create(['filename' => 'photo', 'extension' => 'jpg', 'alt' => null]);
+    $event->images()->attach($image, ['position' => 0]);
 
-        $this->assertFalse($result->passed());
-        $this->assertSame('pending', $event->fresh()->status);
-        $this->assertSame('failed', $event->fresh()->a11y_status);
-    }
+    $result = app(PublishGate::class)->publish($event->load('images'));
 
-    public function test_gate_passes_decorative_image_and_publishes(): void
-    {
-        $event = $this->makeEvent(['status' => 'pending']);
-        $image = Image::create(['filename' => 'border', 'extension' => 'png', 'is_decorative' => true]);
-        $event->images()->attach($image, ['position' => 0]);
+    expect($result->passed())->toBeFalse()
+        ->and($event->fresh()->status)->toBe('pending')
+        ->and($event->fresh()->a11y_status)->toBe('failed');
+});
 
-        $result = app(PublishGate::class)->publish($event->load('images'));
+it('passes a decorative image and publishes', function (): void {
+    $event = feedEvent(['status' => 'pending']);
+    $image = Image::create(['filename' => 'border', 'extension' => 'png', 'is_decorative' => true]);
+    $event->images()->attach($image, ['position' => 0]);
 
-        $this->assertTrue($result->passed());
-        $this->assertSame('published', $event->fresh()->status);
-    }
+    $result = app(PublishGate::class)->publish($event->load('images'));
 
-    public function test_gate_blocks_meaningless_link_text_and_inline_color(): void
-    {
-        $event = $this->makeEvent([
-            'status' => 'pending',
-            'description' => '<p><a href="https://x.test">click here</a> and '
-                .'<span style="color:#eee">low contrast text</span></p>',
-        ]);
+    expect($result->passed())->toBeTrue()
+        ->and($event->fresh()->status)->toBe('published');
+});
 
-        $result = app(PublishGate::class)->publish($event);
+it('blocks meaningless link text and inline color', function (): void {
+    $event = feedEvent([
+        'status' => 'pending',
+        'description' => '<p><a href="https://x.test">click here</a> and '
+            .'<span style="color:#eee">low contrast text</span></p>',
+    ]);
 
-        $this->assertFalse($result->passed());
-        $checks = array_column($result->failures, 'check');
-        $this->assertContains('link_text', $checks);
-        $this->assertContains('inline_color', $checks);
-    }
+    $result = app(PublishGate::class)->publish($event);
 
-    public function test_gate_demotes_published_event_that_now_fails(): void
-    {
-        $event = $this->makeEvent([
-            'status' => 'published',
-            'description' => '<h1>Wrong level heading</h1>',
-        ]);
+    expect($result->passed())->toBeFalse()
+        ->and(array_column($result->failures, 'check'))->toContain('link_text', 'inline_color');
+});
 
-        app(PublishGate::class)->publish($event);
+it('demotes a published event that now fails the gate', function (): void {
+    $event = feedEvent([
+        'status' => 'published',
+        'description' => '<h1>Wrong level heading</h1>',
+    ]);
 
-        $this->assertSame('pending', $event->fresh()->status);
-    }
+    app(PublishGate::class)->publish($event);
 
-    public function test_event_detail_page_renders(): void
-    {
-        $event = $this->makeEvent(['title' => 'Detail Page Event', 'slug' => 'detail-page-event']);
+    expect($event->fresh()->status)->toBe('pending');
+});
 
-        $this->get("/test-group/event/{$event->id}-detail-page-event")
-            ->assertOk()
-            ->assertSee('Detail Page Event');
-    }
-}
+it('renders the event detail page', function (): void {
+    $event = feedEvent(['title' => 'Detail Page Event', 'slug' => 'detail-page-event']);
+
+    $this->get("/test-group/event/{$event->id}-detail-page-event")
+        ->assertOk()
+        ->assertSee('Detail Page Event');
+});

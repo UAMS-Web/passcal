@@ -2,77 +2,69 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature;
-
 use App\Models\Event;
 use App\Models\Group;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Tests\TestCase;
 
-class DecodeEntitiesTest extends TestCase
+/**
+ * The passcal:decode-entities command, which decodes HTML entities in plain
+ * text label fields and leaves rich-text HTML alone.
+ */
+function outreachGroup(): Group
 {
-    use RefreshDatabase;
-
-    private function group(): Group
-    {
-        return Group::create([
-            'name' => 'Outreach &amp; Engagement',
-            'public_name' => 'Women&#39;s Health',
-            'slug' => 'outreach',
-            'timezone' => 'America/Chicago',
-        ]);
-    }
-
-    public function test_it_decodes_plain_text_label_fields(): void
-    {
-        $group = $this->group();
-        $event = Event::create([
-            'group_id' => $group->id,
-            'title' => 'Q&amp;A with the Dean',
-            'location_text' => 'Rooms A &amp; B',
-            'description' => '<p>Bring questions &amp; ideas</p>', // HTML — must be left intact
-            'status' => 'published', 'visibility' => 'public',
-            'starts_at' => now()->addDay(), 'timezone' => 'America/Chicago', 'recurrence' => 'none',
-        ]);
-
-        $this->artisan('passcal:decode-entities')->assertSuccessful();
-
-        $group->refresh();
-        $event->refresh();
-
-        $this->assertSame('Outreach & Engagement', $group->name);
-        $this->assertSame("Women's Health", $group->public_name);
-        $this->assertSame('Q&A with the Dean', $event->title);
-        $this->assertSame('Rooms A & B', $event->location_text);
-        // Rich-text HTML is not in the target set and stays encoded.
-        $this->assertSame('<p>Bring questions &amp; ideas</p>', $event->description);
-    }
-
-    public function test_it_is_idempotent(): void
-    {
-        $this->group();
-
-        $this->artisan('passcal:decode-entities')->assertSuccessful();
-        $afterFirst = DB::table('groups')->where('slug', 'outreach')->value('name');
-
-        // Second run reports zero changes and leaves the value stable.
-        $this->artisan('passcal:decode-entities')
-            ->expectsOutputToContain('0 field(s) decoded.')
-            ->assertSuccessful();
-
-        $this->assertSame($afterFirst, DB::table('groups')->where('slug', 'outreach')->value('name'));
-        $this->assertSame('Outreach & Engagement', $afterFirst);
-    }
-
-    public function test_dry_run_writes_nothing(): void
-    {
-        $group = $this->group();
-
-        $this->artisan('passcal:decode-entities --dry-run')
-            ->expectsOutputToContain('would be decoded.')
-            ->assertSuccessful();
-
-        $this->assertSame('Outreach &amp; Engagement', $group->fresh()->name);
-    }
+    return Group::create([
+        'name' => 'Outreach &amp; Engagement',
+        'public_name' => 'Women&#39;s Health',
+        'slug' => 'outreach',
+        'timezone' => 'America/Chicago',
+    ]);
 }
+
+it('decodes plain text label fields', function (): void {
+    $group = outreachGroup();
+    $event = Event::create([
+        'group_id' => $group->id,
+        'title' => 'Q&amp;A with the Dean',
+        'location_text' => 'Rooms A &amp; B',
+        'description' => '<p>Bring questions &amp; ideas</p>', // HTML must be left intact
+        'status' => 'published', 'visibility' => 'public',
+        'starts_at' => now()->addDay(), 'timezone' => 'America/Chicago', 'recurrence' => 'none',
+    ]);
+
+    $this->artisan('passcal:decode-entities')->assertSuccessful();
+
+    $group->refresh();
+    $event->refresh();
+
+    expect($group->name)->toBe('Outreach & Engagement')
+        ->and($group->public_name)->toBe("Women's Health")
+        ->and($event->title)->toBe('Q&A with the Dean')
+        ->and($event->location_text)->toBe('Rooms A & B')
+        // Rich-text HTML is not in the target set and stays encoded.
+        ->and($event->description)->toBe('<p>Bring questions &amp; ideas</p>');
+});
+
+it('is idempotent', function (): void {
+    outreachGroup();
+
+    $this->artisan('passcal:decode-entities')->assertSuccessful();
+    $afterFirst = DB::table('groups')->where('slug', 'outreach')->value('name');
+
+    // The second run reports zero changes and leaves the value stable.
+    $this->artisan('passcal:decode-entities')
+        ->expectsOutputToContain('0 field(s) decoded.')
+        ->assertSuccessful();
+
+    expect(DB::table('groups')->where('slug', 'outreach')->value('name'))->toBe($afterFirst)
+        ->and($afterFirst)->toBe('Outreach & Engagement');
+});
+
+it('writes nothing on a dry run', function (): void {
+    $group = outreachGroup();
+
+    $this->artisan('passcal:decode-entities --dry-run')
+        ->expectsOutputToContain('would be decoded.')
+        ->assertSuccessful();
+
+    expect($group->fresh()->name)->toBe('Outreach &amp; Engagement');
+});
