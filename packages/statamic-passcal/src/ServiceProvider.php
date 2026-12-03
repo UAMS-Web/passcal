@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Passcal\Statamic;
 
+use Passcal\Statamic\Tags\Passcal;
 use Statamic\Providers\AddonServiceProvider;
 
 class ServiceProvider extends AddonServiceProvider
 {
     protected $tags = [
-        Tags\Passcal::class,
+        Passcal::class,
     ];
 
     public function bootAddon(): void

@@ -9,6 +9,7 @@ use App\Mail\RegistrationConfirmed;
 use App\Mail\RegistrationPromoted;
 use App\Models\Event;
 use App\Models\Group;
+use App\Models\Registration;
 use App\Models\User;
 use App\Services\Registration\EventFullException;
 use App\Services\Registration\RegistrationService;
@@ -43,7 +44,7 @@ class Phase4Test extends TestCase
         return $event;
     }
 
-    private function reg(Event $event, int $attending = 1, string $email = 'a@test.test')
+    private function reg(Event $event, int $attending = 1, string $email = 'a@test.test'): Registration
     {
         return app(RegistrationService::class)->register($event, null, [
             'firstname' => 'Pat', 'lastname' => 'Doe', 'email' => $email, 'attending' => $attending,
@@ -58,7 +59,7 @@ class Phase4Test extends TestCase
         $registration = $this->reg($this->event());
 
         $this->assertSame('confirmed', $registration->status);
-        Mail::assertQueued(RegistrationConfirmed::class, fn ($mail) => count($mail->attachments()) === 1);
+        Mail::assertQueued(RegistrationConfirmed::class, fn ($mail): bool => count($mail->attachments()) === 1);
     }
 
     public function test_capacity_overflow_goes_to_waitlist(): void

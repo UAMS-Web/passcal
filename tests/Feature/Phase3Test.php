@@ -82,7 +82,7 @@ class Phase3Test extends TestCase
 
     // ── Linked-calendar sync ────────────────────────────────────────────
 
-    private const ICS = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\n"
+    private const string ICS = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\n"
         ."BEGIN:VEVENT\r\nUID:abc-1\r\nDTSTART:%s\r\nDTEND:%s\r\n"
         ."SUMMARY:Synced Event\r\nDESCRIPTION:Hello\r\nLOCATION:Room 1\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 
