@@ -2,152 +2,130 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature;
-
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
-use Tests\TestCase;
 
-class SsoTenantTest extends TestCase
+/**
+ * Microsoft Entra single sign-on: availability by tenant, and how the callback
+ * matches, binds and refuses identities.
+ */
+beforeEach(function (): void {
+    config([
+        'passcal.sso.enabled' => true,
+        'services.azure.tenant' => 'a1b2c3d4-0000-0000-0000-000000000000',
+    ]);
+});
+
+function entraUser(string $email, string $name = 'Entra User'): SocialiteUser
 {
-    use RefreshDatabase;
+    return (new SocialiteUser)->map([
+        'id' => 'oid-'.$email, 'nickname' => null, 'name' => $name, 'email' => $email,
+    ]);
+}
 
-    protected function setUp(): void
-    {
-        parent::setUp();
+function ssoJane(): User
+{
+    return User::create([
+        'name' => 'Jane', 'username' => 'jdoe', 'email' => 'jdoe@uams.edu', 'password' => 'x',
+    ]);
+}
 
-        config([
-            'passcal.sso.enabled' => true,
-            'services.azure.tenant' => 'a1b2c3d4-0000-0000-0000-000000000000',
-        ]);
-    }
+it('is unavailable without a tenant', function (): void {
+    config(['services.azure.tenant' => null]);
 
-    private function entraUser(string $email, string $name = 'Entra User'): SocialiteUser
-    {
-        return (new SocialiteUser)->map([
-            'id' => 'oid-'.$email, 'nickname' => null, 'name' => $name, 'email' => $email,
-        ]);
-    }
+    $this->get('/auth/microsoft')->assertStatus(503);
+    $this->get('/auth/microsoft/callback?code=x&state=y')->assertStatus(503);
+});
 
-    public function test_sso_is_unavailable_without_a_tenant(): void
-    {
-        config(['services.azure.tenant' => null]);
+it('is unavailable on a shared tenant endpoint', function (): void {
+    foreach (['common', 'organizations', 'consumers', 'Common'] as $tenant) {
+        config(['services.azure.tenant' => $tenant]);
 
         $this->get('/auth/microsoft')->assertStatus(503);
-        $this->get('/auth/microsoft/callback?code=x&state=y')->assertStatus(503);
     }
+});
 
-    public function test_sso_is_unavailable_on_a_shared_tenant_endpoint(): void
-    {
-        foreach (['common', 'organizations', 'consumers', 'Common'] as $tenant) {
-            config(['services.azure.tenant' => $tenant]);
+it('still answers 404 while disabled', function (): void {
+    config(['passcal.sso.enabled' => false, 'services.azure.tenant' => null]);
 
-            $this->get('/auth/microsoft')->assertStatus(503);
-        }
-    }
+    $this->get('/auth/microsoft')->assertNotFound();
+});
 
-    public function test_sso_still_404s_while_disabled(): void
-    {
-        config(['passcal.sso.enabled' => false, 'services.azure.tenant' => null]);
+it('matches an existing user by email in the callback', function (): void {
+    $existing = ssoJane();
+    Socialite::shouldReceive('driver->user')->once()->andReturn(entraUser('jdoe@uams.edu'));
 
-        $this->get('/auth/microsoft')->assertNotFound();
-    }
+    $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
 
-    public function test_callback_matches_an_existing_user_by_email(): void
-    {
-        $existing = User::create([
-            'name' => 'Jane', 'username' => 'jdoe', 'email' => 'jdoe@uams.edu', 'password' => 'x',
-        ]);
-        Socialite::shouldReceive('driver->user')->once()->andReturn($this->entraUser('jdoe@uams.edu'));
+    $this->assertAuthenticatedAs($existing);
+    expect(User::count())->toBe(1);
+});
 
-        $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
+it('does not match a user by username in the callback', function (): void {
+    $existing = ssoJane();
+    Socialite::shouldReceive('driver->user')->once()->andReturn(entraUser('jdoe@other.example'));
 
-        $this->assertAuthenticatedAs($existing);
-        $this->assertSame(1, User::count());
-    }
+    $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
 
-    public function test_callback_does_not_match_a_user_by_username(): void
-    {
-        $existing = User::create([
-            'name' => 'Jane', 'username' => 'jdoe', 'email' => 'jdoe@uams.edu', 'password' => 'x',
-        ]);
-        Socialite::shouldReceive('driver->user')->once()->andReturn($this->entraUser('jdoe@other.example'));
+    $this->assertAuthenticated();
+    expect(auth()->user()->is($existing))->toBeFalse()
+        ->and(User::count())->toBe(2);
+});
 
-        $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
+it('refuses an identity without an email', function (): void {
+    Socialite::shouldReceive('driver->user')->once()->andReturn(entraUser(''));
 
-        $this->assertAuthenticated();
-        $this->assertFalse(auth()->user()->is($existing));
-        $this->assertSame(2, User::count());
-    }
+    $this->get('/auth/microsoft/callback')->assertForbidden();
 
-    public function test_callback_refuses_an_identity_without_an_email(): void
-    {
-        Socialite::shouldReceive('driver->user')->once()->andReturn($this->entraUser(''));
+    $this->assertGuest();
+    expect(User::count())->toBe(0);
+});
 
-        $this->get('/auth/microsoft/callback')->assertForbidden();
+it('binds the Entra object id on first sign-in', function (): void {
+    $existing = ssoJane();
+    Socialite::shouldReceive('driver->user')->once()->andReturn(entraUser('jdoe@uams.edu'));
 
-        $this->assertGuest();
-        $this->assertSame(0, User::count());
-    }
+    $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
 
-    public function test_first_sign_in_binds_the_entra_object_id(): void
-    {
-        $existing = User::create([
-            'name' => 'Jane', 'username' => 'jdoe', 'email' => 'jdoe@uams.edu', 'password' => 'x',
-        ]);
-        Socialite::shouldReceive('driver->user')->once()->andReturn($this->entraUser('jdoe@uams.edu'));
+    expect($existing->fresh()->entra_id)->toBe('oid-jdoe@uams.edu');
+});
 
-        $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
+it('signs in a bound object id even when the email changed', function (): void {
+    $existing = ssoJane();
+    $existing->forceFill(['entra_id' => 'oid-jdoe@uams.edu'])->save();
+    $renamed = entraUser('jane.doe@uams.edu')->map(['id' => 'oid-jdoe@uams.edu']);
+    Socialite::shouldReceive('driver->user')->once()->andReturn($renamed);
 
-        $this->assertSame('oid-jdoe@uams.edu', $existing->fresh()->entra_id);
-    }
+    $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
 
-    public function test_a_bound_object_id_signs_in_even_when_the_email_changed(): void
-    {
-        $existing = User::create([
-            'name' => 'Jane', 'username' => 'jdoe', 'email' => 'jdoe@uams.edu', 'password' => 'x',
-        ]);
-        $existing->forceFill(['entra_id' => 'oid-jdoe@uams.edu'])->save();
-        $renamed = $this->entraUser('jane.doe@uams.edu')->map(['id' => 'oid-jdoe@uams.edu']);
-        Socialite::shouldReceive('driver->user')->once()->andReturn($renamed);
+    $this->assertAuthenticatedAs($existing);
+    expect(User::count())->toBe(1);
+});
 
-        $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
+it('refuses an email bound to a different object id', function (): void {
+    $existing = ssoJane();
+    $existing->forceFill(['entra_id' => 'oid-someone-else'])->save();
+    Socialite::shouldReceive('driver->user')->once()->andReturn(entraUser('jdoe@uams.edu'));
 
-        $this->assertAuthenticatedAs($existing);
-        $this->assertSame(1, User::count());
-    }
+    $this->get('/auth/microsoft/callback')->assertForbidden();
 
-    public function test_an_email_bound_to_a_different_object_id_is_refused(): void
-    {
-        $existing = User::create([
-            'name' => 'Jane', 'username' => 'jdoe', 'email' => 'jdoe@uams.edu', 'password' => 'x',
-        ]);
-        $existing->forceFill(['entra_id' => 'oid-someone-else'])->save();
-        Socialite::shouldReceive('driver->user')->once()->andReturn($this->entraUser('jdoe@uams.edu'));
+    $this->assertGuest();
+    expect($existing->fresh()->entra_id)->toBe('oid-someone-else');
+});
 
-        $this->get('/auth/microsoft/callback')->assertForbidden();
+it('records the object id on a new account', function (): void {
+    Socialite::shouldReceive('driver->user')->once()->andReturn(entraUser('new@uams.edu'));
 
-        $this->assertGuest();
-        $this->assertSame('oid-someone-else', $existing->fresh()->entra_id);
-    }
+    $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
 
-    public function test_a_new_account_records_the_object_id(): void
-    {
-        Socialite::shouldReceive('driver->user')->once()->andReturn($this->entraUser('new@uams.edu'));
+    expect(User::firstWhere('email', 'new@uams.edu')->entra_id)->toBe('oid-new@uams.edu');
+});
 
-        $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
+it('refuses an identity without an object id', function (): void {
+    Socialite::shouldReceive('driver->user')->once()->andReturn(entraUser('jdoe@uams.edu')->map(['id' => '']));
 
-        $this->assertSame('oid-new@uams.edu', User::firstWhere('email', 'new@uams.edu')->entra_id);
-    }
+    $this->get('/auth/microsoft/callback')->assertForbidden();
 
-    public function test_an_identity_without_an_object_id_is_refused(): void
-    {
-        Socialite::shouldReceive('driver->user')->once()->andReturn($this->entraUser('jdoe@uams.edu')->map(['id' => '']));
-
-        $this->get('/auth/microsoft/callback')->assertForbidden();
-
-        $this->assertGuest();
-    }
-}
+    $this->assertGuest();
+});
