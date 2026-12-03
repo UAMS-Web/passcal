@@ -51,3 +51,7 @@ node .claude/skills/local-ci/local-ci.mjs --all
 ```
 
 The runner runs the same checks locally, before a push. The gate is the `CI` workflow on the pull request, which calls the shared chain in `UAMS-Web/uams-ci-workflows`.
+
+## License
+
+PassCal is released under the [MIT License](LICENSE).
