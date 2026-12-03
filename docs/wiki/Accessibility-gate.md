@@ -1,4 +1,4 @@
-Written against the `main` branch.
+Written against `v0.1.1`.
 
 PassCal blocks publishing content that fails WCAG 2.2 AA. By the end of this page you know what the gate checks and where it runs.
 

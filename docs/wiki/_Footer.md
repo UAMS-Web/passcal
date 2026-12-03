@@ -2,6 +2,6 @@
 
 [README](https://github.com/UAMS-Web/passcal/blob/main/README.md) | [Repository](https://github.com/UAMS-Web/passcal)
 
-Written against the `main` branch; the repository has no release yet.
+Written against `v0.1.1`.
 
 Edit these pages in `docs/wiki/` through a pull request; edits made here are overwritten.

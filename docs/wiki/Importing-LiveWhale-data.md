@@ -1,4 +1,4 @@
-Written against the `main` branch.
+Written against `v0.1.1`.
 
 By the end of this page a restored LiveWhale backup has been imported and the import has been checked event by event.
 
