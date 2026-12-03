@@ -36,7 +36,7 @@
                                 <ul class="month-events">
                                     @foreach ($instances->take(4) as $instance)
                                         <li>
-                                            <a href="{{ app(\App\Services\Feeds\V1EventSerializer::class)->eventUrl($instance->event, $instance) }}">{!! $instance->event->title !!}</a>
+                                            <a href="{{ app(\App\Services\Feeds\V1EventSerializer::class)->eventUrl($instance->event, $instance) }}">{!! e($instance->event->title, false) !!}</a>
                                         </li>
                                     @endforeach
                                     @if ($instances->count() > 4)

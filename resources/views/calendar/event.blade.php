@@ -13,7 +13,7 @@
         <a href="{{ route('group.show', $event->group) }}">{{ $event->group->public_name ?: $event->group->name }}</a>
     </nav>
 
-    <h1>{!! $event->title !!}
+    <h1>{!! e($event->title, false) !!}
         @if ($event->is_canceled || $instance?->is_canceled)
             <span class="canceled-flag">(Canceled)</span>
         @endif

@@ -69,7 +69,7 @@
                             @endif
                         </span>
                         <span>
-                            <a href="{{ app(\App\Services\Feeds\V1EventSerializer::class)->eventUrl($event, $instance) }}">{!! $event->title !!}</a>
+                            <a href="{{ app(\App\Services\Feeds\V1EventSerializer::class)->eventUrl($event, $instance) }}">{!! e($event->title, false) !!}</a>
                             @if ($instance->is_canceled || $event->is_canceled)
                                 <span class="canceled-flag">(Canceled)</span>
                             @endif
