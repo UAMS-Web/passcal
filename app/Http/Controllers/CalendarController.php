@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\Event;
@@ -7,21 +9,23 @@ use App\Models\EventInstance;
 use App\Models\EventType;
 use App\Models\Group;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 class CalendarController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Factory|View
     {
         return $this->listing($request);
     }
 
-    public function group(Request $request, Group $group)
+    public function group(Request $request, Group $group): Factory|View
     {
         return $this->listing($request, $group);
     }
 
-    private function listing(Request $request, ?Group $group = null)
+    private function listing(Request $request, ?Group $group = null): Factory|View
     {
         if ($request->query('view') === 'month') {
             return $this->month($request, $group);
@@ -32,17 +36,20 @@ class CalendarController extends Controller
 
         $query = EventInstance::query()
             ->with(['event.group', 'event.place', 'event.types', 'event.images'])
-            ->whereHas('event', function ($q) use ($group, $request) {
+            ->whereHas('event', function ($q) use ($group, $request): void {
                 $q->where('status', 'published')->where('visibility', 'public');
-                if ($group) {
+                if ($group instanceof Group) {
                     $q->where('group_id', $group->id);
                 }
+
                 if ($type = $request->query('type')) {
                     $q->whereHas('types', fn ($t) => $t->where('dimension', 'type')->where('title', $type));
                 }
+
                 if ($audience = $request->query('audience')) {
                     $q->whereHas('types', fn ($t) => $t->where('dimension', 'audience')->where('title', $audience));
                 }
+
                 if ($search = $request->query('q')) {
                     $q->where('title', 'like', "%{$search}%");
                 }
@@ -64,7 +71,7 @@ class CalendarController extends Controller
         ]);
     }
 
-    private function month(Request $request, ?Group $group = null)
+    private function month(Request $request, ?Group $group = null): Factory|View
     {
         $tz = config('app.display_timezone', 'America/Chicago');
         try {
@@ -75,9 +82,9 @@ class CalendarController extends Controller
 
         $instances = EventInstance::query()
             ->with(['event.group'])
-            ->whereHas('event', function ($q) use ($group) {
+            ->whereHas('event', function ($q) use ($group): void {
                 $q->where('status', 'published')->where('visibility', 'public');
-                if ($group) {
+                if ($group instanceof Group) {
                     $q->where('group_id', $group->id);
                 }
             })
@@ -99,6 +106,7 @@ class CalendarController extends Controller
                 $week[] = $cursor;
                 $cursor = $cursor->addDay();
             }
+
             $weeks[] = $week;
         }
 
@@ -110,7 +118,7 @@ class CalendarController extends Controller
         ]);
     }
 
-    public function event(Group $group, string $idSlug)
+    public function event(Group $group, string $idSlug): Factory|View
     {
         $id = (int) strtok($idSlug, '-');
 

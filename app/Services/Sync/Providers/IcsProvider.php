@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Sync\Providers;
 
 use App\Models\LinkedCalendar;
@@ -28,7 +30,7 @@ class IcsProvider implements CalendarSyncProvider
         // Group expanded VEVENTs back into series by UID.
         $series = [];
         foreach ($vcal->select('VEVENT') as $vevent) {
-            $uid = (string) $vevent->UID ?: md5((string) $vevent->SUMMARY . $vevent->DTSTART?->getValue());
+            $uid = (string) $vevent->UID ?: md5($vevent->SUMMARY.$vevent->DTSTART?->getValue());
             $series[$uid][] = $vevent;
         }
 
@@ -43,9 +45,10 @@ class IcsProvider implements CalendarSyncProvider
                 $end = $vevent->DTEND
                     ? CarbonImmutable::instance($vevent->DTEND->getDateTime())->utc()
                     : null;
-                if ($allDay && $end) {
+                if ($allDay && $end instanceof CarbonImmutable) {
                     $end = $end->subDay(); // DTEND is exclusive for all-day events
                 }
+
                 $occurrences[] = [
                     'start' => $start,
                     'end' => $end,
@@ -75,6 +78,7 @@ class IcsProvider implements CalendarSyncProvider
         if ($alt !== null) {
             return (string) $alt;
         }
+
         $plain = trim((string) ($vevent->DESCRIPTION ?? ''));
 
         return $plain !== '' ? $plain : null;

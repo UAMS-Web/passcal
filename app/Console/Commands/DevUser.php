@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\User;
@@ -34,8 +36,8 @@ class DevUser extends Command
         ]);
 
         $this->info('Developer login ready:');
-        $this->line('  URL:      ' . url('/admin'));
-        $this->line('  Email:    ' . $user->email);
+        $this->line('  URL:      '.url('/admin'));
+        $this->line('  Email:    '.$user->email);
         $this->line("  Password: {$password}");
 
         return self::SUCCESS;

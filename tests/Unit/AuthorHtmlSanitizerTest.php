@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit;
 
 use App\Services\Accessibility\AuthorHtmlSanitizer;
@@ -15,8 +17,8 @@ class AuthorHtmlSanitizerTest extends TestCase
     public function test_word_paste_junk_comes_out_clean(): void
     {
         $word = '<p class="MsoNormal" style="margin:0in;font-family:Calibri">'
-            . '<span style="color:#FF0000;font-size:14pt">Important</span> meeting<o:p></o:p></p>'
-            . '<!--[if gte mso 9]><xml>cruft</xml><![endif]-->';
+            .'<span style="color:#FF0000;font-size:14pt">Important</span> meeting<o:p></o:p></p>'
+            .'<!--[if gte mso 9]><xml>cruft</xml><![endif]-->';
 
         $this->assertSame('<p>Important meeting</p>', $this->clean($word));
     }
