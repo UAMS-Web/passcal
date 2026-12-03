@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\Registration;
 use App\Mail\EventSubmitted;
 use App\Mail\RegistrationConfirmed;
 use App\Mail\RegistrationPromoted;
 use App\Models\Event;
 use App\Models\Group;
+use App\Models\Registration;
 use App\Models\User;
 use App\Services\Registration\EventFullException;
 use App\Services\Registration\RegistrationService;
