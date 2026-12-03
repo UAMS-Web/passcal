@@ -38,11 +38,13 @@ return [
     ],
 
     // Entra ID OIDC (shared app registration with Graph — config/passcal.php).
+    // No default tenant: SsoController refuses to run against the shared
+    // `common` endpoint, which would accept any Microsoft account.
     'azure' => [
         'client_id' => env('PASSCAL_GRAPH_CLIENT_ID'),
         'client_secret' => env('PASSCAL_GRAPH_CLIENT_SECRET'),
         'redirect' => '/auth/microsoft/callback',
-        'tenant' => env('PASSCAL_GRAPH_TENANT_ID', 'common'),
+        'tenant' => env('PASSCAL_GRAPH_TENANT_ID'),
     ],
 
 ];

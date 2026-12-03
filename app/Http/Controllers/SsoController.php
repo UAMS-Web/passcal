@@ -15,39 +15,96 @@ use Laravel\Socialite\Facades\Socialite;
  * and the shared Entra app registration credentials are set — see
  * config/passcal.php for the UAMS IT activation steps.
  *
- * Matching: by email first, then by username (the LiveWhale import preserved
- * usernames, which at UAMS are the mailbox local-parts). New users get an
- * account with no group roles — a group admin assigns roles in the panel.
+ * Both routes also stay closed (503) until PASSCAL_GRAPH_TENANT_ID names a
+ * single tenant: the Socialite Azure provider falls back to the shared
+ * `common` endpoint otherwise, which accepts an account from any Entra tenant
+ * or personal Microsoft account.
+ *
+ * Matching: by the Entra object id once bound, otherwise by the email Entra
+ * asserts (binding the id on that first sign-in), and nothing else. The LiveWhale import
+ * preserved usernames (the UAMS mailbox local-parts), but matching on a
+ * local-part would let an identity whose local-part collides sign in as that
+ * user. New users get an account with no group roles — a group admin assigns
+ * roles in the panel.
  */
 class SsoController extends Controller
 {
+    /** Entra endpoints that are not a single tenant. */
+    private const array SHARED_TENANTS = ['common', 'organizations', 'consumers'];
+
     public function redirect()
     {
-        abort_unless(config('passcal.sso.enabled'), 404);
+        $this->ensureAvailable();
 
         return Socialite::driver('azure')->redirect();
     }
 
     public function callback()
     {
-        abort_unless(config('passcal.sso.enabled'), 404);
+        $this->ensureAvailable();
 
         $azure = Socialite::driver('azure')->user();
-        $email = $azure->getEmail() ?? $azure->getNickname();
+        $email = $azure->getEmail();
 
-        $user = User::where('email', $email)
-            ->orWhere('username', Str::before((string) $email, '@'))
-            ->first();
+        abort_if(blank($email), 403, 'Entra ID did not assert an email address for this account.');
 
-        $user ??= User::create([
-            'name' => $azure->getName() ?: $email,
-            'username' => Str::before((string) $email, '@'),
-            'email' => $email,
-            'password' => Hash::make(Str::random(40)),
-        ]);
+        $objectId = (string) $azure->getId();
+
+        abort_if(blank($objectId), 403, 'Entra ID did not assert an object id for this account.');
+
+        // The object id is the stable identity: it survives a renamed or
+        // reissued email. An account with no bound id is matched by email once,
+        // and the id is bound on that first sign-in. entra_id is not mass
+        // assignable, so a form cannot set it.
+        $user = User::where('entra_id', $objectId)->first();
+
+        if ($user === null) {
+            $user = User::where('email', $email)->first();
+
+            abort_if(
+                $user !== null && filled($user->entra_id),
+                403,
+                'This account is bound to a different Entra ID identity.',
+            );
+
+            $user?->forceFill(['entra_id' => $objectId])->save();
+        }
+
+        // The local-part is a display convenience. A collision with an
+        // imported username is not an identity match, so leave it empty.
+        $username = Str::before((string) $email, '@');
+
+        if ($user === null) {
+            $user = new User([
+                'name' => $azure->getName() ?: $email,
+                'username' => User::where('username', $username)->exists() ? null : $username,
+                'email' => $email,
+                'password' => Hash::make(Str::random(40)),
+            ]);
+            $user->entra_id = $objectId;
+            $user->save();
+        }
 
         Auth::login($user, remember: true);
 
         return redirect()->intended('/admin');
+    }
+
+    /**
+     * 404 while SSO is switched off; 503 while it is on but the tenant is unset
+     * or one of the shared endpoints, so nobody is sent to a sign-in that would
+     * accept any Microsoft account.
+     */
+    private function ensureAvailable(): void
+    {
+        abort_unless(config('passcal.sso.enabled'), 404);
+
+        $tenant = strtolower(trim((string) config('services.azure.tenant')));
+
+        abort_if(
+            $tenant === '' || in_array($tenant, self::SHARED_TENANTS, true),
+            503,
+            'SSO is not configured for a single Entra ID tenant.',
+        );
     }
 }
