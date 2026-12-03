@@ -7,6 +7,8 @@ namespace Tests\Feature;
 use App\Filament\Resources\EventSuggestions\EventSuggestionResource;
 use App\Filament\Resources\EventTypes\EventTypeResource;
 use App\Filament\Resources\Groups\GroupResource;
+use App\Filament\Resources\Groups\Pages\EditGroup;
+use App\Filament\Resources\Groups\RelationManagers\UsersRelationManager;
 use App\Filament\Resources\Places\PlaceResource;
 use App\Filament\Resources\Registrations\RegistrationResource;
 use App\Filament\Resources\Tags\TagResource;
@@ -19,6 +21,8 @@ use App\Models\Registration;
 use App\Models\Tag;
 use App\Models\User;
 use App\Models\Widget;
+use Filament\Facades\Filament;
+use Filament\Resources\Resource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -212,5 +216,72 @@ class ResourceAuthorizationTest extends TestCase
 
             $this->get(TagResource::getUrl('edit', ['record' => $globalTag]))->assertOk();
         }
+    }
+
+    // ── Navigation, create buttons and the members panel ────────────────
+
+    /**
+     * Filament registers a resource's navigation item only when the resource is
+     * both flagged for navigation and accessible to the signed-in user, and it
+     * caches the built menu per process, so the two checks are read directly.
+     *
+     * @param  class-string<\Filament\Resources\Resource>  $resource
+     */
+    private function inNavigation(string $resource, User $user): bool
+    {
+        $this->flushSession();
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        return $resource::shouldRegisterNavigation() && $resource::canAccess();
+    }
+
+    public function test_navigation_hides_users_and_groups_from_editors_and_shows_groups_to_curators(): void
+    {
+        foreach (['editor', 'publisher'] as $role) {
+            $user = $this->member($role);
+            $this->assertFalse($this->inNavigation(UserResource::class, $user));
+            $this->assertFalse($this->inNavigation(GroupResource::class, $user));
+            $user->delete();
+        }
+
+        $curator = $this->member('curator');
+        $this->assertTrue($this->inNavigation(GroupResource::class, $curator));
+        $this->assertFalse($this->inNavigation(UserResource::class, $curator));
+
+        $admin = $this->admin();
+        $this->assertTrue($this->inNavigation(UserResource::class, $admin));
+        $this->assertTrue($this->inNavigation(GroupResource::class, $admin));
+    }
+
+    public function test_editor_has_no_create_button_on_places_and_event_types(): void
+    {
+        $this->actingAs($this->member('editor'));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $this->assertTrue(PlaceResource::canViewAny());
+        $this->assertFalse(PlaceResource::canCreate());
+        $this->assertTrue(EventTypeResource::canViewAny());
+        $this->assertFalse(EventTypeResource::canCreate());
+
+        $this->get(PlaceResource::getUrl('index'))->assertOk()->assertDontSee('New place');
+        $this->get(EventTypeResource::getUrl('index'))->assertOk()->assertDontSee('New event type');
+    }
+
+    public function test_members_panel_is_reachable_by_curators_and_admins_only(): void
+    {
+        $group = $this->group();
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        foreach ([['curator', true], ['editor', false], ['publisher', false]] as [$role, $expected]) {
+            $this->flushSession();
+            $this->actingAs($this->member($role));
+            $this->assertSame($expected, UsersRelationManager::canViewForRecord($group, EditGroup::class));
+            User::query()->where('email', "{$role}@test.test")->delete();
+        }
+
+        $this->flushSession();
+        $this->actingAs($this->admin());
+        $this->assertTrue(UsersRelationManager::canViewForRecord($group, EditGroup::class));
     }
 }
