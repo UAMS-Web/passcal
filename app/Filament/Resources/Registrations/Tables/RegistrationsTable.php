@@ -51,12 +51,16 @@ class RegistrationsTable
 
                         return response()->streamDownload(function () use ($rows): void {
                             $out = fopen('php://output', 'w');
-                            fputcsv($out, ['Event', 'First name', 'Last name', 'Email', 'Phone', 'Attending', 'Status', 'Comments', 'Registered at']);
+                            fputcsv($out, ['Event', 'First name', 'Last name', 'Email', 'Phone', 'Attending', 'Status', 'Comments', 'Registered at'], escape: '\\');
                             foreach ($rows as $r) {
-                                fputcsv($out, [
-                                    $r->event->title, $r->firstname, $r->lastname, $r->email,
-                                    $r->phone, $r->attending, $r->status, $r->comments, $r->created_at,
-                                ]);
+                                fputcsv(
+                                    $out,
+                                    [
+                                        $r->event->title, $r->firstname, $r->lastname, $r->email,
+                                        $r->phone, $r->attending, $r->status, $r->comments, $r->created_at,
+                                    ],
+                                    escape: '\\'
+                                );
                             }
 
                             fclose($out);
