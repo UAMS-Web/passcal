@@ -26,6 +26,8 @@ class DevUser extends Command
             return self::FAILURE;
         }
 
+        // The option is already a string when given or defaulted.
+        // @pest-mutate-ignore: RemoveStringCast
         $password = (string) $this->option('password');
 
         $user = User::updateOrCreate(['email' => 'dev@passcal.test'], [

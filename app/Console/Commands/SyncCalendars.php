@@ -35,6 +35,8 @@ class SyncCalendars extends Command
                     $stats['removed'],
                 ));
             } catch (\Throwable $e) {
+                // Only compared with zero, and any count of failures differs from it.
+                // @pest-mutate-ignore: PostIncrementToPostDecrement
                 $failures++;
                 $this->error("{$calendar->title}: {$e->getMessage()}");
             }

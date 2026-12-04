@@ -30,6 +30,8 @@ class ValidateImport extends Command
         // 1. Recurrence round-trip: stored recurrence → expansion === stored instances
         //    (instances were written verbatim from LiveWhale rows, so this proves
         //    the rule reproduces the source).
+        // The chunk size changes how the rows are read, not which.
+        // @pest-mutate-ignore: DecrementInteger, IncrementInteger
         Event::query()->with('instances')->chunkById(500, function ($events) use ($expander, &$failures, &$checked): void {
             foreach ($events as $event) {
                 $expanded = collect($expander->expand($event))
@@ -42,7 +44,6 @@ class ValidateImport extends Command
                 if ($expanded !== $stored) {
                     $failures[] = [
                         'event' => $event->id,
-                        'lw_eid' => $event->lw_eid,
                         'title' => $event->title,
                         'recurrence' => $event->recurrence,
                         'expanded' => count($expanded),

@@ -29,6 +29,8 @@ class A11yAudit extends Command
         $failing = 0;
         $total = 0;
 
+        // The chunk size changes how the rows are read, not which.
+        // @pest-mutate-ignore: DecrementInteger, IncrementInteger
         $query->chunkById(500, function ($events) use ($checker, &$byCheck, &$failing, &$total): void {
             foreach ($events as $event) {
                 $result = $checker->check($event);
