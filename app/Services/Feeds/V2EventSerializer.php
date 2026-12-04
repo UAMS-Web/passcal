@@ -23,6 +23,8 @@ class V2EventSerializer
     /** Field group → v1 keys it unlocks, in v2's key order. */
     private const array GROUPS = [
         'group_title' => ['group_title'],
+        // The v1 item has no summary yet, so this entry matches nothing (#102).
+        // @pest-mutate-ignore: RemoveArrayItem
         'summary' => ['summary'],
         'description' => ['description'],
         'contact_info' => ['contact_info'],
@@ -49,7 +51,11 @@ class V2EventSerializer
         'date_ts', 'tz_offset', 'timezone', 'date2_time', 'date2_utc', 'date2_iso', 'date2_ts',
         'tz2_offset', 'is_all_day', 'repeats', 'repeats_until', 'repeats_start', 'repeats_end',
         'is_starred', 'is_canceled', 'is_online', 'online_type', 'online_url',
-        'online_button_label', 'online_instructions', 'summary', 'description', 'cost',
+        'online_button_label', 'online_instructions',
+        // The v1 item has no summary yet, so this entry matches nothing (#102).
+        // @pest-mutate-ignore: RemoveArrayItem
+        'summary',
+        'description', 'cost',
         'location', 'location_title', 'location_latitude', 'location_longitude', 'location_id',
         'thumbnail', 'thumbnail_caption', 'has_registration', 'registration_owner_email',
         'has_wait_list', 'registration_limit', 'wait_list_limit', 'rsvp_total',
