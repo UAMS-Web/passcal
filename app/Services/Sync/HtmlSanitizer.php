@@ -82,6 +82,8 @@ class HtmlSanitizer
                 continue;
             }
 
+            // libxml's HTML parser already lowercases names.
+            // @pest-mutate-ignore: UnwrapStrtolower
             $tag = strtolower($child->nodeName);
 
             // A name with a colon is only unwrapped: libxml reads `<https://...>` in
@@ -117,6 +119,8 @@ class HtmlSanitizer
     private function scrubAttributes(\DOMElement $element): void
     {
         foreach (iterator_to_array($element->attributes) as $attr) {
+            // libxml's HTML parser already lowercases names.
+            // @pest-mutate-ignore: UnwrapStrtolower
             $name = strtolower($attr->name);
 
             if (! in_array($name, self::KEEP_ATTRS, true) || ! $this->safeUrl($name, $attr->value)) {
@@ -133,6 +137,8 @@ class HtmlSanitizer
         }
 
         // Browsers ignore control characters and spaces inside a scheme.
+        // The fallback needs a PCRE failure, which a byte pattern without `u` cannot be given here.
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         $url = preg_replace('/[\x00-\x20]+/', '', $value) ?? '';
 
         return preg_match('/^([a-z][a-z0-9+.\-]*):/i', $url, $match) !== 1
