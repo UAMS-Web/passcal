@@ -63,3 +63,61 @@ it('returns null for blank input', function (?string $html): void {
     'whitespace only' => ['  '],
     'an empty div' => ['<div></div>'],
 ]);
+
+it('removes a disallowed element together with its content', function (string $tag): void {
+    expect(cleanAuthorHtml("<p>a</p><div><{$tag}>gone</{$tag}></div><p>b</p>"))->toBe('<p>a</p><p>b</p>');
+})->with(['script', 'style', 'iframe', 'video', 'audio', 'object', 'embed', 'form', 'button', 'title', 'xml']);
+
+it('keeps ordered lists and line breaks', function (): void {
+    $html = '<ol><li>x<br>y</li></ol>';
+
+    expect(cleanAuthorHtml($html))->toBe($html);
+});
+
+it('demotes every other heading level to h3', function (string $tag): void {
+    expect(cleanAuthorHtml("<{$tag}>Title</{$tag}>"))->toBe('<h3>Title</h3>');
+})->with(['h2', 'h4', 'h5', 'h6']);
+
+it('keeps the text of a pseudo-namespaced Office tag', function (): void {
+    expect(cleanAuthorHtml('<p>a<v:shape>kept</v:shape></p>'))->toBe('<p>akept</p>');
+});
+
+it('reads the input as UTF-8', function (): void {
+    expect(cleanAuthorHtml('<p>café ñ</p>'))->toBe('<p>café ñ</p>');
+});
+
+it('raises no parser warnings for markup libxml does not know', function (): void {
+    $warnings = [];
+    set_error_handler(function (int $level, string $message) use (&$warnings): bool {
+        $warnings[] = $message;
+
+        return true;
+    });
+
+    try {
+        cleanAuthorHtml('<p></div><nope>x</nope></p>');
+    } finally {
+        restore_error_handler();
+    }
+
+    expect($warnings)->toBe([]);
+});
+
+it('trims the whitespace left around the result', function (): void {
+    expect(cleanAuthorHtml('<div> x </div>'))->toBe('x');
+});
+
+it('removes processing instructions', function (): void {
+    expect(cleanAuthorHtml('<p>a<?php echo 1 ?>b</p>'))->toBe('<p>ab</p>');
+});
+
+it('drops an href on anything but a link, and other attributes on a link', function (): void {
+    expect(cleanAuthorHtml('<p href="https://uams.edu">t</p>'))->toBe('<p>t</p>')
+        ->and(cleanAuthorHtml('<p><a href="https://uams.edu" title="https://uams.edu">t</a></p>'))
+        ->toBe('<p><a href="https://uams.edu">t</a></p>');
+});
+
+it('accepts an href with surrounding whitespace', function (): void {
+    expect(cleanAuthorHtml('<p><a href="  https://uams.edu/y">t</a></p>'))
+        ->toContain('<a href=', 'https://uams.edu/y');
+});

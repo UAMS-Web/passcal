@@ -24,7 +24,31 @@ class AuthorHtmlSanitizer
 
     private const array NORMALIZE = ['b' => 'strong', 'i' => 'em', 'h1' => 'h3', 'h2' => 'h3', 'h4' => 'h3', 'h5' => 'h3', 'h6' => 'h3'];
 
-    private const array REMOVE = ['script', 'style', 'iframe', 'video', 'audio', 'object', 'embed', 'form', 'input', 'button', 'img', 'meta', 'link', 'title', 'xml'];
+    private const array REMOVE = [
+        'script',
+        'style',
+        'iframe',
+        'video',
+        'audio',
+        'object',
+        'embed',
+        'form',
+        // Void element: unwrapping it gives the same output as removing it.
+        // @pest-mutate-ignore: RemoveArrayItem
+        'input',
+        'button',
+        // Void element: unwrapping it gives the same output as removing it.
+        // @pest-mutate-ignore: RemoveArrayItem
+        'img',
+        // Void element: unwrapping it gives the same output as removing it.
+        // @pest-mutate-ignore: RemoveArrayItem
+        'meta',
+        // Void element: unwrapping it gives the same output as removing it.
+        // @pest-mutate-ignore: RemoveArrayItem
+        'link',
+        'title',
+        'xml',
+    ];
 
     public function sanitize(?string $html): ?string
     {
@@ -44,6 +68,8 @@ class AuthorHtmlSanitizer
 
         $doc = new \DOMDocument;
         @$doc->loadHTML(
+            // libxml closes the body itself, so the closing tag changes nothing.
+            // @pest-mutate-ignore: ConcatRemoveRight
             '<?xml encoding="utf-8"?><body>'.$html.'</body>',
             LIBXML_NOERROR | LIBXML_NOWARNING,
         );
@@ -72,6 +98,8 @@ class AuthorHtmlSanitizer
                 continue;
             }
 
+            // libxml's HTML parser already lowercases names.
+            // @pest-mutate-ignore: UnwrapStrtolower
             $tag = strtolower($child->nodeName);
 
             if (in_array($tag, self::REMOVE, true) || str_contains($tag, ':')) {
@@ -81,8 +109,8 @@ class AuthorHtmlSanitizer
             }
 
             if (isset(self::NORMALIZE[$tag])) {
-                $child = $this->rename($doc, $child, self::NORMALIZE[$tag]);
-                $tag = strtolower($child->nodeName);
+                $tag = self::NORMALIZE[$tag];
+                $child = $this->rename($doc, $child, $tag);
             }
 
             if (! in_array($tag, self::ALLOWED, true)) {
@@ -120,10 +148,6 @@ class AuthorHtmlSanitizer
             $new->appendChild($element->firstChild);
         }
 
-        foreach (iterator_to_array($element->attributes) as $attr) {
-            $new->setAttribute($attr->name, $attr->value);
-        }
-
         $element->parentNode->replaceChild($new, $element);
 
         return $new;
@@ -132,6 +156,8 @@ class AuthorHtmlSanitizer
     private function scrubAttributes(\DOMElement $element, string $tag): void
     {
         foreach (iterator_to_array($element->attributes) as $attr) {
+            // libxml's HTML parser already lowercases names.
+            // @pest-mutate-ignore: UnwrapStrtolower
             $name = strtolower($attr->name);
             if ($tag === 'a' && $name === 'href') {
                 $href = trim($attr->value);
