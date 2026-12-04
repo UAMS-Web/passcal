@@ -10,7 +10,6 @@ use App\Services\Accessibility\AuthorHtmlSanitizer;
  * Accepted equivalent mutants, each annotated in the class:
  * - Removing `embed`, `input`, `img`, `meta` or `link` from REMOVE: void
  *   elements, where unwrapping gives the same output.
- * - Dropping the closing body tag: differs only on newer libxml, not on CI.
  * - Dropping `strtolower()`: the parser already lowercases names.
  */
 function cleanAuthorHtml(?string $html): ?string
@@ -164,3 +163,8 @@ it('never turns raw text into markup', function (string $tag): void {
     expect((string) cleanAuthorHtml("<p>a</p><{$tag}><img src=x onerror=alert(1)></{$tag}>"))
         ->not->toContain('<img', 'onerror');
 })->with(['xmp', 'noembed', 'noframes', 'plaintext']);
+
+// Which unterminated input depends on the closing body tag differs by libxml version.
+it('drops an unterminated closing tag at the end', function (): void {
+    expect(cleanAuthorHtml('<p>t</p></'))->toBe('<p>t</p>');
+});

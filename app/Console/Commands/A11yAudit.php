@@ -29,29 +29,32 @@ class A11yAudit extends Command
         $failing = 0;
         $total = 0;
 
-        // The chunk size changes how the rows are read, not which.
-        // @pest-mutate-ignore: DecrementInteger, IncrementInteger
-        $query->chunkById(500, function ($events) use ($checker, &$byCheck, &$failing, &$total): void {
-            foreach ($events as $event) {
-                $result = $checker->check($event);
-                $event->forceFill([
-                    'a11y_report' => $result->toReport(),
-                    // legacy events keep their bypass status; only the report updates
-                    'a11y_status' => $event->a11y_status === 'legacy'
-                        ? 'legacy'
-                        : ($result->passed() ? 'passed' : 'failed'),
-                ])->saveQuietly();
+        $query->chunkById(
+            // The chunk size changes how the rows are read, not which.
+            // @pest-mutate-ignore: DecrementInteger, IncrementInteger
+            500,
+            function ($events) use ($checker, &$byCheck, &$failing, &$total): void {
+                foreach ($events as $event) {
+                    $result = $checker->check($event);
+                    $event->forceFill([
+                        'a11y_report' => $result->toReport(),
+                        // legacy events keep their bypass status; only the report updates
+                        'a11y_status' => $event->a11y_status === 'legacy'
+                            ? 'legacy'
+                            : ($result->passed() ? 'passed' : 'failed'),
+                    ])->saveQuietly();
 
-                if (! $result->passed()) {
-                    $failing++;
-                    foreach ($result->failures as $f) {
-                        $byCheck[$f['check']] = ($byCheck[$f['check']] ?? 0) + 1;
+                    if (! $result->passed()) {
+                        $failing++;
+                        foreach ($result->failures as $f) {
+                            $byCheck[$f['check']] = ($byCheck[$f['check']] ?? 0) + 1;
+                        }
                     }
-                }
 
-                $total++;
-            }
-        });
+                    $total++;
+                }
+            },
+        );
 
         $this->info("Audited {$total} events: {$failing} with failures");
         arsort($byCheck);
