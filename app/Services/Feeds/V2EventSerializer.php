@@ -24,10 +24,12 @@ class V2EventSerializer
     private const array GROUPS = [
         'group_title' => ['group_title'],
         // The v1 item has no summary yet, so this entry matches nothing (#102).
+        // Covers two mutants, dropping the group or its one key; neither changes output.
         // @pest-mutate-ignore: RemoveArrayItem
         'summary' => ['summary'],
         'description' => ['description'],
         // FULL_ORDER has no contact_info, so this entry matches nothing (#102).
+        // Covers two mutants, dropping the group or its one key; neither changes output.
         // @pest-mutate-ignore: RemoveArrayItem
         'contact_info' => ['contact_info'],
         'location' => ['location', 'location_title', 'location_latitude', 'location_longitude', 'location_id'],

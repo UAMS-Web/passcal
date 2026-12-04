@@ -10,7 +10,6 @@ use App\Services\Sync\HtmlSanitizer;
  * Accepted equivalent mutants, each annotated in the class:
  * - Removing `meta` or `link` from REMOVE: void elements, where unwrapping
  *   gives the same output.
- * - Dropping the closing body tag: differs only on newer libxml, not on CI.
  * - Dropping `strtolower()`: the parser already lowercases names.
  * - The scheme check's PCRE fallback: no input can reach it.
  */
@@ -164,4 +163,9 @@ it('drops an unterminated closing tag at the end', function (): void {
 // The prefixed-tag strip runs over the raw string, before the parser sees it.
 it('strips a pseudo-namespaced tag even from inside an attribute', function (): void {
     expect(cleanSyncedHtml('<p title="<o:p>">a</p>'))->toBe('<p title="">a</p>');
+});
+
+// The older libxml needs the closing body tag for this one.
+it('drops an unterminated processing instruction at the end', function (): void {
+    expect(cleanSyncedHtml('t<?x'))->toBe('t');
 });
