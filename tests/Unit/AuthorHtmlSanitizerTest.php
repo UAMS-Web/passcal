@@ -112,9 +112,15 @@ it('trims the whitespace left around the result', function (): void {
     expect(cleanAuthorHtml('<div> x </div>'))->toBe('x');
 });
 
-it('removes processing instructions', function (): void {
-    expect(cleanAuthorHtml('<p>a<?php echo 1 ?>b</p>'))->toBe('<p>ab</p>');
-});
+// libxml builds differ in where they create a processing-instruction node.
+it('removes processing instructions', function (string $input, string $expected): void {
+    expect(cleanAuthorHtml($input))->toBe($expected);
+})->with([
+    'inside text' => ['<p>a<?php echo 1 ?>b</p>', '<p>ab</p>'],
+    'first in a paragraph' => ['<p><?x y?>b</p>', '<p>b</p>'],
+    'between blocks' => ['<p>a</p><?x y?><p>b</p>', '<p>a</p><p>b</p>'],
+    'inside a list' => ['<ul><?x y?><li>a</li></ul>', '<ul><li>a</li></ul>'],
+]);
 
 it('drops an href on anything but a link, and other attributes on a link', function (): void {
     expect(cleanAuthorHtml('<p href="https://uams.edu">t</p>'))->toBe('<p>t</p>')
