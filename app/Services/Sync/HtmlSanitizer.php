@@ -5,16 +5,33 @@ declare(strict_types=1);
 namespace App\Services\Sync;
 
 /**
- * Auto-fix layer for synced/pasted content (PLAN §6 Layer 2): strips what can
- * be stripped safely (scripts, inline styles, Word/Outlook cruft) so the a11y
- * gate judges substance — what it can't auto-fix (missing alt, bad link text)
- * still fails the checks and lands in the remediation queue.
+ * Auto-fix layer for synced/pasted content (PLAN §6 Layer 2). The input comes
+ * from outside, so this is an allowlist: unknown tags are unwrapped, active
+ * content goes with everything in it, and URLs keep only safe schemes. What it
+ * can't auto-fix (missing alt, bad link text) still fails the checks and lands
+ * in the remediation queue. `iframe` and `video` stay so the gate can hold
+ * them for captions.
  */
 class HtmlSanitizer
 {
-    private const array DROP_TAGS = ['script', 'style', 'meta', 'link', 'o:p', 'xml'];
+    private const array ALLOWED = [
+        'p', 'br', 'hr', 'div', 'span', 'strong', 'b', 'em', 'i', 'u', 's', 'sup', 'sub', 'pre', 'code',
+        'a', 'ul', 'ol', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'img', 'figure', 'figcaption',
+        'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'iframe', 'video', 'audio',
+        'source', 'track', 'del', 'ins', 'mark', 'small', 'abbr', 'cite', 'q', 'address', 'dl', 'dt', 'dd',
+        'section', 'article', 'header', 'footer',
+    ];
+
+    /** Gone with their content: active content, and text some libxml builds write back unescaped. */
+    private const array REMOVE = [
+        'script', 'style', 'meta', 'link', 'title', 'xml', 'applet', 'svg', 'math', 'template',
+        'textarea', 'noscript', 'noembed', 'noframes', 'xmp', 'plaintext',
+    ];
 
     private const array KEEP_ATTRS = ['href', 'src', 'alt', 'title', 'colspan', 'rowspan', 'scope'];
+
+    /** URL schemes kept per attribute. A URL with no scheme is relative and stays. */
+    private const array SCHEMES = ['href' => ['http', 'https', 'mailto', 'tel', 'sms', 'geo', 'webcal'], 'src' => ['http', 'https']];
 
     public function sanitize(?string $html): ?string
     {
@@ -42,31 +59,83 @@ class HtmlSanitizer
             '<?xml encoding="utf-8"?><body>'.$html.'</body>',
             LIBXML_NOERROR | LIBXML_NOWARNING,
         );
-        $xpath = new \DOMXPath($doc);
-
-        foreach (self::DROP_TAGS as $tag) {
-            // name()= form handles Word/Outlook pseudo-namespaced tags like o:p,
-            // which a bare //o:p XPath would treat as an undefined namespace.
-            foreach (iterator_to_array($xpath->query("//*[name()='{$tag}']")) as $node) {
-                $node->parentNode?->removeChild($node);
-            }
-        }
-
-        foreach (iterator_to_array($xpath->query('//*')) as $node) {
-            foreach (iterator_to_array($node->attributes ?? []) as $attr) {
-                $name = strtolower($attr->name);
-                if (str_starts_with($name, 'on') || ! in_array($name, self::KEEP_ATTRS, true)) {
-                    $node->removeAttribute($attr->name);
-                }
-            }
-        }
-
         $body = $doc->getElementsByTagName('body')->item(0);
+        $this->walk($body);
+
         $out = '';
         foreach ($body->childNodes as $child) {
             $out .= $doc->saveHTML($child);
         }
 
         return trim($out) ?: null;
+    }
+
+    private function walk(\DOMNode $node): void
+    {
+        foreach (iterator_to_array($node->childNodes) as $child) {
+            if (! $child instanceof \DOMElement) {
+                // Text stays; comments, processing instructions and the rest go.
+                if (! $child instanceof \DOMText) {
+                    $node->removeChild($child);
+                }
+
+                continue;
+            }
+
+            $tag = strtolower($child->nodeName);
+
+            // A name with a colon is only unwrapped: libxml reads `<https://...>` in
+            // plain text as such a tag, and it swallows everything after it.
+            if (in_array($tag, self::REMOVE, true)) {
+                $node->removeChild($child);
+
+                continue;
+            }
+
+            // Children first, so whatever gets lifted is already clean.
+            $this->walk($child);
+
+            if (! in_array($tag, self::ALLOWED, true)) {
+                foreach (iterator_to_array($child->childNodes) as $moved) {
+                    $node->insertBefore($moved, $child);
+                }
+
+                $node->removeChild($child);
+
+                continue;
+            }
+
+            // A frame's fallback content is raw text to a browser.
+            if ($tag === 'iframe') {
+                $child->textContent = '';
+            }
+
+            $this->scrubAttributes($child);
+        }
+    }
+
+    private function scrubAttributes(\DOMElement $element): void
+    {
+        foreach (iterator_to_array($element->attributes) as $attr) {
+            $name = strtolower($attr->name);
+
+            if (! in_array($name, self::KEEP_ATTRS, true) || ! $this->safeUrl($name, $attr->value)) {
+                // By node: `removeAttribute()` cannot find `xmlns` by name.
+                $element->removeAttributeNode($attr);
+            }
+        }
+    }
+
+    private function safeUrl(string $name, string $value): bool
+    {
+        if (! isset(self::SCHEMES[$name])) {
+            return true;
+        }
+
+        // Browsers ignore control characters and spaces inside a scheme.
+        $url = preg_replace('/[\x00-\x20]+/', '', $value) ?? '';
+
+        return preg_match('/^([a-z][a-z0-9+.\-]*):/i', $url, $match) !== 1
+            || in_array(strtolower($match[1]), self::SCHEMES[$name], true);
     }
 }
