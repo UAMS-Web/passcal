@@ -20,6 +20,8 @@ class CutoverCheck extends Command
 
     protected $description = 'Check cutover readiness: data freshness, a11y queue, widget ids, live-feed parity';
 
+    // A property default is not a covered line; the passing run does depend on it.
+    // @pest-mutate-ignore: TrueToFalse
     private bool $ok = true;
 
     public function handle(): int

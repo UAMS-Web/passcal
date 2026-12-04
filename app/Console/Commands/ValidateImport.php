@@ -30,33 +30,37 @@ class ValidateImport extends Command
         // 1. Recurrence round-trip: stored recurrence → expansion === stored instances
         //    (instances were written verbatim from LiveWhale rows, so this proves
         //    the rule reproduces the source).
-        Event::query()->with('instances')->chunkById(500, function ($events) use ($expander, &$failures, &$checked): void {
-            foreach ($events as $event) {
-                $expanded = collect($expander->expand($event))
-                    ->map(fn (CarbonImmutable $c): string => $c->format('Y-m-d H:i'))
-                    ->sort()->values()->all();
-                $stored = $event->instances
-                    ->map(fn ($i) => $i->starts_at->format('Y-m-d H:i'))
-                    ->sort()->values()->all();
+        Event::query()->with('instances')->chunkById(
+            // The chunk size changes how the rows are read, not which.
+            // @pest-mutate-ignore: DecrementInteger, IncrementInteger
+            500,
+            function ($events) use ($expander, &$failures, &$checked): void {
+                foreach ($events as $event) {
+                    $expanded = collect($expander->expand($event))
+                        ->map(fn (CarbonImmutable $c): string => $c->format('Y-m-d H:i'))
+                        ->sort()->values()->all();
+                    $stored = $event->instances
+                        ->map(fn ($i) => $i->starts_at->format('Y-m-d H:i'))
+                        ->sort()->values()->all();
 
-                if ($expanded !== $stored) {
-                    $failures[] = [
-                        'event' => $event->id,
-                        'lw_eid' => $event->lw_eid,
-                        'title' => $event->title,
-                        'recurrence' => $event->recurrence,
-                        'expanded' => count($expanded),
-                        'stored' => count($stored),
-                        'diff_sample' => array_slice(array_merge(
-                            array_diff($expanded, $stored),
-                            array_diff($stored, $expanded),
-                        ), 0, 4),
-                    ];
+                    if ($expanded !== $stored) {
+                        $failures[] = [
+                            'event' => $event->id,
+                            'title' => $event->title,
+                            'recurrence' => $event->recurrence,
+                            'expanded' => count($expanded),
+                            'stored' => count($stored),
+                            'diff_sample' => array_slice(array_merge(
+                                array_diff($expanded, $stored),
+                                array_diff($stored, $expanded),
+                            ), 0, 4),
+                        ];
+                    }
+
+                    $checked++;
                 }
-
-                $checked++;
-            }
-        });
+            },
+        );
 
         $this->line("Round-trip: {$checked} events checked, ".count($failures).' mismatches');
         foreach (array_slice($failures, 0, (int) $this->option('show-failures')) as $f) {

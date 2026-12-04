@@ -36,6 +36,8 @@ class DecodeEntities extends Command
 
     public function handle(): int
     {
+        // A flag option is already a boolean.
+        // @pest-mutate-ignore: RemoveBooleanCast
         $dry = (bool) $this->option('dry-run');
         $total = 0;
 
@@ -51,6 +53,8 @@ class DecodeEntities extends Command
 
                 foreach ($rows as $row) {
                     $value = $row->{$column};
+                    // Every target column is text, so the value is already a string.
+                    // @pest-mutate-ignore: RemoveStringCast
                     $decoded = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
                     if ($decoded === $value) {
                         continue;

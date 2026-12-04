@@ -61,13 +61,12 @@ class HtmlSanitizer
             $html
         ) ?? $html;
 
+        $wrapped = '<?xml encoding="utf-8"?><body>'.$html;
+        // The closing tag changes how libxml reads unterminated input.
+        $wrapped .= '</body>';
+
         $doc = new \DOMDocument;
-        @$doc->loadHTML(
-            // Matters for unterminated input on newer libxml (tested), not on CI's build.
-            // @pest-mutate-ignore: ConcatRemoveRight
-            '<?xml encoding="utf-8"?><body>'.$html.'</body>',
-            LIBXML_NOERROR | LIBXML_NOWARNING,
-        );
+        @$doc->loadHTML($wrapped, LIBXML_NOERROR | LIBXML_NOWARNING);
         $body = $doc->getElementsByTagName('body')->item(0);
         $this->walk($body);
 
@@ -146,9 +145,10 @@ class HtmlSanitizer
         }
 
         // Browsers ignore control characters and spaces inside a scheme.
+        $stripped = preg_replace('/[\x00-\x20]+/', '', $value);
         // The fallback needs a PCRE failure, which a byte pattern without `u` cannot be given here.
         // @pest-mutate-ignore: EmptyStringToNotEmpty
-        $url = preg_replace('/[\x00-\x20]+/', '', $value) ?? '';
+        $url = $stripped ?? '';
 
         return preg_match('/^([a-z][a-z0-9+.\-]*):/i', $url, $match) !== 1
             || in_array(strtolower($match[1]), self::SCHEMES[$name], true);

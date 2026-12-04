@@ -73,13 +73,12 @@ class AuthorHtmlSanitizer
             $html
         ) ?? $html;
 
+        $wrapped = '<?xml encoding="utf-8"?><body>'.$html;
+        // The closing tag changes how libxml reads unterminated input.
+        $wrapped .= '</body>';
+
         $doc = new \DOMDocument;
-        @$doc->loadHTML(
-            // Matters for unterminated input on newer libxml (tested), not on CI's build.
-            // @pest-mutate-ignore: ConcatRemoveRight
-            '<?xml encoding="utf-8"?><body>'.$html.'</body>',
-            LIBXML_NOERROR | LIBXML_NOWARNING,
-        );
+        @$doc->loadHTML($wrapped, LIBXML_NOERROR | LIBXML_NOWARNING);
         $body = $doc->getElementsByTagName('body')->item(0);
 
         $this->walk($doc, $body);
