@@ -1,4 +1,4 @@
-Written against `v0.1.1`.
+Written against `v0.2.0`.
 
 By the end of this page a development copy of PassCal has its dependencies installed, an application key and a migrated database.
 

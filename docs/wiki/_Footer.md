@@ -2,6 +2,6 @@
 
 [README](https://github.com/UAMS-Web/passcal/blob/main/README.md) | [Repository](https://github.com/UAMS-Web/passcal)
 
-Written against `v0.1.1`.
+Written against `v0.2.0`.
 
 Edit these pages in `docs/wiki/` through a pull request; edits made here are overwritten.

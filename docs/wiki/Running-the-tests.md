@@ -1,4 +1,4 @@
-Written against `v0.1.1`.
+Written against `v0.2.0`.
 
 The checks that run on this repository.
 
