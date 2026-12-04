@@ -23,6 +23,8 @@ class ContentChecker
 
         foreach (['description' => 'Description', 'online_instructions' => 'Online instructions'] as $field => $label) {
             if (filled($event->{$field})) {
+                // Both fields are string columns; the cast guards a value of another type.
+                // @pest-mutate-ignore: RemoveStringCast
                 $this->checkHtml((string) $event->{$field}, $label, $result);
             }
         }
@@ -58,6 +60,8 @@ class ContentChecker
         // so content headings must start at h3 or lower.
         $levels = [];
         foreach ($xpath->query('//h1|//h2|//h3|//h4|//h5|//h6') as $h) {
+            // A digit string compares and adds the same as the integer.
+            // @pest-mutate-ignore: RemoveIntegerCast
             $levels[] = (int) substr($h->nodeName, 1);
         }
 
@@ -124,6 +128,8 @@ class ContentChecker
 
     private function checkLinkUrl(Event $event, CheckResult $result): void
     {
+        // The column is a string; the cast guards a value of another type.
+        // @pest-mutate-ignore: RemoveStringCast
         if (filled($event->online_url) && ! preg_match('#^https?://#i', (string) $event->online_url)) {
             $result->fail('online_url', '2.4.4', 'The online-event URL must be a full link starting with https://.');
         }
