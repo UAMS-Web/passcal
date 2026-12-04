@@ -63,3 +63,85 @@ it('returns null for blank input', function (?string $html): void {
     'whitespace only' => ['  '],
     'an empty div' => ['<div></div>'],
 ]);
+
+it('removes a disallowed element together with its content', function (string $tag): void {
+    expect(cleanAuthorHtml("<p>a</p><div><{$tag}>gone</{$tag}></div><p>b</p>"))->toBe('<p>a</p><p>b</p>');
+})->with(['script', 'style', 'iframe', 'video', 'audio', 'object', 'form', 'button', 'title', 'xml']);
+
+// Whether libxml gives `embed` children differs between builds, so only the tag is asserted.
+it('removes an embed tag', function (): void {
+    expect(cleanAuthorHtml('<p>a</p><div><embed src="https://uams.edu/x"></div>'))->toBe('<p>a</p>');
+});
+
+it('keeps ordered lists and line breaks', function (): void {
+    $html = '<ol><li>x<br>y</li></ol>';
+
+    expect(cleanAuthorHtml($html))->toBe($html);
+});
+
+it('demotes every other heading level to h3', function (string $tag): void {
+    expect(cleanAuthorHtml("<{$tag}>Title</{$tag}>"))->toBe('<h3>Title</h3>');
+})->with(['h2', 'h4', 'h5', 'h6']);
+
+it('keeps the text of a pseudo-namespaced Office tag', function (): void {
+    expect(cleanAuthorHtml('<p>a<v:shape>kept</v:shape></p>'))->toBe('<p>akept</p>');
+});
+
+it('reads the input as UTF-8', function (): void {
+    expect(cleanAuthorHtml('<p>café ñ</p>'))->toBe('<p>café ñ</p>');
+});
+
+it('raises no parser warnings for markup libxml does not know', function (): void {
+    $warnings = [];
+    set_error_handler(function (int $level, string $message) use (&$warnings): bool {
+        $warnings[] = $message;
+
+        return true;
+    });
+
+    try {
+        cleanAuthorHtml('<p></div><nope>x</nope></p>');
+    } finally {
+        restore_error_handler();
+    }
+
+    expect($warnings)->toBe([]);
+});
+
+it('trims the whitespace left around the result', function (): void {
+    expect(cleanAuthorHtml('<div> x </div>'))->toBe('x');
+});
+
+// libxml builds differ in where they create a processing-instruction node.
+it('removes processing instructions', function (string $input, string $expected): void {
+    expect(cleanAuthorHtml($input))->toBe($expected);
+})->with([
+    'inside text' => ['<p>a<?php echo 1 ?>b</p>', '<p>ab</p>'],
+    'first in a paragraph' => ['<p><?x y?>b</p>', '<p>b</p>'],
+    'between blocks' => ['<p>a</p><?x y?><p>b</p>', '<p>a</p><p>b</p>'],
+    'inside a list' => ['<ul><?x y?><li>a</li></ul>', '<ul><li>a</li></ul>'],
+]);
+
+it('drops an href on anything but a link, and other attributes on a link', function (): void {
+    expect(cleanAuthorHtml('<p href="https://uams.edu">t</p>'))->toBe('<p>t</p>')
+        ->and(cleanAuthorHtml('<p><a href="https://uams.edu" title="https://uams.edu">t</a></p>'))
+        ->toBe('<p><a href="https://uams.edu">t</a></p>');
+});
+
+it('accepts an href with surrounding whitespace', function (): void {
+    expect(cleanAuthorHtml('<p><a href="  https://uams.edu/y">t</a></p>'))
+        ->toContain('<a href=', 'https://uams.edu/y');
+});
+
+it('carries no attribute over to a renamed element', function (string $input): void {
+    expect(cleanAuthorHtml($input))->toBe('<strong>a</strong>');
+})->with([
+    'an xml attribute' => ['<b xml:lang="en">a</b>'],
+    'a namespace declaration' => ['<b xmlns="u">a</b>'],
+    'a name the DOM refuses' => ['<b .x="1">a</b>'],
+]);
+
+// Without the closing body tag the parser reads this unterminated tag differently.
+it('drops an unterminated processing instruction at the end', function (): void {
+    expect(cleanAuthorHtml('t<?x'))->toBe('t');
+});
