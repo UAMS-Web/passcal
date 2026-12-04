@@ -145,3 +145,11 @@ it('carries no attribute over to a renamed element', function (string $input): v
 it('drops an unterminated processing instruction at the end', function (): void {
     expect(cleanAuthorHtml('t<?x'))->toBe('t');
 });
+
+it('removes namespace declarations from allowed elements', function (string $input, string $expected): void {
+    expect(cleanAuthorHtml($input))->toBe($expected);
+})->with([
+    'a default namespace' => ['<p><em xmlns="u">a</em></p>', '<p><em>a</em></p>'],
+    'a prefixed namespace' => ['<p xmlns:x="u">a</p>', '<p>a</p>'],
+    'beside a kept href' => ['<p><a xmlns="u" href="https://uams.edu">t</a></p>', '<p><a href="https://uams.edu">t</a></p>'],
+]);
