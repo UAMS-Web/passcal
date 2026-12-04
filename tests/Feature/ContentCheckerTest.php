@@ -101,3 +101,8 @@ it('raises no parser warnings for markup libxml does not know', function (): voi
 
     expect($warnings)->toBe([]);
 });
+
+// Which unterminated ending depends on the closing body tag differs between libxml builds.
+it('judges link text the same when the content ends mid-tag', function (string $ending): void {
+    expect(descriptionFailures("<a href=\"/x\">more{$ending}"))->toBe(['link_text']);
+})->with(['a processing instruction' => '<?x', 'a closing tag' => '</']);
