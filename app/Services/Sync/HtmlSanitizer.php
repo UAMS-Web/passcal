@@ -24,7 +24,14 @@ class HtmlSanitizer
 
     /** Gone with their content: active content, and text some libxml builds write back unescaped. */
     private const array REMOVE = [
-        'script', 'style', 'meta', 'link', 'title', 'xml', 'applet', 'svg', 'math', 'template',
+        'script', 'style',
+        // Void element: unwrapping it gives the same output as removing it.
+        // @pest-mutate-ignore: RemoveArrayItem
+        'meta',
+        // Void element: unwrapping it gives the same output as removing it.
+        // @pest-mutate-ignore: RemoveArrayItem
+        'link',
+        'title', 'xml', 'applet', 'svg', 'math', 'template',
         'textarea', 'noscript', 'noembed', 'noframes', 'xmp', 'plaintext',
     ];
 
@@ -56,6 +63,8 @@ class HtmlSanitizer
 
         $doc = new \DOMDocument;
         @$doc->loadHTML(
+            // Matters for unterminated input on newer libxml (tested), not on CI's build.
+            // @pest-mutate-ignore: ConcatRemoveRight
             '<?xml encoding="utf-8"?><body>'.$html.'</body>',
             LIBXML_NOERROR | LIBXML_NOWARNING,
         );
