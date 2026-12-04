@@ -50,6 +50,11 @@ class AuthorHtmlSanitizer
         'link',
         'title',
         'xml',
+        // Raw text that some libxml builds write back as markup.
+        'xmp',
+        'noembed',
+        'noframes',
+        'plaintext',
     ];
 
     public function sanitize(?string $html): ?string

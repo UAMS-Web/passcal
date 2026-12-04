@@ -153,3 +153,8 @@ it('removes namespace declarations from allowed elements', function (string $inp
     'a prefixed namespace' => ['<p xmlns:x="u">a</p>', '<p>a</p>'],
     'beside a kept href' => ['<p><a xmlns="u" href="https://uams.edu">t</a></p>', '<p><a href="https://uams.edu">t</a></p>'],
 ]);
+
+it('never turns raw text into markup', function (string $tag): void {
+    expect((string) cleanAuthorHtml("<p>a</p><{$tag}><img src=x onerror=alert(1)></{$tag}>"))
+        ->not->toContain('<img', 'onerror');
+})->with(['xmp', 'noembed', 'noframes', 'plaintext']);
