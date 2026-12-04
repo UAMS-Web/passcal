@@ -118,8 +118,8 @@ class AuthorHtmlSanitizer
 
             if (! in_array($tag, self::ALLOWED, true)) {
                 // Unwrap: lift children into the parent, drop the tag.
-                while ($child->firstChild instanceof \DOMNode) {
-                    $node->insertBefore($child->firstChild, $child);
+                foreach (iterator_to_array($child->childNodes) as $moved) {
+                    $node->insertBefore($moved, $child);
                 }
 
                 $node->removeChild($child);
@@ -135,8 +135,8 @@ class AuthorHtmlSanitizer
 
             // Drop links whose href didn't survive scrubbing.
             if ($tag === 'a' && ! $child->hasAttribute('href')) {
-                while ($child->firstChild instanceof \DOMNode) {
-                    $node->insertBefore($child->firstChild, $child);
+                foreach (iterator_to_array($child->childNodes) as $moved) {
+                    $node->insertBefore($moved, $child);
                 }
 
                 $node->removeChild($child);
@@ -147,8 +147,8 @@ class AuthorHtmlSanitizer
     private function rename(\DOMDocument $doc, \DOMElement $element, string $to): \DOMElement
     {
         $new = $doc->createElement($to);
-        while ($element->firstChild instanceof \DOMNode) {
-            $new->appendChild($element->firstChild);
+        foreach (iterator_to_array($element->childNodes) as $moved) {
+            $new->appendChild($moved);
         }
 
         $element->parentNode->replaceChild($new, $element);
