@@ -93,10 +93,8 @@ class AuthorHtmlSanitizer
     {
         foreach (iterator_to_array($node->childNodes ?? []) as $child) {
             if (! $child instanceof \DOMElement) {
-                if ($child instanceof \DOMComment
-                    // CI's libxml made no such node from any tested input; other builds do.
-                    // @pest-mutate-ignore: InstanceOfToFalse
-                    || $child instanceof \DOMProcessingInstruction) {
+                // Text stays; comments, processing instructions and the rest go.
+                if (! $child instanceof \DOMText) {
                     $node->removeChild($child);
                 }
 
