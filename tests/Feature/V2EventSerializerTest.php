@@ -10,6 +10,11 @@ use App\Services\Feeds\V2EventSerializer;
 /**
  * The LiveWhale v2 item shape: App\Services\Feeds\V2EventSerializer. The key
  * lists are the feed's public contract, so they are written out in full here.
+ *
+ * Accepted equivalent mutants, each annotated in the class:
+ * - Removing the `custom_fields` group: it unlocks nothing.
+ * - The `summary` and `contact_info` entries are annotated too, but only
+ *   because the feed drops those fields (#102); they are not equivalents.
  */
 const V2_CORE = [
     'id', 'gid', 'title', 'url', 'date', 'date_time', 'date_utc', 'date_iso', 'date_ts',

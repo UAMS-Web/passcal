@@ -8,6 +8,10 @@ use App\Services\Accessibility\ContentChecker;
 /**
  * The content checks: App\Services\Accessibility\ContentChecker.
  *
+ * Accepted equivalent mutants, each annotated in the class:
+ * - The two string casts: the columns are strings.
+ * - The heading level's integer cast: a digit string behaves the same.
+ *
  * @return string[] the checks that failed, in order
  */
 function contentFailures(array $attrs): array

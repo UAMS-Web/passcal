@@ -9,6 +9,10 @@ use Carbon\CarbonImmutable;
 /**
  * Recurrence expansion: App\Services\Recurrence\Expander.
  *
+ * Accepted equivalent mutants, each annotated in the class:
+ * - Dropping the `RRULE:` prefix: the library reads a bare rule the same.
+ * - Dropping the no-exclusions early return: filtering keeps everything.
+ *
  * @return string[] occurrence starts as UTC "Y-m-d H:i", keyed as returned
  */
 function expandedStarts(array $attrs): array

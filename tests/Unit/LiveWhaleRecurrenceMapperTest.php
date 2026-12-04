@@ -10,6 +10,9 @@ use Carbon\CarbonImmutable;
  * Mapping of LiveWhale recurrence rows to RRULE strings
  * (App\Services\Recurrence\LiveWhaleRecurrenceMapper) and the expansion of an
  * RRULE across a daylight-saving change (App\Services\Recurrence\Expander).
+ *
+ * Accepted equivalent mutants, each annotated in the class:
+ * - A missing interval falling back to -1 or 1: neither adds INTERVAL.
  */
 function recurrenceRow(array $attrs): object
 {

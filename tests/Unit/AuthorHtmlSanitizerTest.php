@@ -6,6 +6,12 @@ use App\Services\Accessibility\AuthorHtmlSanitizer;
 
 /**
  * Sanitizer for author-entered HTML: App\Services\Accessibility\AuthorHtmlSanitizer.
+ *
+ * Accepted equivalent mutants, each annotated in the class:
+ * - Removing `embed`, `input`, `img`, `meta` or `link` from REMOVE: void
+ *   elements, where unwrapping gives the same output.
+ * - Dropping the closing body tag: differs only on newer libxml, not on CI.
+ * - Dropping `strtolower()`: the parser already lowercases names.
  */
 function cleanAuthorHtml(?string $html): ?string
 {
