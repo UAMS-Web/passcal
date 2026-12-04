@@ -10,7 +10,13 @@ The integrations PassCal ships, one section each.
 
 ## Statamic
 
-The Statamic add-on lives in its own repository, [`UAMS-Web/aether-passcal`](https://github.com/UAMS-Web/aether-passcal). It has no tagged release yet, so this page gives no install line.
+The Statamic add-on, [`UAMS-Web/aether-passcal`](https://github.com/UAMS-Web/aether-passcal), provides the `{{ passcal:events }}` tag. Install it with Composer:
+
+```bash
+composer require uams-web/aether-passcal:^0.1
+```
+
+Set `PASSCAL_BASE_URL` to the PassCal site; it defaults to `https://calendar.uams.edu`. The add-on's README covers the tag and its settings.
 
 ## Entra ID single sign-on
 
