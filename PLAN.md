@@ -319,7 +319,7 @@ Built and verified:
   remediation queue). **ICS provider verified live**: the 3 Google feeds sync
   (39 events, all gate-passing). **Graph provider** (calendarView, paged, token
   cached) + webhook receiver built and test-verified with fakes.
-- **Statamic addon** (`packages/statamic-passcal`): server-rendered
+- **Statamic addon** (now in `UAMS-Web/aether-passcal`): server-rendered
   `{{ passcal:events }}` tag with feed-grammar params + caching. **Verified in a
   real Statamic install** (~/Herd/passcal-statamic-test) rendering live PassCal data.
 - **Entra ID SSO scaffold**: Socialite azure driver, /auth/microsoft flow matching
