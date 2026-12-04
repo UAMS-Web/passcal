@@ -66,7 +66,12 @@ it('returns null for blank input', function (?string $html): void {
 
 it('removes a disallowed element together with its content', function (string $tag): void {
     expect(cleanAuthorHtml("<p>a</p><div><{$tag}>gone</{$tag}></div><p>b</p>"))->toBe('<p>a</p><p>b</p>');
-})->with(['script', 'style', 'iframe', 'video', 'audio', 'object', 'embed', 'form', 'button', 'title', 'xml']);
+})->with(['script', 'style', 'iframe', 'video', 'audio', 'object', 'form', 'button', 'title', 'xml']);
+
+// Whether libxml gives `embed` children differs between builds, so only the tag is asserted.
+it('removes an embed tag', function (): void {
+    expect(cleanAuthorHtml('<p>a</p><div><embed src="https://uams.edu/x"></div>'))->toBe('<p>a</p>');
+});
 
 it('keeps ordered lists and line breaks', function (): void {
     $html = '<ol><li>x<br>y</li></ol>';

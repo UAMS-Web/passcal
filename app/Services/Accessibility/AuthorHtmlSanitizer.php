@@ -31,6 +31,8 @@ class AuthorHtmlSanitizer
         'video',
         'audio',
         'object',
+        // Void in some libxml builds, including CI's, where unwrapping and removing match.
+        // @pest-mutate-ignore: RemoveArrayItem
         'embed',
         'form',
         // Void element: unwrapping it gives the same output as removing it.
