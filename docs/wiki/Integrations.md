@@ -1,4 +1,4 @@
-Written against `v0.1.1`.
+Written against the `main` branch.
 
 The integrations PassCal ships, one section each.
 
@@ -10,13 +10,7 @@ The integrations PassCal ships, one section each.
 
 ## Statamic
 
-`packages/statamic-passcal` provides a server-rendered tag:
-
-```
-{{ passcal:events group="..." tag="..." max="5" }}
-```
-
-It is cached and degrades to empty on an outage. Install it through a path or VCS Composer repository and set `PASSCAL_BASE_URL`.
+The Statamic add-on lives in its own repository, [`UAMS-Web/aether-passcal`](https://github.com/UAMS-Web/aether-passcal). It has no tagged release yet, so this page gives no install line.
 
 ## Entra ID single sign-on
 
