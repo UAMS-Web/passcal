@@ -29,7 +29,7 @@ The long-form documentation lives in the [wiki](https://github.com/UAMS-Web/pass
 
 - [Importing LiveWhale data](https://github.com/UAMS-Web/passcal/wiki/Importing-LiveWhale-data): restore a backup, import it and prove the round trip
 - [Artisan commands](https://github.com/UAMS-Web/passcal/wiki/Artisan-commands): every `passcal:` command
-- [Integrations](https://github.com/UAMS-Web/passcal/wiki/Integrations): linked calendars, the Statamic tag, single sign-on, roles, RSVP, sharing and public submissions
+- [Integrations](https://github.com/UAMS-Web/passcal/wiki/Integrations): linked calendars, the Statamic add-on, single sign-on, roles, RSVP, sharing and public submissions
 - [Feeds and widgets](https://github.com/UAMS-Web/passcal/wiki/Feeds-and-widgets): the LiveWhale-compatible feeds and the widget embed
 - [Accessibility gate](https://github.com/UAMS-Web/passcal/wiki/Accessibility-gate): the WCAG 2.2 AA publishing gate
 

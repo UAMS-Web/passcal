@@ -9,7 +9,7 @@ PassCal is the UAMS calendar system that replaces the LiveWhale Calendar. This w
 
 - [Importing LiveWhale data](Importing-LiveWhale-data.md): restore a backup, import it and prove the round trip
 - [Feeds and widgets](Feeds-and-widgets.md): the LiveWhale-compatible feeds and the widget embed
-- [Integrations](Integrations.md): linked calendars, the Statamic tag, single sign-on, roles, RSVP, sharing and public submissions
+- [Integrations](Integrations.md): linked calendars, the Statamic add-on, single sign-on, roles, RSVP, sharing and public submissions
 
 ## Reference
 
