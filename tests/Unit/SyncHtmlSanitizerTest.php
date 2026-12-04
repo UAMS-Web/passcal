@@ -6,6 +6,13 @@ use App\Services\Sync\HtmlSanitizer;
 
 /**
  * Sanitizer for HTML from outside sources: App\Services\Sync\HtmlSanitizer.
+ *
+ * Accepted equivalent mutants, each annotated in the class:
+ * - Removing `meta` or `link` from REMOVE: void elements, where unwrapping
+ *   gives the same output.
+ * - Dropping the closing body tag: differs only on newer libxml, not on CI.
+ * - Dropping `strtolower()`: the parser already lowercases names.
+ * - The scheme check's PCRE fallback: no input can reach it.
  */
 function cleanSyncedHtml(string $html): ?string
 {

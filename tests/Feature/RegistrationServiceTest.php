@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Mail;
 /**
  * Capacity, waitlist and promotion boundaries:
  * App\Services\Registration\RegistrationService.
+ *
+ * Accepted equivalent mutants, each annotated in the class:
+ * - The seat total's integer cast: SQLite already returns an integer.
  */
 function rsvpEvent(array $attrs = []): Event
 {

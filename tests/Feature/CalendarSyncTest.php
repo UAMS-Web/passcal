@@ -67,11 +67,14 @@ it('skips an event with no occurrences and carries on', function (): void {
         ->and(Event::pluck('external_uid')->all())->toBe(['one']);
 });
 
+// The timezone is not the column default, so the stored one has to come from the feed.
 it('stores a single event with every field from the feed', function (): void {
     $this->travelTo('2027-01-01 00:00:00');
     $calendar = syncCalendar();
 
-    runSync($calendar, external('a', attrs: ['allDay' => true, 'onlineUrl' => 'https://uams.edu/j']));
+    runSync($calendar, external('a', attrs: [
+        'allDay' => true, 'timezone' => 'America/Denver', 'onlineUrl' => 'https://uams.edu/j',
+    ]));
     $event = Event::sole();
 
     expect($event->only([
@@ -81,7 +84,7 @@ it('stores a single event with every field from the feed', function (): void {
     ]))->toBe([
         'linked_calendar_id' => $calendar->id, 'external_uid' => 'a', 'group_id' => $calendar->group_id,
         'title' => 'Title a', 'description' => '<p>D</p>', 'url' => 'https://uams.edu/e', 'visibility' => 'public',
-        'timezone' => 'America/Chicago', 'is_all_day' => true, 'recurrence' => 'none', 'rdates' => null,
+        'timezone' => 'America/Denver', 'is_all_day' => true, 'recurrence' => 'none', 'rdates' => null,
         'location_text' => 'Room', 'is_online' => true, 'online_url' => 'https://uams.edu/j',
         'a11y_status' => 'passed', 'status' => 'published',
     ])

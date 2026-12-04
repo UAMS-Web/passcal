@@ -49,6 +49,8 @@ class LiveWhaleRecurrenceMapper
             return null;
         }
 
+        // Any fallback of 1 or less means no interval.
+        // @pest-mutate-ignore: DecrementInteger, IncrementInteger
         $interval = (int) ($row->repeats_every ?? 0);
         if ($interval > 1) {
             $parts[] = 'INTERVAL='.$interval;
