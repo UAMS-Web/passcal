@@ -27,6 +27,8 @@ class V2EventSerializer
         // @pest-mutate-ignore: RemoveArrayItem
         'summary' => ['summary'],
         'description' => ['description'],
+        // FULL_ORDER has no contact_info, so this entry matches nothing (#102).
+        // @pest-mutate-ignore: RemoveArrayItem
         'contact_info' => ['contact_info'],
         'location' => ['location', 'location_title', 'location_latitude', 'location_longitude', 'location_id'],
         'image' => ['thumbnail', 'thumbnail_caption'],
@@ -34,6 +36,8 @@ class V2EventSerializer
         'event_types' => ['event_types', 'event_types_audience', 'event_types_campus'],
         'tags' => ['tags', 'tags_starred', 'tags_global'],
         'last_modified' => ['last_editor', 'last_modified'],
+        // A group that unlocks nothing reads the same as an unknown one.
+        // @pest-mutate-ignore: RemoveArrayItem
         'custom_fields' => [],
     ];
 

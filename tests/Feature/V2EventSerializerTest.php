@@ -49,7 +49,7 @@ function v2Item(array $fields, ?string $endsAt = '2027-01-05 19:00:00'): array
 }
 
 it('advertises the field groups a caller can ask for', function (): void {
-    expect(V2EventSerializer::SUPPORTED_FIELDS)->toBe([
+    $this->get('/live/json/v2/events')->assertOk()->assertJsonPath('meta.supported_fields', [
         'event_types', 'location', 'tags', 'image', 'summary', 'description',
         'contact_info', 'registration', 'last_modified', 'group_title', 'custom_fields',
     ]);
@@ -68,6 +68,8 @@ it('adds only the keys of a requested group', function (string $group, array $ad
 })->with([
     // Advertised, but the v1 item has no summary to pass on (#102).
     ['summary', []],
+    // Advertised, but missing from the key order (#102).
+    ['contact_info', []],
     ['location', ['location', 'location_title', 'location_latitude', 'location_longitude', 'location_id']],
     ['custom_fields', []],
     ['unknown', []],
