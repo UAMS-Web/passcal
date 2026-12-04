@@ -132,3 +132,16 @@ it('accepts an href with surrounding whitespace', function (): void {
     expect(cleanAuthorHtml('<p><a href="  https://uams.edu/y">t</a></p>'))
         ->toContain('<a href=', 'https://uams.edu/y');
 });
+
+it('carries no attribute over to a renamed element', function (string $input): void {
+    expect(cleanAuthorHtml($input))->toBe('<strong>a</strong>');
+})->with([
+    'an xml attribute' => ['<b xml:lang="en">a</b>'],
+    'a namespace declaration' => ['<b xmlns="u">a</b>'],
+    'a name the DOM refuses' => ['<b .x="1">a</b>'],
+]);
+
+// Without the closing body tag the parser reads this unterminated tag differently.
+it('drops an unterminated processing instruction at the end', function (): void {
+    expect(cleanAuthorHtml('t<?x'))->toBe('t');
+});

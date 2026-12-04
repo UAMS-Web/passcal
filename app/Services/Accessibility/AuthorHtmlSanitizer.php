@@ -70,8 +70,6 @@ class AuthorHtmlSanitizer
 
         $doc = new \DOMDocument;
         @$doc->loadHTML(
-            // libxml closes the body itself, so the closing tag changes nothing.
-            // @pest-mutate-ignore: ConcatRemoveRight
             '<?xml encoding="utf-8"?><body>'.$html.'</body>',
             LIBXML_NOERROR | LIBXML_NOWARNING,
         );
