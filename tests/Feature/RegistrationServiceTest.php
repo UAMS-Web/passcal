@@ -43,7 +43,7 @@ beforeEach(function (): void {
 });
 
 it('refuses registration unless it is on and the event is published', function (array $attrs): void {
-    expect(fn () => (new RegistrationService)->register(rsvpEvent($attrs), null, rsvpData()))
+    expect(fn (): Registration => (new RegistrationService)->register(rsvpEvent($attrs), null, rsvpData()))
         ->toThrow(RegistrationClosedException::class, 'not available');
 })->with([
     'registration off' => [['has_registration' => false]],
@@ -67,7 +67,7 @@ it('fills the waitlist up to its limit and no further', function (): void {
     $service = new RegistrationService;
 
     expect($service->register($event, null, rsvpData(2))->status)->toBe('waitlisted')
-        ->and(fn () => $service->register($event, null, rsvpData()))
+        ->and(fn (): Registration => $service->register($event, null, rsvpData()))
         ->toThrow(EventFullException::class, 'waitlist are full');
 });
 
