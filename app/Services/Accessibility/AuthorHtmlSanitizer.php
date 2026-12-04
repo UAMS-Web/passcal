@@ -169,7 +169,8 @@ class AuthorHtmlSanitizer
                 }
             }
 
-            $element->removeAttribute($attr->name);
+            // By node: `removeAttribute()` cannot find `xmlns` by name.
+            $element->removeAttributeNode($attr);
         }
     }
 }
