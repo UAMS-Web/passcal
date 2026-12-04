@@ -15,7 +15,9 @@ name: CI
 # - `pest: false`. The suite needs an application key before it boots, which the chain's
 #   `pest` job does not generate, and the repository carries no `tests/skip-baseline.json`.
 #   The suite runs as the `tests` job below.
-# - `mutate: false`. The repository carries no mutation plugin and no `mutate` Composer script.
+# - `mutate-paths: app`, `mutate-advisory: true` and `mutate-shards: 4`. Mutation runs and reports
+#   but does not fail the aggregate on survivors; making it gate is UAMS-Web/passcal#21. The
+#   add-on under `packages/` is not mutated yet.
 #
 # Jobs kept beside the call, each with the reason the chain has no counterpart:
 # - `tests`: the Pest suite with a generated application key (see above).
@@ -51,7 +53,9 @@ jobs:
     uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.23.2
     with:
       pest: false
-      mutate: false
+      mutate-paths: app
+      mutate-advisory: true
+      mutate-shards: 4
 
   tests:
     runs-on: ubuntu-latest

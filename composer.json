@@ -10,13 +10,15 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
+        "cweagans/composer-patches": "^2.0",
         "filament/filament": "^5.6",
         "laravel/framework": "^13.8",
         "laravel/socialite": "^5.27",
         "laravel/tinker": "^3.0",
         "rlanvin/php-rrule": "^2.6",
         "sabre/vobject": "^4.6",
-        "socialiteproviders/microsoft-azure": "^5.2"
+        "socialiteproviders/microsoft-azure": "^5.2",
+        "uams-web/patches-pest-plugin-mutate": "^1.6.3"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -27,10 +29,10 @@
         "laravel/pint": "^1.27",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "pestphp/pest": "^4.7",
-        "pestphp/pest-plugin-laravel": "^4.1",
+        "pestphp/pest": "^5.3.7",
+        "pestphp/pest-plugin-laravel": "^5.0",
         "phpstan/extension-installer": "^1.4",
-        "phpunit/phpunit": "^12.5.12",
+        "phpunit/phpunit": "^13.3",
         "rector/rector": "^2.6"
     },
     "autoload": {
@@ -68,7 +70,9 @@
             "@php artisan filament:upgrade"
         ],
         "post-update-cmd": [
-            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
+            "Composer\\Config::disableProcessTimeout",
+            "@php .claude/skills/upstream-patch-lifecycle/scripts/ensure-patches-applied.php"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
@@ -87,12 +91,21 @@
         "test:refactor:sweep": "rector --dry-run --clear-cache --config=rector-sweep.php",
         "stan": "phpstan analyse --no-progress --memory-limit=2G",
         "pint": "pint",
-        "test:pint": "pint --test"
+        "test:pint": "pint --test",
+        "post-install-cmd": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php .claude/skills/upstream-patch-lifecycle/scripts/ensure-patches-applied.php"
+        ],
+        "mutate": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php vendor/bin/pest --mutate --path=app"
+        ]
     },
     "extra": {
         "laravel": {
             "dont-discover": []
-        }
+        },
+        "composer-exit-on-patch-failure": true
     },
     "config": {
         "optimize-autoloader": true,
@@ -104,9 +117,17 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true,
-            "phpstan/extension-installer": true
+            "phpstan/extension-installer": true,
+            "cweagans/composer-patches": true
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "name": "patches-pest-plugin-mutate",
+            "type": "vcs",
+            "url": "https://github.com/UAMS-Web/patches-pest-plugin-mutate.git"
+        }
+    ]
 }
