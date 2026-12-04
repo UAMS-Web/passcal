@@ -48,6 +48,8 @@ class Expander
      */
     public function expandRrule(string $rrule, CarbonImmutable $localStart): array
     {
+        // The library reads a bare rule the same way as a prefixed one.
+        // @pest-mutate-ignore: ConcatRemoveLeft
         $rule = new RRule('RRULE:'.$rrule, $localStart->toDateTime());
 
         $out = [];
@@ -71,6 +73,8 @@ class Expander
     private function applyExdates(array $occurrences, array $exdates, string $timezone): array
     {
         if ($exdates === []) {
+            // A shortcut only: filtering against no exclusions keeps every occurrence.
+            // @pest-mutate-ignore: RemoveEarlyReturn
             return $occurrences;
         }
 

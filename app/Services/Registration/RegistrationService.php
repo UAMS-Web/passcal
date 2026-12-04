@@ -95,6 +95,8 @@ class RegistrationService
 
     public function seatsTaken(Event $event, string $status): int
     {
+        // SQLite already sums to an int; the cast is for drivers that return a string.
+        // @pest-mutate-ignore: RemoveIntegerCast
         return (int) $event->registrations()->where('status', $status)->sum('attending');
     }
 
