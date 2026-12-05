@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// Product names and the LiveWhale-compatible paths this command checks.
+// cspell:ignore passcal cutover livewhale ical lwcw
+
 namespace App\Console\Commands;
 
 use App\Models\Event;
@@ -28,9 +31,10 @@ class CutoverCheck extends Command
     {
         // 1. Import freshness: how stale is our copy vs the live site?
         $latest = Event::whereNotNull('lw_id')->max('updated_at');
+        // Checked for null first: parsing null gives the current time, which passes.
         $this->report(
-            now()->parse($latest)->gt(now()->subDays(7)),
-            "Import freshness: latest imported change {$latest}",
+            $latest !== null && now()->parse($latest)->gt(now()->subDays(7)),
+            $latest === null ? 'Import freshness: no imported events with a change date' : "Import freshness: latest imported change {$latest}",
             'Re-export a LiveWhale backup and re-run passcal:import-livewhale before cutover.',
         );
 
