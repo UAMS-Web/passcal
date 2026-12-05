@@ -30,8 +30,9 @@ class CutoverCheck extends Command
 
     public function handle(): int
     {
-        // 1. Import freshness: how stale is our copy vs the live site?
-        $latest = Event::whereNotNull('lw_id')->max('updated_at');
+        // 1. Import freshness: how stale is our copy vs the live site? Read from
+        // LiveWhale's change date, which later saves here do not move.
+        $latest = Event::whereNotNull('lw_id')->max('lw_modified_at');
         // Checked for null first: parsing null gives the current time, which passes.
         $this->report(
             $latest !== null && now()->parse($latest)->gt(now()->subDays(7)),
