@@ -28,7 +28,7 @@ beforeEach(function (): void {
  * string is sent as the body of its answer.
  *
  * @param  array<mixed>|string|null  $live
- * @param  array<int, array<string, mixed>|string>  $ours  our item by event id, or 'down' for no answer
+ * @param  array<int, mixed>  $ours  our item by event id, 'down' for no answer or 'error' for a 500
  * @param  array<string, int>  $statuses  local path => status, 0 for unreachable
  */
 function fakeSites(array|string|null $live = [], array $ours = [], array $statuses = [], array &$asked = [], int $liveStatus = 200): void
@@ -44,6 +44,10 @@ function fakeSites(array|string|null $live = [], array $ours = [], array $status
         if (preg_match('#/live/json/events/id/(\d+)$#', $url, $m)) {
             if (($ours[$m[1]] ?? null) === 'down') {
                 throw new ConnectionException('down');
+            }
+
+            if (($ours[$m[1]] ?? null) === 'error') {
+                return Http::response([['id' => (int) $m[1]]], 500);
             }
 
             return Http::response(isset($ours[$m[1]]) ? [$ours[$m[1]]] : []);
@@ -220,7 +224,7 @@ it('reports a live answer that is not a list of events and goes on', function (a
     [$exit, $lines] = runCommand('passcal:cutover-check');
 
     expect($exit)->toBe(1)->and(array_slice($lines, 5))->toBe([
-        "  \u{2717} Live parity: the live site did not answer with a list of events (HTTP {$status})",
+        "  \u{2717} Live parity: no events to compare in the live site's answer (HTTP {$status})",
         "      \u{2192} Check --live and the live site, then run this again.",
         "  \u{2713} Endpoint /live/json/events/max/1: HTTP 200",
         "  \u{2713} Endpoint /live/ical/events/max/1: HTTP 200",
@@ -240,13 +244,17 @@ it('reports a live answer that is not a list of events and goes on', function (a
     'an entry with no title' => [[['id' => 1, 'date_utc' => 'd']], 200],
     'an entry with no start' => [[['id' => 1, 'title' => 'T']], 200],
     'a later entry that is broken' => [[['id' => 1, 'title' => 'T', 'date_utc' => 'd'], ['id' => [1], 'title' => 'T', 'date_utc' => 'd']], 200],
-    'a list sent with an error status' => [[], 500],
+    'an entry whose title is not a value' => [[['id' => 1, 'title' => ['T'], 'date_utc' => 'd']], 200],
+    'an entry whose start is not a value' => [[['id' => 1, 'title' => 'T', 'date_utc' => ['d']]], 200],
+    'an empty list' => [[], 200],
+    'an empty object' => ['{}', 200],
+    'a list sent with an error status' => [[['id' => 1, 'title' => 'T', 'date_utc' => 'd']], 500],
 ]);
 
-it('reports an event PassCal does not answer for and goes on to the next', function (): void {
+it('reports an event PassCal does not answer for and goes on to the next', function (string $failure): void {
     freshImport();
     $item = ['id' => 2, 'title' => 'T', 'date_utc' => 'd'];
-    fakeSites(live: [['id' => 1, 'title' => 'T', 'date_utc' => 'd'], $item], ours: [1 => 'down', 2 => $item]);
+    fakeSites(live: [['id' => 1, 'title' => 'T', 'date_utc' => 'd'], $item], ours: [1 => $failure, 2 => $item]);
 
     [$exit, $lines] = runCommand('passcal:cutover-check');
 
@@ -255,4 +263,36 @@ it('reports an event PassCal does not answer for and goes on to the next', funct
         "      \u{2192} Fix before cutover.",
         "  \u{2713} Live parity: event 2 matches (fields + start time)",
     ]);
+})->with(['down', 'error']);
+
+it('reports an entry of ours that cannot be compared', function (mixed $ours, array $expected): void {
+    freshImport();
+    fakeSites(live: [['id' => 1, 'title' => 'T', 'date_utc' => 'd']], ours: [1 => $ours]);
+
+    [$exit, $lines] = runCommand('passcal:cutover-check');
+
+    expect($exit)->toBe(1)->and(array_slice($lines, 5, 2))->toBe($expected);
+})->with([
+    'no start' => [['id' => 1, 'title' => 'T'], [
+        "  \u{2717} Live parity: event 1 matches (fields + start time)",
+        "      \u{2192} Start differs: ours=none live=d",
+    ]],
+    'not an event' => [true, [
+        "  \u{2717} Live parity: event 1 (\"T\") not found in PassCal",
+        "      \u{2192} Data drift \u{2014} re-import from a fresh backup.",
+    ]],
+]);
+
+it('shows console markup from the live site as text', function (): void {
+    freshImport();
+    fakeSites(live: [['id' => 1, 'title' => '<fg=foo>x</>', 'date_utc' => '<info>d</info>']], ours: [1 => ['id' => 1, 'title' => 'T', 'date_utc' => 'e']]);
+
+    expect(runCommand('passcal:cutover-check')[1][6])->toBe("      \u{2192} Start differs: ours=e live=<info>d</info>");
+});
+
+it('shows a live title as written when PassCal lacks the event', function (): void {
+    freshImport();
+    fakeSites(live: [['id' => 1, 'title' => '<fg=foo>x</>', 'date_utc' => 'd']]);
+
+    expect(runCommand('passcal:cutover-check')[1][5])->toBe("  \u{2717} Live parity: event 1 (\"<fg=foo>x</>\") not found in PassCal");
 });
