@@ -24,23 +24,28 @@ beforeEach(function (): void {
 });
 
 /**
- * Fakes both sites. A null live list means the live site is unreachable.
+ * Fakes both sites. A null live list means the live site is unreachable, and a
+ * string is sent as the body of its answer.
  *
- * @param  list<array<string, mixed>>|null  $live
- * @param  array<int, array<string, mixed>>  $ours  our item by event id
+ * @param  array<mixed>|string|null  $live
+ * @param  array<int, array<string, mixed>|string>  $ours  our item by event id, or 'down' for no answer
  * @param  array<string, int>  $statuses  local path => status, 0 for unreachable
  */
-function fakeSites(?array $live = [], array $ours = [], array $statuses = [], array &$asked = []): void
+function fakeSites(array|string|null $live = [], array $ours = [], array $statuses = [], array &$asked = [], int $liveStatus = 200): void
 {
-    Http::fake(function ($request, array $options) use ($live, $ours, $statuses, &$asked) {
+    Http::fake(function ($request, array $options) use ($live, $ours, $statuses, &$asked, $liveStatus) {
         $url = $request->url();
         $asked[$url] = $options['timeout'];
 
         if (str_ends_with($url, '/live/json/events/max/3')) {
-            return $live === null ? throw new ConnectionException('down') : Http::response($live);
+            return $live === null ? throw new ConnectionException('down') : Http::response($live, $liveStatus);
         }
 
         if (preg_match('#/live/json/events/id/(\d+)$#', $url, $m)) {
+            if (($ours[$m[1]] ?? null) === 'down') {
+                throw new ConnectionException('down');
+            }
+
             return Http::response(isset($ours[$m[1]]) ? [$ours[$m[1]]] : []);
         }
 
@@ -207,3 +212,47 @@ it('fails the freshness check and says so when nothing imported carries a date',
     'no imported events' => [[]],
     'an imported event without a date' => [['lw_id' => 1]],
 ]);
+
+it('reports a live answer that is not a list of events and goes on', function (array|string $body, int $status): void {
+    freshImport();
+    fakeSites(live: $body, liveStatus: $status);
+
+    [$exit, $lines] = runCommand('passcal:cutover-check');
+
+    expect($exit)->toBe(1)->and(array_slice($lines, 5))->toBe([
+        "  \u{2717} Live parity: the live site did not answer with a list of events (HTTP {$status})",
+        "      \u{2192} Check --live and the live site, then run this again.",
+        "  \u{2713} Endpoint /live/json/events/max/1: HTTP 200",
+        "  \u{2713} Endpoint /live/ical/events/max/1: HTTP 200",
+        "  \u{2713} Endpoint /live/rss/events/max/1: HTTP 200",
+        "  \u{2713} Endpoint /livewhale/theme/core/scripts/lwcw.js: HTTP 200",
+        '',
+        'CUTOVER CHECK: items need attention',
+    ]);
+})->with([
+    'an HTML error page' => ['<html>Service Unavailable</html>', 503],
+    'an HTML page with a 200' => ['<html>Sign in</html>', 200],
+    'a bare JSON value' => ['"ok"', 200],
+    'a JSON object' => [['error' => 'nope'], 200],
+    'an object of events' => [['a' => ['id' => 1, 'title' => 'T', 'date_utc' => 'd']], 200],
+    'a list of strings' => [['nope'], 200],
+    'an entry with no id' => [[['title' => 'T', 'date_utc' => 'd']], 200],
+    'an entry with no title' => [[['id' => 1, 'date_utc' => 'd']], 200],
+    'an entry with no start' => [[['id' => 1, 'title' => 'T']], 200],
+    'a later entry that is broken' => [[['id' => 1, 'title' => 'T', 'date_utc' => 'd'], ['id' => [1], 'title' => 'T', 'date_utc' => 'd']], 200],
+    'a list sent with an error status' => [[], 500],
+]);
+
+it('reports an event PassCal does not answer for and goes on to the next', function (): void {
+    freshImport();
+    $item = ['id' => 2, 'title' => 'T', 'date_utc' => 'd'];
+    fakeSites(live: [['id' => 1, 'title' => 'T', 'date_utc' => 'd'], $item], ours: [1 => 'down', 2 => $item]);
+
+    [$exit, $lines] = runCommand('passcal:cutover-check');
+
+    expect($exit)->toBe(1)->and(array_slice($lines, 5, 3))->toBe([
+        "  \u{2717} Live parity: PassCal did not answer for event 1",
+        "      \u{2192} Fix before cutover.",
+        "  \u{2713} Live parity: event 2 matches (fields + start time)",
+    ]);
+});

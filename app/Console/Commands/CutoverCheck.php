@@ -81,9 +81,18 @@ class CutoverCheck extends Command
     private function liveParityCheck(): void
     {
         try {
-            $live = Http::timeout(15)->get(rtrim($this->option('live'), '/').'/live/json/events/max/3')->json();
+            $response = Http::timeout(15)->get(rtrim($this->option('live'), '/').'/live/json/events/max/3');
         } catch (\Throwable) {
             $this->warn('~ Live parity: live site unreachable, skipped');
+
+            return;
+        }
+
+        $live = $response->json();
+
+        // An answer that cannot be compared fails: passing it would claim a parity nothing showed.
+        if (! $response->successful() || ! $this->isEventList($live)) {
+            $this->report(false, "Live parity: the live site did not answer with a list of events (HTTP {$response->status()})", 'Check --live and the live site, then run this again.');
 
             return;
         }
@@ -91,7 +100,14 @@ class CutoverCheck extends Command
         foreach ($live as $liveItem) {
             // Same default window as the live request, so ongoing multi-day
             // clamping applies identically on both sides.
-            $ours = Http::timeout(10)->get(url('/live/json/events/id/'.$liveItem['id']))->json()[0] ?? null;
+            try {
+                $ours = Http::timeout(10)->get(url('/live/json/events/id/'.$liveItem['id']))->json()[0] ?? null;
+            } catch (\Throwable) {
+                $this->report(false, "Live parity: PassCal did not answer for event {$liveItem['id']}", 'Fix before cutover.');
+
+                continue;
+            }
+
             if (! $ours) {
                 $this->report(false, "Live parity: event {$liveItem['id']} (\"".str($liveItem['title'])->limit(30).'") not found in PassCal', 'Data drift — re-import from a fresh backup.');
 
@@ -106,6 +122,14 @@ class CutoverCheck extends Command
                 $sameStart ? 'Missing fields: '.implode(', ', $fieldsMissing) : "Start differs: ours={$ours['date_utc']} live={$liveItem['date_utc']}",
             );
         }
+    }
+
+    /** Whether every entry carries the fields the comparison reads. */
+    private function isEventList(mixed $live): bool
+    {
+        return is_array($live) && array_is_list($live) && array_all($live, fn (mixed $item): bool => is_scalar($item['id'] ?? null)
+            && is_scalar($item['title'] ?? null)
+            && is_scalar($item['date_utc'] ?? null));
     }
 
     private function report(bool $pass, string $label, string $hint): void
