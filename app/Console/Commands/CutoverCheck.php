@@ -12,6 +12,7 @@ use App\Models\Image;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
  * Pre-cutover readiness report (PLAN Phase 4): everything that must be true
@@ -81,9 +82,18 @@ class CutoverCheck extends Command
     private function liveParityCheck(): void
     {
         try {
-            $live = Http::timeout(15)->get(rtrim($this->option('live'), '/').'/live/json/events/max/3')->json();
+            $response = Http::timeout(15)->get(rtrim($this->option('live'), '/').'/live/json/events/max/3');
         } catch (\Throwable) {
             $this->warn('~ Live parity: live site unreachable, skipped');
+
+            return;
+        }
+
+        $live = $response->json();
+
+        // An answer that cannot be compared fails: passing it would claim a parity nothing showed.
+        if (! $response->successful() || ! $this->isEventList($live)) {
+            $this->report(false, "Live parity: no events to compare in the live site's answer (HTTP {$response->status()})", 'Check --live and the live site, then run this again.');
 
             return;
         }
@@ -91,25 +101,52 @@ class CutoverCheck extends Command
         foreach ($live as $liveItem) {
             // Same default window as the live request, so ongoing multi-day
             // clamping applies identically on both sides.
-            $ours = Http::timeout(10)->get(url('/live/json/events/id/'.$liveItem['id']))->json()[0] ?? null;
-            if (! $ours) {
+            try {
+                $answer = Http::timeout(10)->get(url('/live/json/events/id/'.$liveItem['id']));
+            } catch (\Throwable) {
+                $answer = null;
+            }
+
+            if (! $answer?->successful()) {
+                $this->report(false, "Live parity: PassCal did not answer for event {$liveItem['id']}", 'Fix before cutover.');
+
+                continue;
+            }
+
+            $ours = $answer->json()[0] ?? null;
+
+            if (! is_array($ours)) {
                 $this->report(false, "Live parity: event {$liveItem['id']} (\"".str($liveItem['title'])->limit(30).'") not found in PassCal', 'Data drift — re-import from a fresh backup.');
 
                 continue;
             }
 
             $fieldsMissing = array_diff(array_keys($liveItem), array_keys($ours));
-            $sameStart = ($ours['date_utc'] ?? null) === ($liveItem['date_utc'] ?? null);
+            $ourStart = $ours['date_utc'] ?? null;
+            $sameStart = $ourStart === $liveItem['date_utc'];
+            $shownStart = $ourStart ?? 'none';
             $this->report(
                 $fieldsMissing === [] && $sameStart,
                 "Live parity: event {$liveItem['id']} matches (fields + start time)",
-                $sameStart ? 'Missing fields: '.implode(', ', $fieldsMissing) : "Start differs: ours={$ours['date_utc']} live={$liveItem['date_utc']}",
+                $sameStart ? 'Missing fields: '.implode(', ', $fieldsMissing) : "Start differs: ours={$shownStart} live={$liveItem['date_utc']}",
             );
         }
     }
 
+    /** Whether there is something to compare, and every entry carries the fields the comparison reads. */
+    private function isEventList(mixed $live): bool
+    {
+        return is_array($live) && $live !== [] && array_is_list($live) && array_all($live, fn (mixed $item): bool => is_scalar($item['id'] ?? null)
+            && is_scalar($item['title'] ?? null)
+            && is_scalar($item['date_utc'] ?? null));
+    }
+
     private function report(bool $pass, string $label, string $hint): void
     {
+        // Titles and values come from the sites: shown as text, never read as console markup.
+        $label = OutputFormatter::escape($label);
+        $hint = OutputFormatter::escape($hint);
+
         if ($pass) {
             $this->line("  ✓ {$label}");
         } else {
