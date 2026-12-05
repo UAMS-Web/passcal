@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// Product names and the LiveWhale-compatible paths this command checks.
+// cspell:ignore passcal cutover livewhale ical lwcw
+
 use App\Models\Image;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
@@ -174,3 +177,33 @@ it('reports where the live feed and ours differ', function (): void {
     ]);
     Http::assertSent(fn ($request): bool => $request->url() === 'https://old.test/live/json/events/max/3');
 });
+
+it('gives the same freshness result after an accessibility audit', function (string $updatedAt): void {
+    freshImport($updatedAt);
+    fakeSites();
+    $before = runCommand('passcal:cutover-check')[1][0];
+
+    runCommand('passcal:a11y-audit');
+
+    expect(runCommand('passcal:cutover-check')[1][0])->toBe($before);
+})->with([
+    'stale import' => ['2027-01-01 00:00:00'],
+    'fresh import' => ['2027-02-28 12:00:00'],
+]);
+
+it('fails the freshness check and says so when nothing imported carries a date', function (array $attributes): void {
+    $event = consoleEvent($attributes);
+    DB::table('events')->where('id', $event->id)->update(['updated_at' => null]);
+    consoleEvent([]);
+    fakeSites();
+
+    [$status, $lines] = runCommand('passcal:cutover-check');
+
+    expect($status)->toBe(1)->and(array_slice($lines, 0, 2))->toBe([
+        "  \u{2717} Import freshness: no imported events with a change date",
+        "      \u{2192} Re-export a LiveWhale backup and re-run passcal:import-livewhale before cutover.",
+    ]);
+})->with([
+    'no imported events' => [[]],
+    'an imported event without a date' => [['lw_id' => 1]],
+]);
