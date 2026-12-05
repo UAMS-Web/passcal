@@ -67,8 +67,13 @@ function freshImport(string $changedAt = '2027-02-28 12:00:00'): void
     consoleEvent(['lw_id' => 1, 'a11y_status' => 'passed', 'lw_modified_at' => $changedAt]);
 }
 
-/** One LiveWhale event, put through the importer's own upsert. */
-function importRow(string $changedAt, string $title = 'T'): Event
+/**
+ * One LiveWhale event, put through the importer's own upsert. The later dates
+ * are those of further occurrence rows in its series.
+ *
+ * @param  list<string>  $later
+ */
+function importRow(string $changedAt, string $title = 'T', array $later = []): Event
 {
     $group = Group::firstOrCreate(['slug' => 'g'], ['name' => 'G', 'timezone' => 'America/Chicago']);
     $command = app(ImportLiveWhale::class);
@@ -85,8 +90,11 @@ function importRow(string $changedAt, string $title = 'T'): Event
         'last_modified' => $changedAt,
     ];
 
+    $occurrences = collect([$changedAt, ...$later])
+        ->map(fn (string $date, int $i): object => (object) ['id' => 7 + $i, 'is_canceled' => 0, 'last_modified' => $date]);
+
     return new ReflectionMethod($command, 'upsertEvent')
-        ->invoke($command, $row, collect([(object) ['id' => 7, 'is_canceled' => 0]]), 'none', null, [], [], [], [], []);
+        ->invoke($command, $row, $occurrences, 'none', null, [], [], [], [], []);
 }
 
 function upcoming(array $attributes, string $startsAt = '2027-03-01 12:00:00'): void
@@ -336,3 +344,19 @@ it('dates the import by the backup after a re-import or an edit', function (Clos
     'edit of an old import' => [fn (Event $event) => $event->update(['title' => 'Edited']), '2027-01-01 00:00:00', "\u{2717}"],
     're-import of a fresh backup' => [fn (Event $event, string $changedAt): Event => importRow($changedAt, 'Changed'), '2027-02-28 12:00:00', "\u{2713}"],
 ]);
+
+it('dates the import by its newest imported change', function (): void {
+    freshImport('2027-02-28 12:00:00');
+    consoleEvent(['lw_id' => 2, 'lw_modified_at' => '2026-01-01 00:00:00']);
+    fakeSites();
+
+    expect(runCommand('passcal:cutover-check')[1][0])->toBe("  \u{2713} Import freshness: latest imported change 2027-02-28 12:00:00");
+});
+
+it('dates a series by its newest occurrence row', function (): void {
+    $event = importRow('2027-01-01 00:00:00', later: ['2027-02-28 12:00:00', '2027-01-15 00:00:00']);
+    fakeSites();
+
+    expect(runCommand('passcal:cutover-check')[1][0])->toBe("  \u{2713} Import freshness: latest imported change 2027-02-28 12:00:00")
+        ->and($event->updated_at->toDateTimeString())->toBe('2027-01-01 00:00:00');
+});
