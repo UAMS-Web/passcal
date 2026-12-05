@@ -107,6 +107,8 @@ it('gives the summary as an HTML fragment, like the LiveWhale feed', function (?
     'plain text that already holds an entity' => ['Q&amp;A', '<p>Q&amp;A</p>'],
     'plain text ending in a bare angle bracket' => ['Ages <', '<p>Ages &lt;</p>'],
     'plain text over two lines' => ["One\nTwo", "<p>One<br />\nTwo</p>"],
+    'imported opening tag alone' => ['a<br>b', 'a<br>b'],
+    'imported opening tag in capitals' => ['a<BR>b', 'a<BR>b'],
     'imported HTML that starts with text' => ['Join <STRONG>us</STRONG>', 'Join <STRONG>us</STRONG>'],
     'imported stray closing tag' => ['a</p>', 'a</p>'],
     'imported comment' => ['<!-- x -->a', '<!-- x -->a'],
