@@ -135,3 +135,13 @@ it('leaves the v1 keys as they were', function (): void {
         'tags', 'tags_starred', 'tags_global', 'last_editor', 'last_modified', 'thumbnail:html',
     ]);
 });
+
+it('serves summary and contact_info to a v2 request that asks for them', function (): void {
+    $this->travelTo('2027-01-04 12:00:00');
+    v2Instance(attributes: ['summary' => 'Teaser', 'contact_name' => 'Pat']);
+
+    $item = $this->get('/live/json/v2/events/response_fields/summary,contact_info')->assertOk()->json('data.0');
+
+    expect($item['summary'])->toBe('<p>Teaser</p>')
+        ->and($item['contact_info'])->toBe('<p>Pat</p>');
+});
