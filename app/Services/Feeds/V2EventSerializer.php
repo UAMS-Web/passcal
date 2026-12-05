@@ -95,7 +95,7 @@ class V2EventSerializer
     /**
      * LiveWhale v2 serves the summary as an HTML fragment, or null. Imported
      * summaries are already HTML; the editor saves plain text with the tags
-     * stripped, which is escaped and wrapped here.
+     * stripped, which is escaped, keeps its line breaks and is wrapped here.
      */
     private function summaryHtml(?string $summary): ?string
     {
@@ -103,10 +103,11 @@ class V2EventSerializer
             return null;
         }
 
-        if (strip_tags($summary) !== $summary) {
+        // A tag opens with `<` and a letter, `/` or `!`. A bare `<` is text.
+        if (preg_match('#<[a-z/!]#i', $summary) === 1) {
             return $summary;
         }
 
-        return '<p>'.e($summary, false).'</p>';
+        return '<p>'.nl2br(e($summary, false)).'</p>';
     }
 }

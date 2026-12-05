@@ -105,6 +105,11 @@ it('gives the summary as an HTML fragment, like the LiveWhale feed', function (?
     'blank' => ['  ', null],
     'plain text from the editor' => ['Lunch & learn: ages < 5 "free"', '<p>Lunch &amp; learn: ages &lt; 5 &quot;free&quot;</p>'],
     'plain text that already holds an entity' => ['Q&amp;A', '<p>Q&amp;A</p>'],
+    'plain text ending in a bare angle bracket' => ['Ages <', '<p>Ages &lt;</p>'],
+    'plain text over two lines' => ["One\nTwo", "<p>One<br />\nTwo</p>"],
+    'imported HTML that starts with text' => ['Join <STRONG>us</STRONG>', 'Join <STRONG>us</STRONG>'],
+    'imported stray closing tag' => ['a</p>', 'a</p>'],
+    'imported comment' => ['<!-- x -->a', '<!-- x -->a'],
     'imported HTML' => ['<p>Join <a href="mailto:a@uams.edu">us</a></p>', '<p>Join <a href="mailto:a@uams.edu">us</a></p>'],
 ]);
 
