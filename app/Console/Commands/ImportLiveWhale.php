@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore passcal livewhale firstname lastname gids rrule rrules rdate rdates exdate exdates waitlisted
+
 namespace App\Console\Commands;
 
 use App\Models\Event;
@@ -485,6 +487,7 @@ class ImportLiveWhale extends Command
                 'a11y_status' => 'legacy', // imported content: audited, not blocked (PLAN §6)
                 'created_at' => $master->date_created,
                 'updated_at' => $master->last_modified,
+                'lw_modified_at' => $master->last_modified,
             ],
         );
 

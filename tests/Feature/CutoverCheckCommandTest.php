@@ -5,6 +5,9 @@ declare(strict_types=1);
 // Product names and the LiveWhale-compatible paths this command checks.
 // cspell:ignore passcal cutover livewhale ical lwcw
 
+use App\Console\Commands\ImportLiveWhale;
+use App\Models\Event;
+use App\Models\Group;
 use App\Models\Image;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
@@ -59,10 +62,31 @@ function fakeSites(array|string|null $live = [], array $ours = [], array $status
     });
 }
 
-function freshImport(string $updatedAt = '2027-02-28 12:00:00'): void
+function freshImport(string $changedAt = '2027-02-28 12:00:00'): void
 {
-    $event = consoleEvent(['lw_id' => 1, 'a11y_status' => 'passed']);
-    DB::table('events')->where('id', $event->id)->update(['updated_at' => $updatedAt]);
+    consoleEvent(['lw_id' => 1, 'a11y_status' => 'passed', 'lw_modified_at' => $changedAt]);
+}
+
+/** One LiveWhale event, put through the importer's own upsert. */
+function importRow(string $changedAt, string $title = 'T'): Event
+{
+    $group = Group::firstOrCreate(['slug' => 'g'], ['name' => 'G', 'timezone' => 'America/Chicago']);
+    $command = app(ImportLiveWhale::class);
+    new ReflectionProperty($command, 'groupMap')->setValue($command, [1 => $group->id]);
+
+    $row = (object) [
+        'id' => 7, 'eid' => null, 'gid' => 1, 'title' => $title, 'summary' => null, 'description' => null, 'url' => null,
+        'status' => 1, 'visibility' => 1, 'date_dt' => '2027-03-05 18:00:00', 'date2_dt' => null,
+        'timezone' => 'America/Chicago', 'is_all_day' => 0, 'is_multi_day' => 0, 'location' => null, 'cost' => null,
+        'contact_info' => null, 'is_online' => 0, 'online_type' => null, 'online_url' => null,
+        'online_button_label' => null, 'online_instructions' => null, 'is_starred' => 0, 'has_registration' => 0,
+        'registration_limit' => null, 'registration_open' => null, 'registration_close' => null,
+        'has_wait_list' => 0, 'wait_list_limit' => null, 'date_created' => '2026-01-01 00:00:00',
+        'last_modified' => $changedAt,
+    ];
+
+    return new ReflectionMethod($command, 'upsertEvent')
+        ->invoke($command, $row, collect([(object) ['id' => 7, 'is_canceled' => 0]]), 'none', null, [], [], [], [], []);
 }
 
 function upcoming(array $attributes, string $startsAt = '2027-03-01 12:00:00'): void
@@ -201,9 +225,9 @@ it('gives the same freshness result after an accessibility audit', function (str
 ]);
 
 it('fails the freshness check and says so when nothing imported carries a date', function (array $attributes): void {
-    $event = consoleEvent($attributes);
-    DB::table('events')->where('id', $event->id)->update(['updated_at' => null]);
-    consoleEvent([]);
+    consoleEvent($attributes);
+    // A date on an event that did not come from LiveWhale says nothing about the backup.
+    consoleEvent(['lw_modified_at' => '2027-02-28 12:00:00']);
     fakeSites();
 
     [$status, $lines] = runCommand('passcal:cutover-check');
@@ -296,3 +320,19 @@ it('shows a live title as written when PassCal lacks the event', function (): vo
 
     expect(runCommand('passcal:cutover-check')[1][5])->toBe("  \u{2717} Live parity: event 1 (\"<fg=foo>x</>\") not found in PassCal");
 });
+
+it('dates the import by the backup after a re-import or an edit', function (Closure $save, string $changedAt, string $mark): void {
+    $event = importRow($changedAt);
+    fakeSites();
+
+    $save($event, $changedAt);
+
+    // The save moved `updated_at`; the check does not read it.
+    expect($event->fresh()->updated_at->toDateTimeString())->toBe('2027-03-01 12:00:00')
+        ->and(runCommand('passcal:cutover-check')[1][0])->toBe("  {$mark} Import freshness: latest imported change {$changedAt}");
+})->with([
+    // A changed attribute with the same backup date is what makes Eloquent set `updated_at` to now.
+    're-import of an old backup' => [fn (Event $event, string $changedAt): Event => importRow($changedAt, 'Changed'), '2027-01-01 00:00:00', "\u{2717}"],
+    'edit of an old import' => [fn (Event $event) => $event->update(['title' => 'Edited']), '2027-01-01 00:00:00', "\u{2717}"],
+    're-import of a fresh backup' => [fn (Event $event, string $changedAt): Event => importRow($changedAt, 'Changed'), '2027-02-28 12:00:00', "\u{2713}"],
+]);
