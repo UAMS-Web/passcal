@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\LinkedCalendars\Schemas;
 
-use Filament\Forms\Components\KeyValue;
+use filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -67,7 +67,7 @@ class LinkedCalendarForm
                     ->schema([
                         Placeholder::make('last_refreshed_at')
                             ->label('Last refreshed')
-                            ->content(fn ($record) => $record?->last_refreshed_at?->diffForHumans() ?? 'Never'),
+                            ->content(fn (LinkedCalendar $record) => $record->last_refreshed_at?->diffForHumans() ?? 'Never'),
                     ])
                     ->hiddenOn('create'),
             ]);
