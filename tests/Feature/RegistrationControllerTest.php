@@ -121,6 +121,14 @@ it('asks for text where text belongs', function (string $field): void {
     expect(Registration::count())->toBe(0);
 })->with(['firstname', 'lastname', 'phone', 'comments']);
 
+it('refuses an email address of 255 characters or more', function (): void {
+    $event = signupEvent();
+
+    $this->post(signupUrl($event), signupForm(['email' => str_repeat('a', 248).'@b.test']))->assertSessionHasErrors('email');
+
+    expect(Registration::count())->toBe(0);
+});
+
 it('takes the optional fields left blank', function (): void {
     $event = signupEvent();
 

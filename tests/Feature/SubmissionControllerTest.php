@@ -9,10 +9,13 @@
 
 declare(strict_types=1);
 
+// cspell:ignore passcal
+
 use App\Mail\EventSubmitted;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Mail;
 
 beforeEach(function (): void {
@@ -129,6 +132,46 @@ it('asks for each field in the form', function (string $field, mixed $value): vo
     'a name of 255 characters or fewer' => ['submitter_name', str_repeat('n', 256)],
     'an email address' => ['submitter_email', 'not-an-email'],
 ]);
+
+it('asks for the fields that are required, even when they are left out altogether', function (string $field): void {
+    $this->post('/submit', Arr::except(submitForm(), $field))->assertSessionHasErrors($field);
+
+    expect(Event::count())->toBe(0);
+})->with(['group_id', 'title', 'date', 'description', 'submitter_name', 'submitter_email']);
+
+it('asks for text where text belongs', function (string $field): void {
+    $this->post('/submit', submitForm([$field => ['one']]))->assertSessionHasErrors($field);
+
+    expect(Event::count())->toBe(0);
+})->with(['title', 'location', 'description', 'submitter_name']);
+
+it('takes the optional fields left blank', function (): void {
+    $this->post('/submit', submitForm(['end_time' => '', 'all_day' => '', 'location' => '']))->assertSessionHasNoErrors();
+
+    expect(Event::sole()->only(['ends_at', 'location_text']))->toBe(['ends_at' => null, 'location_text' => null]);
+});
+
+it('says when the date is not a date', function (): void {
+    $this->post('/submit', submitForm(['date' => 'someday']))->assertSessionHasErrors(['date' => 'The date field must be a valid date.']);
+});
+
+it('refuses an email address of 255 characters or more', function (): void {
+    $this->post('/submit', submitForm(['submitter_email' => str_repeat('a', 248).'@b.test']))->assertSessionHasErrors('submitter_email');
+
+    expect(Event::count())->toBe(0);
+});
+
+it('reads the times in the calendar time zone', function (): void {
+    config(['passcal.timezone' => 'America/New_York']);
+
+    $this->post('/submit', submitForm(['end_time' => '12:00']));
+
+    $event = Event::sole();
+
+    expect($event->timezone)->toBe('America/New_York')
+        ->and($event->starts_at->toDateTimeString())->toBe('2027-03-20 14:30:00')
+        ->and($event->ends_at->toDateTimeString())->toBe('2027-03-20 16:00:00');
+});
 
 it('accepts today, and the longest values the form allows', function (): void {
     $this->post('/submit', submitForm([

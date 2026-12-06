@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore firstname lastname
+
 namespace App\Http\Controllers;
 
 use App\Models\Event;
@@ -23,7 +25,7 @@ class RegistrationController extends Controller
         $data = $request->validate([
             'firstname' => ['required', 'string', 'max:255'],
             'lastname' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['required', 'email'],
             'phone' => ['nullable', 'string', 'max:40'],
             'attending' => ['required', 'integer', 'min:1', 'max:20'],
             'comments' => ['nullable', 'string', 'max:500'],

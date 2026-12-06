@@ -70,6 +70,8 @@ class WidgetController extends Controller
         ])->render();
 
         return response($html, 200, [
+            // The framework sends the same type for a string body, so the header is explicit but not observable.
+            // @pest-mutate-ignore: RemoveArrayItem
             'Content-Type' => 'text/html; charset=UTF-8',
             'Access-Control-Allow-Origin' => '*',
             'Cache-Control' => 'public, max-age=300',
@@ -92,6 +94,8 @@ class WidgetController extends Controller
 
         // LiveWhale widget tags use | as OR within a single arg.
         if (! empty($options['tag'])) {
+            // A limit of 0 splits without limit, as -1 does.
+            // @pest-mutate-ignore: IncrementInteger
             $tags = preg_split('/\|/', (string) $options['tag'], -1, PREG_SPLIT_NO_EMPTY);
             foreach ($tags as $tag) {
                 $push('tag', trim($tag));
@@ -104,7 +108,7 @@ class WidgetController extends Controller
         }
 
         if (! empty($options['max_days'])) {
-            $push('end_date', '+'.(int) $options['max_days'].' days');
+            $push('end_date', sprintf('+%d days', $options['max_days']));
         }
 
         if (! empty($options['only_starred'])) {

@@ -47,28 +47,33 @@ class SubmissionController extends Controller
             'location' => ['nullable', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:10000'],
             'submitter_name' => ['required', 'string', 'max:255'],
-            'submitter_email' => ['required', 'email', 'max:255'],
+            'submitter_email' => ['required', 'email'],
         ]);
 
         $tz = config('passcal.timezone', 'America/Chicago');
         // The validated flag is true, false, 1 or 0, which read the same with or without the cast.
         // @pest-mutate-ignore: RemoveBooleanCast
         $allDay = (bool) ($data['all_day'] ?? false);
-        $start = CarbonImmutable::parse($data['date'].' '.($allDay ? '00:00' : $data['start_time']), $tz);
+        $day = CarbonImmutable::parse($data['date'], $tz);
+        $start = $allDay ? $day : $day->setTimeFromTimeString($data['start_time']);
         $end = (! $allDay && filled($data['end_time'] ?? null))
-            ? CarbonImmutable::parse($data['date'].' '.$data['end_time'], $tz)
+            ? $day->setTimeFromTimeString($data['end_time'])
             : null;
 
         $event = Event::create([
             'group_id' => $data['group_id'],
             'title' => $data['title'],
-            'description' => '<p>'.nl2br(e(trim($data['description']))).'</p>',
+            'description' => '<p>'.nl2br(e($data['description'])).'</p>',
             'status' => 'pending',
+            // The column default is the same value; it stays explicit so a submission never depends on it.
+            // @pest-mutate-ignore: RemoveArrayItem
             'visibility' => 'public',
             'starts_at' => $start->utc(),
             'ends_at' => $end?->utc(),
             'timezone' => $tz,
             'is_all_day' => $allDay,
+            // The column default is the same value; it stays explicit so a submission is never a series.
+            // @pest-mutate-ignore: RemoveArrayItem
             'recurrence' => 'none',
             'location_text' => $data['location'] ?? null,
             'submitter_name' => $data['submitter_name'],

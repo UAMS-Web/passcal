@@ -89,6 +89,7 @@ it('lists events by the filters in the options', function (string $query, array 
     'one tag' => ['tag=a', ['Alpha talk', 'Beta class']],
     'any of several tags by default' => ['tag=a%7Cb', ['Alpha talk', 'Beta class', 'Gamma fair']],
     'any of several tags, ignoring spaces around them' => ['tag=a%7C%20b', ['Alpha talk', 'Beta class', 'Gamma fair']],
+    'any of several tags when asked' => ['tag=a%7Cb&tag_mode=any', ['Alpha talk', 'Beta class', 'Gamma fair']],
     'all of several tags when asked' => ['tag=a%7Cb&tag_mode=all', ['Beta class']],
     'a number of days from today' => ['max_days=5', ['Alpha talk', 'Beta class']],
     'no limit on days when it is 0' => ['max_days=0', ['Alpha talk', 'Beta class', 'Gamma fair']],
