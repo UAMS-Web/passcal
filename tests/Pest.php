@@ -8,6 +8,11 @@ declare(strict_types=1);
 
 use App\Models\Event;
 use App\Models\Group;
+use App\Models\User;
+use Filament\Actions\ActionGroup;
+use Filament\Facades\Filament;
+use Filament\Schemas\Schema as FilamentSchema;
+use Filament\Tables\Table;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -71,4 +76,86 @@ function fakeLiveWhale(): void
     foreach (['groups', 'users', 'widgets', 'tags', 'events_categories', 'images', 'events_registrations'] as $name) {
         $schema->create($name, fn (Blueprint $table) => $table->id());
     }
+}
+
+/** Signs an administrator into the admin panel. */
+function actingAsPanelAdmin(): User
+{
+    $admin = User::create(['name' => 'panel-admin', 'email' => 'panel-admin@test.test', 'password' => 'x', 'is_admin' => true]);
+    test()->actingAs($admin);
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+    return $admin;
+}
+
+/**
+ * Actions by class name, for comparing the ones a screen offers.
+ *
+ * @param  array<object>  $actions
+ * @return list<string>
+ */
+function actionNames(array $actions): array
+{
+    return array_values(array_map(fn (object $action): string => class_basename($action), $actions));
+}
+
+/**
+ * What an admin list shows and offers, one short line per column.
+ *
+ * @return array{columns: array<string, string>, filters: list<string>, record: list<string>, toolbar: array<string, list<string>>}
+ */
+function tableShape(Table $table): array
+{
+    $columns = [];
+
+    foreach ($table->getColumns() as $name => $column) {
+        $flags = array_keys(array_filter([
+            'search' => $column->isSearchable(),
+            'sort' => $column->isSortable(),
+            'toggle' => $column->isToggleable(),
+            'hidden' => $column->isToggledHiddenByDefault(),
+            'datetime' => method_exists($column, 'isDateTime') && $column->isDateTime(),
+            'numeric' => method_exists($column, 'isNumeric') && $column->isNumeric(),
+            'boolean' => method_exists($column, 'isBoolean') && $column->isBoolean(),
+            'badge' => method_exists($column, 'isBadge') && $column->isBadge(),
+        ]));
+        $columns[$name] = trim($column->getLabel().': '.implode(' ', $flags));
+    }
+
+    $toolbar = [];
+
+    foreach ($table->getToolbarActions() as $action) {
+        $toolbar[class_basename($action)] = $action instanceof ActionGroup ? actionNames($action->getActions()) : [];
+    }
+
+    return [
+        'columns' => $columns,
+        'filters' => array_keys($table->getFilters()),
+        'record' => actionNames($table->getRecordActions()),
+        'toolbar' => $toolbar,
+    ];
+}
+
+/**
+ * What an admin form asks for, one short line per field.
+ *
+ * @return array<string, string>
+ */
+function formShape(FilamentSchema $form): array
+{
+    $fields = [];
+
+    foreach ($form->getFlatFields(withHidden: true) as $name => $field) {
+        $default = $field->getDefaultState();
+        $flags = array_keys(array_filter([
+            'required' => $field->isRequired(),
+            'default='.var_export($default, true) => $default !== null,
+            'numeric' => method_exists($field, 'isNumeric') && $field->isNumeric(),
+            'email' => method_exists($field, 'isEmail') && $field->isEmail(),
+            'password' => method_exists($field, 'isPassword') && $field->isPassword(),
+        ]));
+        $fields[$name] = trim(class_basename($field).' '.$field->getLabel().': '.implode(' ', $flags));
+    }
+
+    return $fields;
 }
