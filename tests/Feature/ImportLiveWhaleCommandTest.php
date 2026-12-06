@@ -17,6 +17,7 @@ use App\Models\LinkedCalendar;
 use App\Models\Place;
 use App\Models\Tag;
 use App\Models\User;
+use App\Models\Widget;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +55,7 @@ beforeEach(function (): void {
     $schema->create('events_categories', function (Blueprint $t): void {
         $t->integer('id');
         $t->string('title');
-        $t->integer('type');
+        $t->string('type');
         $t->integer('is_starred')->default(0);
     });
     $schema->create('tags', function (Blueprint $t): void {
@@ -116,14 +117,14 @@ beforeEach(function (): void {
     });
     $schema->create('events', function (Blueprint $t): void {
         $t->integer('id');
-        $t->integer('status')->default(1);
+        $t->string('status')->default('1');
         $t->string('eid')->nullable();
         $t->integer('gid')->nullable();
         $t->string('title')->default('Event');
         $t->text('summary')->nullable();
         $t->text('description')->nullable();
         $t->string('url')->nullable();
-        $t->integer('visibility')->default(1);
+        $t->string('visibility')->default('1');
         $t->string('date_dt');
         $t->string('date2_dt')->nullable();
         $t->string('timezone')->nullable();
@@ -645,4 +646,117 @@ it('keeps the earlier import runs on a fresh import', function (): void {
     runImporter(fresh: true);
 
     expect(DB::table('import_runs')->count())->toBe(2);
+});
+
+it('decodes every kind of quote entity in a label', function (): void {
+    importerRow('groups', ['id' => 1, 'fullname' => 'Say &quot;hi&quot; it&#039;s &apos;ok&apos;', 'directory' => 'https://calendar.uams.edu/g/']);
+    runImporter();
+
+    expect(Group::sole()->name)->toBe('Say "hi" it\'s \'ok\'');
+});
+
+it('suffixes only the first at sign of a shared email that has two', function (): void {
+    importerRow('users', ['id' => 10, 'username' => 'a', 'email' => 'a@b@uams.test']);
+    importerRow('users', ['id' => 11, 'username' => 'b', 'email' => 'a@b@uams.test']);
+    runImporter();
+
+    expect(User::orderBy('lw_id')->pluck('email')->all())->toBe(['a@b@uams.test', 'a+lw11@b@uams.test']);
+});
+
+it('tells places apart by title and by each coordinate, and joins those that round to the same point', function (): void {
+    importerGroup();
+    $places = [
+        [7, 'Room', '1.5', '2.5'],
+        [8, 'Room', '1.500002', '2.5'],
+        [9, 'Hall', '1.5', '2.5'],
+        [10, 'Room', '1.50001', '2.5'],
+        [11, 'Room', '1.5', '2.50001'],
+        [12, 'Room', '1.5', '2.5000001'],
+    ];
+    foreach ($places as [$id, $title, $lat, $lon]) {
+        importerRow('places', ['id' => $id, 'title' => $title, 'latitude' => $lat, 'longitude' => $lon]);
+        importerRow('places2any', ['id1' => $id, 'id2' => 100 + $id, 'type' => 'events']);
+        importerEvent(100 + $id, ['date_dt' => '2027-03-'.(10 + $id).' 18:00:00']);
+    }
+    runImporter();
+    $placeOf = Event::orderBy('lw_id')->pluck('place_id', 'lw_id')->all();
+
+    expect(Place::count())->toBe(4)
+        ->and($placeOf[108])->toBe($placeOf[107])
+        ->and($placeOf[112])->toBe($placeOf[107])
+        ->and(array_unique([$placeOf[107], $placeOf[109], $placeOf[110], $placeOf[111]]))->toHaveCount(4);
+});
+
+it('stores the title of an ad hoc place without the spaces around it', function (): void {
+    importerGroup();
+    importerRow('places', ['id' => 20, 'title' => '  Padded  ']);
+    importerRow('places2any', ['id1' => 20, 'id2' => 1, 'type' => 'events']);
+    importerEvent(1);
+    runImporter();
+
+    expect(Place::sole()->title)->toBe('Padded');
+});
+
+it('keeps the type of a widget and never builds an object out of its saved settings', function (): void {
+    importerRow('widgets', ['id' => 57, 'title' => 'Object', 'type' => 'banner', 'args' => 'O:8:"stdClass":1:{s:1:"a";i:1;}']);
+    runImporter();
+    $row = DB::table('widgets')->where('id', 57)->first();
+
+    expect($row->type)->toBe('banner')
+        ->and($row->args)->toContain('__PHP_Incomplete_Class_Name');
+});
+
+it('puts a linked calendar and an event in their own group, and in the first when the group is unknown', function (): void {
+    importerGroup(1);
+    importerGroup(2);
+    importerRow('events_subscriptions', ['id' => 1, 'status' => 1, 'url' => 'https://feeds.test/a.ics', 'gid' => 2, 'title' => 'Second']);
+    importerRow('events_subscriptions', ['id' => 2, 'status' => 1, 'url' => 'https://feeds.test/b.ics', 'gid' => 99, 'title' => 'Unknown']);
+    importerEvent(1, ['gid' => 2]);
+    importerEvent(2, ['gid' => 99, 'date_dt' => '2027-03-13 18:00:00']);
+    runImporter();
+    $groupOf = fn ($model): int => Group::find($model->group_id)->lw_id;
+
+    expect($groupOf(LinkedCalendar::where('lw_id', 1)->sole()))->toBe(2)
+        ->and($groupOf(LinkedCalendar::where('lw_id', 2)->sole()))->toBe(1)
+        ->and($groupOf(Event::where('lw_id', 1)->sole()))->toBe(2)
+        ->and($groupOf(Event::where('lw_id', 2)->sole()))->toBe(1);
+});
+
+it('keeps the rule when as many occurrences were deleted as remain', function (): void {
+    importerGroup();
+    foreach ([1 => '2027-03-12', 4 => '2027-03-15'] as $id => $day) {
+        importerEvent($id, ['eid' => 'series-e', 'date_dt' => "{$day} 18:00:00", 'timezone' => 'UTC', 'repeats' => 1, 'repeats_occurrences' => 4]);
+    }
+    runImporter();
+    $event = Event::sole();
+
+    expect($event->only(['recurrence', 'exdates', 'lw_id']))->toBe([
+        'recurrence' => 'rrule', 'exdates' => ['2027-03-13 18:00:00', '2027-03-14 18:00:00'], 'lw_id' => 1,
+    ]);
+});
+
+it('empties every table it imports into on a fresh import', function (): void {
+    $group = Group::create(['name' => 'G', 'slug' => 'g', 'timezone' => 'UTC']);
+    $user = User::create(['name' => 'U', 'email' => 'u@test.test', 'password' => 'x', 'lw_id' => 9]);
+    $group->users()->attach($user, ['role' => 'editor']);
+    $event = Event::create([
+        'group_id' => $group->id, 'title' => 'T', 'status' => 'published', 'visibility' => 'public',
+        'starts_at' => '2027-03-12 18:00:00', 'timezone' => 'UTC', 'recurrence' => 'none',
+    ]);
+    $event->instances()->create(['starts_at' => '2027-03-12 18:00:00']);
+    $event->tags()->attach(Tag::create(['title' => 't']));
+    $event->types()->attach(EventType::create(['title' => 'e']));
+    $event->images()->attach(Image::create(['filename' => 'i']), ['position' => 0]);
+    DB::table('registration_archives')->insert(['lw_id' => 1, 'lw_event_id' => 2, 'event_id' => $event->id]);
+    Widget::create(['title' => 'w']);
+    LinkedCalendar::create(['group_id' => $group->id, 'title' => 'f']);
+    Place::create(['title' => 'p']);
+    $tables = [
+        'event_instances', 'event_tag', 'event_event_type', 'event_image', 'registration_archives', 'events', 'widgets',
+        'linked_calendars', 'images', 'tags', 'event_types', 'places', 'group_user', 'groups',
+    ];
+
+    runImporter(fresh: true);
+
+    expect(array_values(array_filter($tables, fn (string $table): bool => DB::table($table)->exists())))->toBe([]);
 });

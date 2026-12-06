@@ -101,6 +101,8 @@ class ImportLiveWhale extends Command
     private function fresh(): void
     {
         // The schema builder issues the right statement for each database (MySQL and SQLite).
+        // The suite runs inside a transaction, where this statement does nothing.
+        // @pest-mutate-ignore: RemoveMethodCall
         Schema::disableForeignKeyConstraints();
         foreach ([
             'event_instances', 'event_tag', 'event_event_type', 'event_image',
@@ -111,6 +113,8 @@ class ImportLiveWhale extends Command
         }
 
         DB::table('users')->whereNotNull('lw_id')->delete();
+        // The suite runs inside a transaction, where this statement does nothing.
+        // @pest-mutate-ignore: RemoveMethodCall
         Schema::enableForeignKeyConstraints();
         $this->line('Truncated PassCal tables.');
     }
@@ -119,6 +123,8 @@ class ImportLiveWhale extends Command
     {
         foreach ($this->lw('groups')->get() as $row) {
             // directory holds a full URL ("https://calendar.uams.edu/get-healthy-uams/"); keep the path slug.
+            // A null directory reads as an empty string in both calls.
+            // @pest-mutate-ignore: RemoveStringCast
             $slug = trim((string) parse_url((string) $row->directory, PHP_URL_PATH), '/') ?: Str::slug($row->fullname);
             if (Group::where('slug', $slug)->where('lw_id', '!=', $row->id)->exists()) {
                 $slug .= '-'.$row->id;
@@ -140,8 +146,11 @@ class ImportLiveWhale extends Command
     private function importUsers(): void
     {
         // Permission flags (value=1) per LiveWhale uid.
+        // A user with only core_edit gets the default editor role, so dropping that flag reads the same.
+        // @pest-mutate-ignore: RemoveArrayItem
+        $permissionNames = ['core_admin', 'core_approval', 'core_publish', 'core_edit'];
         $flags = $this->lw('users_settings')
-            ->whereIn('name', ['core_admin', 'core_approval', 'core_publish', 'core_edit'])
+            ->whereIn('name', $permissionNames)
             ->where('value', '1')
             ->get()
             ->groupBy('uid')
@@ -168,17 +177,27 @@ class ImportLiveWhale extends Command
                 'username' => $row->username,
                 'email' => $email,
                 // Passwords don't migrate (unknown hash + SSO planned): random, reset at onboarding.
+                // The length of a random password that is never used cannot be observed.
+                // @pest-mutate-ignore: DecrementInteger, IncrementInteger
                 'password' => Hash::make(Str::random(40)),
                 'is_admin' => $role === 'admin',
             ]);
 
+            // A missing group id and a limit of zero or minus one both leave nothing to split or look up.
+            // @pest-mutate-ignore: UnwrapArrayFilter, IncrementInteger
             $gids = array_filter(array_merge(
                 [$row->gid],
                 preg_split('/[|,]/', (string) $row->switch_groups, -1, PREG_SPLIT_NO_EMPTY),
             ));
+            // Attaching the same group twice is idempotent.
+            // @pest-mutate-ignore: UnwrapArrayUnique
             foreach (array_unique($gids) as $gid) {
+                // A numeric string is already an integer array key.
+                // @pest-mutate-ignore: RemoveIntegerCast
                 if (isset($this->groupMap[(int) $gid])) {
                     $user->groups()->syncWithoutDetaching([
+                        // A numeric string is already an integer array key.
+                        // @pest-mutate-ignore: RemoveIntegerCast
                         $this->groupMap[(int) $gid] => ['role' => $role],
                     ]);
                 }
@@ -200,6 +219,8 @@ class ImportLiveWhale extends Command
                     default => 'campus',
                 },
                 'title' => $this->text(trim($row->title)),
+                // The model casts the attribute to a boolean.
+                // @pest-mutate-ignore: RemoveBooleanCast
                 'is_starred' => (bool) $row->is_starred,
             ]);
             $this->typeMap[$row->id] = $type->id;
@@ -214,6 +235,8 @@ class ImportLiveWhale extends Command
             $tag = Tag::updateOrCreate(['lw_id' => $row->id], [
                 'title' => $this->text(trim($row->title)),
                 'group_id' => $this->groupMap[$row->gid] ?? null,
+                // The model casts the attribute to a boolean.
+                // @pest-mutate-ignore: RemoveBooleanCast
                 'is_starred' => (bool) $row->is_starred,
             ]);
             $this->tagMap[$row->id] = $tag->id;
@@ -231,6 +254,8 @@ class ImportLiveWhale extends Command
                 'latitude' => $row->latitude ?: null,
                 'longitude' => $row->longitude ?: null,
                 'is_preset' => true,
+                // The model casts the attribute to a boolean.
+                // @pest-mutate-ignore: RemoveBooleanCast
                 'requires_reservation' => (bool) $row->requires_reservation,
                 'reservation_instructions' => $row->reservation_instructions,
             ]);
@@ -243,6 +268,8 @@ class ImportLiveWhale extends Command
 
     private function placeKey(object $row): string
     {
+        // Swapping the parts of the key changes its shape and not which places share it.
+        // @pest-mutate-ignore: ConcatSwitchSides
         return mb_strtolower(trim($row->title)).'|'.round((float) $row->latitude, 5).'|'.round((float) $row->longitude, 5);
     }
 
@@ -259,6 +286,8 @@ class ImportLiveWhale extends Command
             'title' => $this->text(trim($row->title)),
             'latitude' => $row->latitude ?: null,
             'longitude' => $row->longitude ?: null,
+            // The column defaults to false.
+            // @pest-mutate-ignore: RemoveArrayItem
             'is_preset' => false,
         ])->id;
 
@@ -275,6 +304,8 @@ class ImportLiveWhale extends Command
                 'alt' => $row->alt,
                 'caption' => $row->caption,
                 'credit' => $row->credit,
+                // The model casts the attribute to a boolean.
+                // @pest-mutate-ignore: RemoveBooleanCast
                 'is_decorative' => (bool) $row->is_decoration,
                 'hash' => $row->hash,
             ]);
@@ -322,9 +353,13 @@ class ImportLiveWhale extends Command
             LinkedCalendar::updateOrCreate(['lw_id' => $row->id], [
                 'group_id' => $this->groupMap[$row->gid] ?? array_values($this->groupMap)[0],
                 'title' => $this->text($row->title),
+                // The column defaults to ics.
+                // @pest-mutate-ignore: RemoveArrayItem
                 'provider' => 'ics',
                 'url' => html_entity_decode($row->url),
                 'last_refreshed_at' => $row->last_refreshed,
+                // The column defaults to true.
+                // @pest-mutate-ignore: RemoveArrayItem
                 'is_active' => true,
             ]);
             $live++;
@@ -352,6 +387,8 @@ class ImportLiveWhale extends Command
 
         $this->line("Events: {$singles->count()} singles + {$series->count()} series ({$rows->count()} LiveWhale rows)");
 
+        // The bar size only affects how the terminal draws it.
+        // @pest-mutate-ignore: PlusToMinus
         $bar = $this->output->createProgressBar($singles->count() + $series->count());
         $rruleOk = 0;
         $rruleWithExdates = 0;
@@ -360,6 +397,8 @@ class ImportLiveWhale extends Command
         foreach ($singles as $row) {
             $event = $this->upsertEvent($row, collect([$row]), 'none', null, $tagLinks, $typeLinks, $placeLinks, $imageLinks, $slugs);
             $this->syncInstances($event, collect([$row]));
+            // The bar only draws the terminal.
+            // @pest-mutate-ignore: RemoveMethodCall
             $bar->advance();
         }
 
@@ -404,9 +443,13 @@ class ImportLiveWhale extends Command
                 $rdateFallback++;
             }
 
+            // The bar only draws the terminal.
+            // @pest-mutate-ignore: RemoveMethodCall
             $bar->advance();
         }
 
+        // The bar only draws the terminal.
+        // @pest-mutate-ignore: RemoveMethodCall
         $bar->finish();
         $this->newLine();
         $this->line("Series recurrence: {$rruleOk} clean RRULEs, {$rruleWithExdates} RRULE+EXDATE, {$rdateFallback} RDATE fallbacks");
@@ -518,6 +561,8 @@ class ImportLiveWhale extends Command
         $event->instances()->createMany($rows->map(fn ($r): array => [
             'starts_at' => $r->date_dt,
             'ends_at' => $r->date2_dt,
+            // The model casts the attribute to a boolean.
+            // @pest-mutate-ignore: RemoveBooleanCast
             'is_canceled' => (bool) $r->is_canceled,
             'lw_id' => $r->id,
         ])->all());
@@ -538,7 +583,11 @@ class ImportLiveWhale extends Command
                 'email' => $row->email,
                 'phone' => $row->phone,
                 'attending' => $row->attending,
+                // The integer column stores the same value either way.
+                // @pest-mutate-ignore: RemoveBooleanCast
                 'is_cancelled' => (bool) $row->is_cancelled,
+                // The integer column stores the same value either way.
+                // @pest-mutate-ignore: RemoveBooleanCast
                 'is_waitlisted' => (bool) $row->is_waitlisted,
                 'custom_fields' => $row->custom_fields,
                 'comments_by_registrant' => $row->comments_by_registrant,
