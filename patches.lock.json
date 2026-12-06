@@ -1,5 +1,5 @@
 {
-    "_hash": "a4d1ec956316deb98f1a66e144155b76c559baa562f51a0e4280d371de58ed7d",
+    "_hash": "bcb3bbdfb1b6121f7daf3566b079c833d3293a719c335e2dfbaa6034df74add7",
     "patches": {
         "pestphp/pest-plugin-mutate": [
             {
@@ -9,7 +9,7 @@
                 "sha256": "7a6c762ea7a0eaf0043f251a76fec8bb48f2bf6dd062e684a989b592e670ebbc",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -19,7 +19,7 @@
                 "sha256": "330d24dc1c11ae910eb928919be5766bf83684bd6fc5a867fe7a7d1c3ede98c7",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -29,7 +29,7 @@
                 "sha256": "2d3d2cebd7d0d6ef642c6e1c64ddce866d018e1bdec235df57b8a00f988a6341",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -39,7 +39,7 @@
                 "sha256": "b38e80ba7ad2dc19c3e5cbe735c29601900705672e9ee2ffc48954104b1c63bd",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -49,7 +49,7 @@
                 "sha256": "9c107006a913d91153f54d0c13fdd6464fcc47997e966702916236f10973a29c",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -59,7 +59,7 @@
                 "sha256": "bdda081d59a9b1502d446b79181583a9e547122764174a7ee55ee7bef02f0f99",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -69,7 +69,7 @@
                 "sha256": "b999bc57c3eb43da339e37e7781f3f1d479481dc6f82c5b388775f1083b5043c",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -79,7 +79,7 @@
                 "sha256": "5cd74e9560ef7ccb8a8d07c67cf6bd327a2142a263500ddca594b3f035e991eb",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -89,7 +89,7 @@
                 "sha256": "80d60e3507fef179e8de1f886c258d5992703905d84ffc91b9aa431910d6a648",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -99,7 +99,7 @@
                 "sha256": "41e2a9a08fea1fc98c86f962d09f4096940d357a11985f5a0576aa281a1f4e4f",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -109,7 +109,7 @@
                 "sha256": "70378c227b12c6218eeb4f7ee5e2d0de5396bfb9165cff5683de7be5bdd6ff44",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -119,7 +119,7 @@
                 "sha256": "eb30ae2609d1cbed5dc6f291460646b6b5a3047e695573ee27261d6d46774670",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -129,7 +129,7 @@
                 "sha256": "65b4d2c59db49b17507c5b2626cef98ab6e0235c613a5ddf670478c18c0786ea",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -139,7 +139,7 @@
                 "sha256": "6eacb9710f37e48fb602c9a2f01a7050de21d26e305a9a9b70040716f3e1a0b2",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -149,7 +149,7 @@
                 "sha256": "8b5ba3b5f77a3ea4ec26f53df8354768919ef9f72c8776c99201206419329c31",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -159,7 +159,7 @@
                 "sha256": "55acdd55979cac96398ea8d6b0a512a22b480c7058410a80a6d2c6c4371c33f9",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             },
             {
@@ -169,7 +169,7 @@
                 "sha256": "b75d33b8715e3f5028a23be70992670b5248466c579f236d5793b8c33295f3e1",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "patches-file:patches.json"
                 }
             }
         ]
