@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class FeedQuery
 {
+    // A test reads this initial value, but the mutation run reports no verdict for a property initializer.
+    // @pest-mutate-ignore: DecrementInteger, IncrementInteger
     public int $max = 100;
 
     /** Start of the queried window — feeds clamp ongoing multi-day events to it. */

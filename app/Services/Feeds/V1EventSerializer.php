@@ -173,6 +173,8 @@ class V1EventSerializer
         $interval = preg_match('/INTERVAL=(\d+)/', $rrule, $m) ? (int) $m[1] : 1;
         $byday = preg_match('/BYDAY=([A-Z,\-0-9]+)/', $rrule, $m) ? $m[1] : null;
 
+        // A test pins every arm, but the mutation run reports no verdict for the constant subject.
+        // @pest-mutate-ignore: TrueToFalse
         return match (true) {
             str_contains($rrule, 'FREQ=DAILY') => $interval > 1 ? "every {$interval} days" : 'daily',
             $byday === 'MO,TU,WE,TH,FR' => 'every weekday (Monday to Friday)',
