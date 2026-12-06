@@ -51,7 +51,7 @@ it('shows an editor only their own groups registrations, and curators and admins
     expect($seen())->toBe([$own->id, $other->id]);
 });
 
-it('lists, creates and edits registrations', function (): void {
+it('offers list, create and edit screens for registrations', function (): void {
     actingAsPanelAdmin();
     $record = signup();
 

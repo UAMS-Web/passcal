@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 use App\Filament\Resources\Widgets\WidgetResource;
 use App\Models\Widget;
+use Filament\Schemas\Components\Section;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -43,19 +44,25 @@ it('lists widgets and offers to create, edit and delete them', function (): void
 
 it('starts a new widget showing five events, with no embed code yet', function (): void {
     $page = Livewire::test(WidgetResource::getPages()['create']->getPage())
-        ->assertSee('Widget')
         ->assertSee('Internal name, shown in this list only.')
         ->assertSee('Owned by group')
         ->assertSee('Event settings')
         ->assertSee('These map to the feed filters.')
-        ->assertSee('Setting')
         ->assertSee('Value')
         ->assertSee('Add setting')
         ->assertDontSee('Embed code')
         ->assertFormSet(fn (array $state): array => expect(array_values($state['args']))
             ->toBe([['key' => 'max', 'value' => '5']]) ? [] : []);
 
-    expect(formShape($page->instance()->form))->toBe([
+    $form = $page->instance()->form;
+    $headings = collect($form->getFlatComponents(withHidden: true))
+        ->filter(fn (object $c): bool => $c instanceof Section)
+        ->map(fn (Section $c): string => (string) $c->getHeading())->values()->all();
+
+    expect($headings)->toBe(['Widget', 'Event settings', 'Embed code'])
+        ->and($form->getFlatFields()['args']->getKeyLabel())->toBe('Setting');
+
+    expect(formShape($form))->toBe([
         'title' => 'TextInput Title: required',
         'group_id' => 'Select Owned by group:',
         'args' => "KeyValue Settings: default=array (\n  'max' => '5',\n)",

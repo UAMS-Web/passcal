@@ -85,7 +85,7 @@ it('shows each member role capitalized, in a color by role', function (string $r
     ['editor', 'Editor', 'gray'],
 ]);
 
-it('offers to attach a user by name, username or email, as an editor unless chosen otherwise', function (): void {
+it('offers to attach a user by name, username or email, as an editor by default', function (): void {
     actingAsPanelAdmin();
     $panel = membersPanel();
     $headerActions = $panel->instance()->getTable()->getHeaderActions();
@@ -98,7 +98,6 @@ it('offers to attach a user by name, username or email, as an editor unless chos
     $user = User::create(['name' => 'New', 'email' => 'new@test.test', 'password' => 'x']);
 
     $panel->mountTableAction('attach')
-        ->assertSee('User')
         ->setTableActionData(['recordId' => $user->id])
         ->callMountedTableAction()
         ->assertHasNoTableActionErrors();

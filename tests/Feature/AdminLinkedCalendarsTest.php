@@ -88,7 +88,6 @@ it('asks for a group, title and source, and for sync defaults', function (): voi
         ->assertSee('Inactive feeds are skipped by the hourly sync.')
         ->assertSee('Defaults for synced events')
         ->assertSee('Applied to every event created from this feed.')
-        ->assertSee('Setting')
         ->assertSee('Value')
         ->assertSee('Add default')
         ->assertDontSee('Sync status');
@@ -105,6 +104,7 @@ it('asks for a group, title and source, and for sync defaults', function (): voi
         ->and($fields['group_id']->isSearchable())->toBeTrue()
         ->and($fields['group_id']->isPreloaded())->toBeTrue()
         ->and($fields['provider']->getOptions())->toBe(['ics' => 'ICS / iCal URL', 'microsoft_graph' => 'Microsoft 365 (Outlook)'])
+        ->and($fields['defaults']->getKeyLabel())->toBe('Setting')
         ->and($fields['url']->getMaxLength())->toBe(500)
         ->and($fields['url']->isUrl())->toBeTrue();
 });
@@ -141,7 +141,7 @@ it('syncs a calendar on confirmation and reports the counts', function (): void 
     $page->callTableAction('sync', $feed);
 
     Notification::assertNotified(
-        Notification::make()->title('Sync complete')->body('4 synced — 3 published, 1 in a11y queue, 2 removed.')->success(),
+        Notification::make()->title('Sync complete')->body("4 synced \u{2014} 3 published, 1 in a11y queue, 2 removed.")->success(),
     );
 });
 

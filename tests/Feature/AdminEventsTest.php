@@ -15,12 +15,14 @@ use App\Models\Group;
 use App\Models\Place;
 use App\Models\User;
 use App\Services\Accessibility\ContentChecker;
+use Filament\Notifications\Livewire\Notifications;
 use Filament\Notifications\Notification;
+use Filament\Notifications\NotificationMailbox;
 use Filament\Schemas\Components\Section;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
-/** The description that fails the gate, and the message it fails with. */
+/** A description whose heading level fails the gate. */
 const FAILING_DESCRIPTION = '<h2>Too high</h2>';
 
 function eventUser(string $role, Group $group): User
@@ -48,6 +50,18 @@ function eventPage(string $page, ?Event $record = null): Testable
 function gateMessages(Event $event): string
 {
     return implode("\n\n", array_column(app(ContentChecker::class)->check($event->fresh())->failures, 'message'));
+}
+
+/** @return list<string> */
+function sentNotificationTitles(): array
+{
+    app(NotificationMailbox::class)->flush();
+
+    $shown = new Notifications;
+    $shown->mount();
+    $shown->pullNotifications();
+
+    return $shown->notifications->map(fn (Notification $n): string => (string) $n->getTitle())->values()->all();
 }
 
 /** @return array<string, mixed> */
@@ -85,11 +99,14 @@ it('shows editors and publishers their groups events, and curators and admins al
         expect($seen())->toBe($expected);
     }
 
+    $this->actingAs(User::where('is_admin', true)->sole());
+    expect($seen())->toBe([$own->id, $other->id]);
+
     auth()->logout();
     expect($seen())->toBe([$own->id, $other->id]);
 });
 
-it('lists, creates and edits events', function (): void {
+it('offers list, create and edit screens for events', function (): void {
     expect(array_keys(EventResource::getPages()))->toBe(['index', 'create', 'edit'])
         ->and(actionNames(eventPage('index')->instance()->getCachedHeaderActions()))->toBe(['CreateAction'])
         ->and(actionNames(eventPage('edit', consoleEvent())->instance()->getCachedHeaderActions()))->toBe(['DeleteAction']);
@@ -258,8 +275,8 @@ it('keeps an edited event published while it passes', function (): void {
 
     expect($event->fresh()->status)->toBe('published')->and($event->fresh()->a11y_status)->toBe('passed')
         ->and($event->instances()->count())->toBe(1);
-    Notification::assertNotNotified('Unpublished: fix these accessibility issues');
-    Notification::assertNotNotified('Accessibility issues to fix before publishing');
+    // One read of the mailbox empties it, so compare everything that was sent.
+    expect(sentNotificationTitles())->toBe(['Saved']);
 });
 
 it('says what to fix after a failing edit, unpublishing a published event', function (string $status, string $saved, string $title): void {

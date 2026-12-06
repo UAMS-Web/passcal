@@ -72,7 +72,7 @@ it('shows editors and publishers what was sent from or to their groups, and othe
     expect(suggestionsSeen())->toBe($all);
 });
 
-it('lists, creates and edits suggestions', function (): void {
+it('offers list, create and edit screens for suggestions', function (): void {
     actingAsPanelAdmin();
     $record = suggestion();
 
@@ -189,7 +189,7 @@ it('accepts a suggestion as a linked or an independent copy, and says which', fu
     Notification::assertNotified(Notification::make()->success()->title($message));
 })->with([
     ['acceptLinked', 'accepted_linked', true, 'Accepted as linked copy'],
-    ['acceptCopy', 'accepted_copy', false, 'Copied — find it in Events as pending'],
+    ['acceptCopy', 'accepted_copy', false, "Copied \u{2014} find it in Events as pending"],
 ]);
 
 it('declines a suggestion without copying the event', function (): void {

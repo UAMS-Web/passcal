@@ -25,7 +25,7 @@ beforeEach(function (): void {
     actingAsPanelAdmin();
 });
 
-it('lists, creates and edits each lookup record', function (string $resource, Closure $record, array $columns, array $fields): void {
+it('offers list, create and edit screens for each lookup record', function (string $resource, Closure $record, array $columns, array $fields): void {
     expect(array_keys($resource::getPages()))->toBe(['index', 'create', 'edit']);
 
     $list = Livewire::test($resource::getPages()['index']->getPage())->instance();
