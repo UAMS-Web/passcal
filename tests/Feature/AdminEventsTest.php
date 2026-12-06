@@ -265,6 +265,17 @@ it('saves a failing new event without publishing it, and says what to fix', func
     'a draft' => ['draft', 'draft'],
 ]);
 
+it('saves an event that has a time zone outside the two listed', function (): void {
+    $event = consoleEvent(['timezone' => 'UTC']);
+
+    $page = eventPage('edit', $event)->fillForm(['title' => 'Renamed'])->call('save')->assertHasNoFormErrors();
+
+    expect($event->fresh()->title)->toBe('Renamed')->and($event->fresh()->timezone)->toBe('UTC')
+        ->and($page->instance()->form->getFlatFields()['timezone']->getOptions())->toBe([
+            'America/Chicago' => 'Central (America/Chicago)', 'America/New_York' => 'Eastern (America/New_York)', 'UTC' => 'UTC',
+        ]);
+});
+
 it('keeps an edited event published while it passes', function (): void {
     $event = consoleEvent(['timezone' => 'America/Chicago']);
 
