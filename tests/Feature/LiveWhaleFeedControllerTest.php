@@ -10,7 +10,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore livewhale lwid
+// cspell:ignore livewhale lwid Ical VCALENDAR PRODID VEVENT passcal DTSTAMP DTSTART DTEND multibyte
 
 use App\Http\Controllers\LiveWhaleFeedController;
 use App\Models\Event;

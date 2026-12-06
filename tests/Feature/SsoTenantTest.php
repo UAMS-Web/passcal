@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore passcal jdoe
+
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;

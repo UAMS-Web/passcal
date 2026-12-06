@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore PASSCAL
+
 namespace App\Http\Controllers;
 
 use App\Models\User;

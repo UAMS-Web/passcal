@@ -6,6 +6,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore signups firstname lastname waitlisted
+
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Registration;

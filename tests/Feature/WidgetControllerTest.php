@@ -7,6 +7,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore livewhale lwcw
+
 use App\Models\Event;
 use App\Models\EventType;
 use App\Models\Group;

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore ical VCALENDAR PRODID passcal VEVENT DTSTAMP DTSTART DTEND LIVEWHALE
+
 namespace App\Http\Controllers;
 
 use App\Models\EventInstance;

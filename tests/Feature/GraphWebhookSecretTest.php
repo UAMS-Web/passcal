@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore passcal
+
 use App\Models\Group;
 use App\Models\LinkedCalendar;
 use Illuminate\Queue\CallQueuedClosure;
