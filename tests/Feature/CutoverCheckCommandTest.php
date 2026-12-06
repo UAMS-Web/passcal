@@ -5,13 +5,14 @@ declare(strict_types=1);
 // Product names and the LiveWhale-compatible paths this command checks.
 // cspell:ignore passcal cutover livewhale ical lwcw
 
-use App\Console\Commands\ImportLiveWhale;
 use App\Models\Event;
-use App\Models\Group;
 use App\Models\Image;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * The passcal:cutover-check command: App\Console\Commands\CutoverCheck, with
@@ -62,39 +63,87 @@ function fakeSites(array|string|null $live = [], array $ours = [], array $status
     });
 }
 
+/** A finished import run whose backup's newest change is the given date, and one imported event. */
 function freshImport(string $changedAt = '2027-02-28 12:00:00'): void
 {
-    consoleEvent(['lw_id' => 1, 'a11y_status' => 'passed', 'lw_modified_at' => $changedAt]);
+    consoleEvent(['lw_id' => 1, 'a11y_status' => 'passed']);
+    DB::table('import_runs')->insert(['started_at' => '2027-03-01 11:00:00', 'completed_at' => '2027-03-01 11:05:00', 'newest_change_at' => $changedAt]);
 }
 
 /**
- * One LiveWhale event, put through the importer's own upsert. The later dates
- * are those of further occurrence rows in its series.
+ * A LiveWhale source database with one group and one event per change date,
+ * holding what passcal:import-livewhale reads.
  *
- * @param  list<string>  $later
+ * @param  array<int, string>  $changed  change date by LiveWhale event id
  */
-function importRow(string $changedAt, string $title = 'T', array $later = []): Event
+function fakeBackup(array $changed): void
 {
-    $group = Group::firstOrCreate(['slug' => 'g'], ['name' => 'G', 'timezone' => 'America/Chicago']);
-    $command = app(ImportLiveWhale::class);
-    new ReflectionProperty($command, 'groupMap')->setValue($command, [1 => $group->id]);
+    fakeLiveWhale();
+    $schema = Schema::connection('livewhale');
+    $lw = DB::connection('livewhale');
 
-    $row = (object) [
-        'id' => 7, 'eid' => null, 'gid' => 1, 'title' => $title, 'summary' => null, 'description' => null, 'url' => null,
-        'status' => 1, 'visibility' => 1, 'date_dt' => '2027-03-05 18:00:00', 'date2_dt' => null,
-        'timezone' => 'America/Chicago', 'is_all_day' => 0, 'is_multi_day' => 0, 'location' => null, 'cost' => null,
-        'contact_info' => null, 'is_online' => 0, 'online_type' => null, 'online_url' => null,
-        'online_button_label' => null, 'online_instructions' => null, 'is_starred' => 0, 'has_registration' => 0,
-        'registration_limit' => null, 'registration_open' => null, 'registration_close' => null,
-        'has_wait_list' => 0, 'wait_list_limit' => null, 'date_created' => '2026-01-01 00:00:00',
-        'last_modified' => $changedAt,
+    foreach (['events', 'groups', 'users', 'widgets', 'tags', 'events_categories', 'images', 'events_registrations'] as $table) {
+        $schema->drop($table);
+    }
+
+    $columns = [
+        'groups' => ['fullname', 'fullname_public', 'directory', 'timezone', 'is_excluded'],
+        'events' => [
+            'eid', 'gid', 'title', 'summary', 'description', 'url', 'status', 'visibility', 'date_dt', 'date2_dt',
+            'timezone', 'is_all_day', 'is_multi_day', 'location', 'cost', 'contact_info', 'is_online', 'online_type',
+            'online_url', 'online_button_label', 'online_instructions', 'is_starred', 'is_canceled', 'has_registration',
+            'registration_limit', 'registration_open', 'registration_close', 'has_wait_list', 'wait_list_limit',
+            'date_created', 'last_modified',
+        ],
+        'users_settings' => ['name', 'value', 'uid'],
+        'places' => ['is_preset'],
+        'events_subscriptions' => ['status'],
+        'slugs' => ['type', 'slug', 'pid'],
+        'tags2any' => ['type', 'id1', 'id2'],
+        'events_categories2any' => ['type', 'id1', 'id2'],
+        'places2any' => ['type', 'id1', 'id2'],
+        'images2any' => ['type', 'id1', 'id2'],
+        'users' => [], 'widgets' => [], 'tags' => [], 'events_categories' => [], 'images' => [], 'events_registrations' => [],
     ];
 
-    $occurrences = collect([$changedAt, ...$later])
-        ->map(fn (string $date, int $i): object => (object) ['id' => 7 + $i, 'is_canceled' => 0, 'last_modified' => $date]);
+    foreach ($columns as $table => $names) {
+        $schema->create($table, function (Blueprint $blueprint) use ($names): void {
+            $blueprint->id();
 
-    return new ReflectionMethod($command, 'upsertEvent')
-        ->invoke($command, $row, $occurrences, 'none', null, [], [], [], [], []);
+            foreach ($names as $name) {
+                $blueprint->string($name)->nullable();
+            }
+        });
+    }
+
+    $lw->table('groups')->insert(['id' => 1, 'fullname' => 'G', 'directory' => 'https://old.test/g/']);
+
+    foreach ($changed as $id => $date) {
+        $lw->table('events')->insert([
+            'id' => $id, 'gid' => 1, 'title' => "E{$id}", 'status' => 1, 'visibility' => 1, 'is_canceled' => 0,
+            'date_dt' => '2027-03-05 18:00:00', 'date_created' => '2026-01-01 00:00:00', 'last_modified' => $date,
+        ]);
+    }
+}
+
+/**
+ * Imports a backup holding the given events.
+ *
+ * @param  array<int, string>  $changed  change date by LiveWhale event id
+ */
+function importBackup(array $changed): void
+{
+    fakeBackup($changed);
+
+    expect(runCommand('passcal:import-livewhale')[0])->toBe(0);
+}
+
+/** The freshness line of the cutover check. */
+function freshnessLine(): string
+{
+    fakeSites();
+
+    return runCommand('passcal:cutover-check')[1][0];
 }
 
 function upcoming(array $attributes, string $startsAt = '2027-03-01 12:00:00'): void
@@ -111,7 +160,7 @@ it('passes when every check passes', function (): void {
     $ok = "  \u{2713} ";
 
     expect(runCommand('passcal:cutover-check'))->toBe([0, [
-        $ok.'Import freshness: latest imported change 2027-02-28 12:00:00',
+        $ok."Import freshness: latest change in the last import's backup 2027-02-28 12:00:00",
         $ok.'A11y queue: 0 upcoming events failing checks',
         $ok.'A11y coverage: 0 upcoming events never audited',
         $ok.'Widget ids: all LiveWhale ids present',
@@ -156,7 +205,7 @@ it('fails each local check with its hint', function (): void {
     $hint = "      \u{2192} ";
 
     expect(runCommand('passcal:cutover-check'))->toBe([1, [
-        $no.'Import freshness: latest imported change 2027-02-22 12:00:00',
+        $no."Import freshness: latest change in the last import's backup 2027-02-22 12:00:00",
         $hint.'Re-export a LiveWhale backup and re-run passcal:import-livewhale before cutover.',
         $no.'A11y queue: 1 upcoming events failing checks',
         $hint.'Work the queue in /admin/events (filter A11y status = Failed).',
@@ -232,21 +281,62 @@ it('gives the same freshness result after an accessibility audit', function (str
     'fresh import' => ['2027-02-28 12:00:00'],
 ]);
 
-it('fails the freshness check and says so when nothing imported carries a date', function (array $attributes): void {
-    consoleEvent($attributes);
-    // A date on an event that did not come from LiveWhale says nothing about the backup.
-    consoleEvent(['lw_modified_at' => '2027-02-28 12:00:00']);
+it('fails the freshness check when no import is on record', function (): void {
+    consoleEvent(['lw_id' => 1]);
     fakeSites();
 
     [$status, $lines] = runCommand('passcal:cutover-check');
 
     expect($status)->toBe(1)->and(array_slice($lines, 0, 2))->toBe([
-        "  \u{2717} Import freshness: no imported events with a change date",
+        "  \u{2717} Import freshness: no import on record",
         "      \u{2192} Re-export a LiveWhale backup and re-run passcal:import-livewhale before cutover.",
     ]);
+});
+
+it('dates an import by the newest change in its backup', function (): void {
+    importBackup([7 => '2027-02-28 12:00:00', 8 => '2026-01-01 00:00:00']);
+
+    expect(freshnessLine())->toBe("  \u{2713} Import freshness: latest change in the last import's backup 2027-02-28 12:00:00")
+        ->and((array) DB::table('import_runs')->first(['started_at', 'completed_at']))
+        ->toBe(['started_at' => '2027-03-01 12:00:00', 'completed_at' => '2027-03-01 12:00:00']);
+});
+
+it('keeps the date of an import after an edit here', function (): void {
+    importBackup([7 => '2027-01-01 00:00:00']);
+
+    Event::firstWhere('lw_id', 7)->update(['title' => 'Edited']);
+
+    expect(freshnessLine())->toBe("  \u{2717} Import freshness: latest change in the last import's backup 2027-01-01 00:00:00");
+});
+
+it('fails after an older backup is imported over a newer one', function (): void {
+    // Event 8 is only in the newer backup, so its recent date stays in PassCal.
+    importBackup([7 => '2027-01-01 00:00:00', 8 => '2027-02-28 12:00:00']);
+    importBackup([7 => '2027-01-01 00:00:00']);
+
+    expect(Event::where('lw_id', 8)->exists())->toBeTrue()
+        ->and(freshnessLine())->toBe("  \u{2717} Import freshness: latest change in the last import's backup 2027-01-01 00:00:00");
+});
+
+it('fails after an import that stops partway, whatever it wrote first', function (): void {
+    importBackup([7 => '2027-02-28 12:00:00']);
+    fakeBackup([7 => '2027-02-28 12:00:00', 8 => '2027-02-28 12:00:00']);
+    // The registration archive is read after the events are written.
+    Schema::connection('livewhale')->drop('events_registrations');
+
+    expect(fn (): array => runCommand('passcal:import-livewhale'))->toThrow(QueryException::class)
+        ->and(Event::where('lw_id', 8)->exists())->toBeTrue()
+        ->and(freshnessLine())->toBe("  \u{2717} Import freshness: the import started 2027-03-01 12:00:00 did not finish");
+});
+
+it('does not date an import by a change later than now', function (array $changed, string $line): void {
+    importBackup($changed);
+
+    expect(freshnessLine())->toBe($line);
 })->with([
-    'no imported events' => [[]],
-    'an imported event without a date' => [['lw_id' => 1]],
+    'beside an old change' => [[7 => '2027-01-01 00:00:00', 8 => '2028-01-01 00:00:00'], "  \u{2717} Import freshness: latest change in the last import's backup 2027-01-01 00:00:00"],
+    'one second ahead' => [[7 => '2027-03-01 12:00:01'], "  \u{2717} Import freshness: the last import read no change date"],
+    'at the time of the import' => [[7 => '2027-03-01 12:00:00'], "  \u{2713} Import freshness: latest change in the last import's backup 2027-03-01 12:00:00"],
 ]);
 
 it('reports a live answer that is not a list of events and goes on', function (array|string $body, int $status): void {
@@ -327,36 +417,4 @@ it('shows a live title as written when PassCal lacks the event', function (): vo
     fakeSites(live: [['id' => 1, 'title' => '<fg=foo>x</>', 'date_utc' => 'd']]);
 
     expect(runCommand('passcal:cutover-check')[1][5])->toBe("  \u{2717} Live parity: event 1 (\"<fg=foo>x</>\") not found in PassCal");
-});
-
-it('dates the import by the backup after a re-import or an edit', function (Closure $save, string $changedAt, string $mark): void {
-    $event = importRow($changedAt);
-    fakeSites();
-
-    $save($event, $changedAt);
-
-    // The save moved `updated_at`; the check does not read it.
-    expect($event->fresh()->updated_at->toDateTimeString())->toBe('2027-03-01 12:00:00')
-        ->and(runCommand('passcal:cutover-check')[1][0])->toBe("  {$mark} Import freshness: latest imported change {$changedAt}");
-})->with([
-    // A changed attribute with the same backup date is what makes Eloquent set `updated_at` to now.
-    're-import of an old backup' => [fn (Event $event, string $changedAt): Event => importRow($changedAt, 'Changed'), '2027-01-01 00:00:00', "\u{2717}"],
-    'edit of an old import' => [fn (Event $event) => $event->update(['title' => 'Edited']), '2027-01-01 00:00:00', "\u{2717}"],
-    're-import of a fresh backup' => [fn (Event $event, string $changedAt): Event => importRow($changedAt, 'Changed'), '2027-02-28 12:00:00', "\u{2713}"],
-]);
-
-it('dates the import by its newest imported change', function (): void {
-    freshImport('2027-02-28 12:00:00');
-    consoleEvent(['lw_id' => 2, 'lw_modified_at' => '2026-01-01 00:00:00']);
-    fakeSites();
-
-    expect(runCommand('passcal:cutover-check')[1][0])->toBe("  \u{2713} Import freshness: latest imported change 2027-02-28 12:00:00");
-});
-
-it('dates a series by its newest occurrence row', function (): void {
-    $event = importRow('2027-01-01 00:00:00', later: ['2027-02-28 12:00:00', '2027-01-15 00:00:00']);
-    fakeSites();
-
-    expect(runCommand('passcal:cutover-check')[1][0])->toBe("  \u{2713} Import freshness: latest imported change 2027-02-28 12:00:00")
-        ->and($event->updated_at->toDateTimeString())->toBe('2027-01-01 00:00:00');
 });
