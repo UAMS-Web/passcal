@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Events\Schemas;
 
+use App\Models\Event;
 use App\Services\Accessibility\AuthorHtmlSanitizer;
 use App\Services\Sync\HtmlSanitizer;
 use Filament\Forms\Components\DateTimePicker;
@@ -87,10 +88,17 @@ class EventForm
                     ->schema([
                         DateTimePicker::make('starts_at')->required()->seconds(false),
                         DateTimePicker::make('ends_at')->seconds(false),
-                        Select::make('timezone')->options([
-                            'America/Chicago' => 'Central (America/Chicago)',
-                            'America/New_York' => 'Eastern (America/New_York)',
-                        ])->default('America/Chicago')->required(),
+                        Select::make('timezone')
+                            // An event keeps the zone it already has, so an unrelated edit still saves.
+                            ->options(function (?Event $record): array {
+                                $zones = [
+                                    'America/Chicago' => 'Central (America/Chicago)',
+                                    'America/New_York' => 'Eastern (America/New_York)',
+                                ];
+
+                                return $record instanceof Event ? $zones + [$record->timezone => $record->timezone] : $zones;
+                            })
+                            ->default('America/Chicago')->required(),
                         Toggle::make('is_all_day')->label('All-day event')->inline(false),
                         Toggle::make('is_multi_day')->label('Multi-day event')->inline(false),
                     ]),
