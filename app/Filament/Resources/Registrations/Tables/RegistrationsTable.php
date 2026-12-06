@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore firstname lastname waitlisted heroicon waitlist
+
 namespace App\Filament\Resources\Registrations\Tables;
 
 use App\Models\Registration;
@@ -63,6 +65,8 @@ class RegistrationsTable
                                 );
                             }
 
+                            // The stream closes with the callback anyway.
+                            // @pest-mutate-ignore: RemoveFunctionCall
                             fclose($out);
                         }, 'registrations-'.now()->format('Y-m-d').'.csv');
                     }),

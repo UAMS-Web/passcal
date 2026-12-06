@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+// cspell:ignore lwcw livewhale
+
 namespace App\Filament\Resources\Widgets\Schemas;
 
+use App\Models\Widget;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
@@ -45,13 +48,12 @@ class WidgetForm
                     ->schema([
                         Placeholder::make('embed')
                             ->label('Paste into any page (WordPress, Statamic, plain HTML)')
-                            ->content(fn ($record): HtmlString => new HtmlString(
-                                $record
-                                    ? '<pre style="white-space:pre-wrap;font-size:.8rem;background:#0f172a;color:#e2e8f0;padding:.75rem;border-radius:.5rem">'
-                                        .e('<div class="lwcw" data-options="id='.$record->id.'&format=html"></div>'."\n"
-                                        .'<script type="text/javascript" id="lw_lwcw" src="'.url('/livewhale/theme/core/scripts/lwcw.js').'"></script>')
-                                        .'</pre>'
-                                    : '<em>Save the widget first to get its embed code.</em>',
+                            // The section is hidden on create, so there is always a record.
+                            ->content(fn (Widget $record): HtmlString => new HtmlString(
+                                '<pre style="white-space:pre-wrap;font-size:.8rem;background:#0f172a;color:#e2e8f0;padding:.75rem;border-radius:.5rem">'
+                                    .e('<div class="lwcw" data-options="id='.$record->id.'&format=html"></div>'."\n"
+                                    .'<script type="text/javascript" id="lw_lwcw" src="'.url('/livewhale/theme/core/scripts/lwcw.js').'"></script>')
+                                    .'</pre>',
                             )),
                     ])->hiddenOn('create'),
             ]);

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore Waitlist
+
 namespace App\Filament\Resources\Events\Schemas;
 
 use App\Services\Accessibility\AuthorHtmlSanitizer;
@@ -50,7 +52,7 @@ class EventForm
                 Placeholder::make('a11y_failures')
                     ->label('Accessibility issues to fix before this can publish')
                     ->columnSpanFull()
-                    ->visible(fn ($record): bool => filled($record?->a11y_report['failures'] ?? null))
+                    ->visible(fn ($record): bool => filled($record->a11y_report['failures'] ?? null))
                     ->content(fn ($record): HtmlString => new HtmlString(
                         '<ul style="list-style:disc;padding-left:1.25rem;color:#b91c1c">'
                         .collect($record->a11y_report['failures'])
@@ -123,7 +125,7 @@ class EventForm
                         Placeholder::make('legacy_contact')
                             ->label('Imported contact info (replaced by the fields above once filled in)')
                             ->columnSpanFull()
-                            ->visible(fn ($record): bool => filled($record?->contact_info) && blank($record?->contact_name) && blank($record?->contact_email))
+                            ->visible(fn ($record): bool => filled($record?->contact_info) && blank($record->contact_name) && blank($record->contact_email))
                             ->content(fn ($record): HtmlString => new HtmlString(
                                 '<div style="color:#6b7280">'
                                 .app(HtmlSanitizer::class)->sanitize($record->contact_info)

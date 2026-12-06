@@ -1,0 +1,180 @@
+<?php
+
+/**
+ * The registration screens: App\Filament\Resources\Registrations.
+ */
+
+declare(strict_types=1);
+
+// cspell:ignore passcal heroicon firstname lastname waitlisted waitlist
+
+use App\Filament\Resources\Registrations\RegistrationResource;
+use App\Models\Event;
+use App\Models\Group;
+use App\Models\Registration;
+use App\Models\User;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
+
+/** @param  array<string, mixed>  $attributes */
+function signup(array $attributes = [], ?Event $event = null): Registration
+{
+    static $n = 0;
+    $n++;
+
+    return Registration::create(array_merge([
+        'event_id' => ($event ?? consoleEvent(['has_registration' => true]))->id, 'firstname' => "First{$n}",
+        'lastname' => 'Last', 'email' => "p{$n}@test.test", 'attending' => 1, 'status' => 'confirmed', 'cancel_token' => "token-{$n}",
+    ], $attributes));
+}
+
+function signupList(): Testable
+{
+    return Livewire::test(RegistrationResource::getPages()['index']->getPage());
+}
+
+it('shows an editor only their own groups registrations, and curators and admins all', function (): void {
+    $own = signup();
+    $other = signup(event: consoleEvent(['group_id' => Group::create(['name' => 'O', 'slug' => 'o', 'timezone' => 'UTC'])->id]));
+    $seen = fn (): array => RegistrationResource::getEloquentQuery()->orderBy('id')->pluck('id')->all();
+
+    foreach (['editor' => [$own->id], 'curator' => [$own->id, $other->id]] as $role => $expected) {
+        $user = User::create(['name' => $role, 'email' => "{$role}@test.test", 'password' => 'x']);
+        $own->event->group->users()->attach($user, ['role' => $role]);
+        $this->actingAs($user);
+        expect($seen())->toBe($expected);
+    }
+
+    actingAsPanelAdmin();
+    expect($seen())->toBe([$own->id, $other->id]);
+});
+
+it('offers list, create and edit screens for registrations', function (): void {
+    actingAsPanelAdmin();
+    $record = signup();
+
+    expect(array_keys(RegistrationResource::getPages()))->toBe(['index', 'create', 'edit'])
+        ->and(actionNames(signupList()->instance()->getCachedHeaderActions()))->toBe(['CreateAction'])
+        ->and(actionNames(Livewire::test(RegistrationResource::getPages()['edit']->getPage(), ['record' => $record->id])
+            ->instance()->getCachedHeaderActions()))->toBe(['DeleteAction']);
+
+    $form = Livewire::test(RegistrationResource::getPages()['create']->getPage())->instance()->form;
+
+    expect(formShape($form))->toBe([
+        'event_id' => 'Select Event: required',
+        'event_instance_id' => 'TextInput Event instance id: numeric',
+        'firstname' => 'TextInput Firstname: required',
+        'lastname' => 'TextInput Lastname: required',
+        'email' => 'TextInput Email address: required email',
+        'phone' => 'TextInput Phone:',
+        'attending' => 'TextInput Attending: required default=1 numeric',
+        'comments' => 'TextInput Comments:',
+        'status' => "TextInput Status: required default='confirmed'",
+    ])->and($form->getFlatFields()['phone']->isTel())->toBeTrue();
+});
+
+it('lists who registered for what, newest first', function (): void {
+    actingAsPanelAdmin();
+    $this->travelTo('2027-03-01 09:30:00');
+    $old = signup();
+    $this->travelTo('2027-03-02 09:30:00');
+    $new = signup();
+
+    $list = signupList()
+        ->assertCanSeeTableRecords([$new, $old], inOrder: true)
+        ->assertTableColumnFormattedStateSet('created_at', 'Mar 1, 2027 9:30am', $old);
+    $table = $list->instance()->getTable();
+
+    expect(tableShape($table))->toBe([
+        'columns' => [
+            'event.title' => 'Event: search',
+            'firstname' => 'First: search',
+            'lastname' => 'Last: search',
+            'email' => 'Email: search',
+            'attending' => 'Attending: numeric',
+            'status' => 'Status: badge',
+            'created_at' => 'Registered: sort datetime',
+        ],
+        'filters' => ['event', 'status'],
+        'record' => ['Action'],
+        'toolbar' => ['BulkActionGroup' => ['BulkAction', 'BulkAction']],
+    ])
+        ->and($table->getColumn('event.title')->getCharacterLimit())->toBe(40)
+        ->and($table->getFilter('status')->getOptions())->toBe([
+            'confirmed' => 'Confirmed', 'waitlisted' => 'Waitlisted',
+            'cancelled' => 'Cancelled', 'attended' => 'Attended', 'no_show' => 'No-show',
+        ]);
+});
+
+it('colors a registration by status', function (string $status, string $color): void {
+    actingAsPanelAdmin();
+
+    expect(signupList()->instance()->getTable()->getColumn('status')->getColor($status))->toBe($color);
+})->with([
+    ['confirmed', 'success'],
+    ['waitlisted', 'warning'],
+    ['cancelled', 'gray'],
+    ['attended', 'info'],
+    ['no_show', 'danger'],
+]);
+
+it('cancels on confirmation, moving the next person off the waitlist', function (): void {
+    actingAsPanelAdmin();
+    $event = consoleEvent(['has_registration' => true, 'registration_limit' => 1, 'has_wait_list' => true]);
+    $confirmed = signup(event: $event);
+    $waiting = signup(['status' => 'waitlisted'], $event);
+    $done = signup(['status' => 'cancelled'], $event);
+
+    $list = signupList()
+        ->assertTableActionVisible('cancel', $confirmed)
+        ->assertTableActionVisible('cancel', $waiting)
+        ->assertTableActionHidden('cancel', $done);
+    $cancel = $list->instance()->getTable()->getRecordActions()[0];
+
+    expect([$cancel->getName(), $cancel->getLabel(), $cancel->getIcon(), $cancel->getColor(), $cancel->isConfirmationRequired()])
+        ->toBe(['cancel', 'Cancel', 'heroicon-o-x-circle', 'danger', true]);
+
+    $list->callTableAction('cancel', $confirmed);
+
+    expect($confirmed->fresh()->status)->toBe('cancelled')
+        ->and($waiting->fresh()->status)->toBe('confirmed');
+});
+
+it('marks the selected registrations attended or not shown', function (string $action, string $label, string $status): void {
+    actingAsPanelAdmin();
+    $one = signup();
+    $two = signup();
+    $untouched = signup();
+
+    $list = signupList();
+
+    expect($list->instance()->getTable()->getBulkAction($action)->getLabel())->toBe($label);
+
+    $list->callTableBulkAction($action, [$one, $two]);
+
+    expect([$one->fresh()->status, $two->fresh()->status, $untouched->fresh()->status])
+        ->toBe([$status, $status, 'confirmed']);
+})->with([
+    ['markAttended', 'Mark attended', 'attended'],
+    ['markNoShow', 'Mark no-show', 'no_show'],
+]);
+
+it('exports the listed registrations as CSV, named for the day', function (): void {
+    actingAsPanelAdmin();
+    $this->travelTo('2027-03-01 09:30:00');
+    signup(['firstname' => 'Ada', 'phone' => '555 0100', 'attending' => 2, 'comments' => 'Front row, please'], consoleEvent(['title' => 'Talk']));
+    signup(['firstname' => 'Bo', 'status' => 'cancelled']);
+
+    $list = signupList();
+    $export = $list->instance()->getTable()->getHeaderActions()[0];
+
+    expect([$export->getName(), $export->getLabel(), $export->getIcon()])->toBe(['export', 'Export CSV', 'heroicon-o-arrow-down-tray']);
+
+    $list->filterTable('status', 'confirmed')
+        ->callTableAction('export')
+        ->assertFileDownloaded('registrations-2027-03-01.csv', implode("\n", [
+            'Event,"First name","Last name",Email,Phone,Attending,Status,Comments,"Registered at"',
+            'Talk,Ada,Last,'.Registration::firstWhere('firstname', 'Ada')->email.',"555 0100",2,confirmed,"Front row, please","2027-03-01 09:30:00"',
+            '',
+        ]));
+});
