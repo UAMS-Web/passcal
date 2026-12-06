@@ -30,7 +30,7 @@ class FeedQuery
     /** @return array<string, list<string>> */
     public function parseSegments(string $path): array
     {
-        $parts = array_values(array_filter(explode('/', trim($path, '/')), fn ($p): bool => $p !== ''));
+        $parts = array_values(array_filter(explode('/', $path), fn ($p): bool => $p !== ''));
         $args = [];
         $counter = count($parts);
         for ($i = 0; $i + 1 < $counter; $i += 2) {
