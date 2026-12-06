@@ -10,17 +10,16 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
-        "cweagans/composer-patches": "^2.0",
         "filament/filament": "^5.6",
         "laravel/framework": "^13.8",
         "laravel/socialite": "^5.27",
         "laravel/tinker": "^3.0",
         "rlanvin/php-rrule": "^2.6",
         "sabre/vobject": "^4.6",
-        "socialiteproviders/microsoft-azure": "^5.2",
-        "uams-web/patches-pest-plugin-mutate": "^1.6.3"
+        "socialiteproviders/microsoft-azure": "^5.2"
     },
     "require-dev": {
+        "cweagans/composer-patches": "^2.0",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.12",
         "laravel/boost": "^2.0",
@@ -33,7 +32,8 @@
         "pestphp/pest-plugin-laravel": "^5.0",
         "phpstan/extension-installer": "^1.4",
         "phpunit/phpunit": "^13.3",
-        "rector/rector": "^2.6"
+        "rector/rector": "^2.6",
+        "uams-web/patches-pest-plugin-mutate": "^1.6.3"
     },
     "autoload": {
         "psr-4": {
