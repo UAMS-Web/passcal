@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore Queueable Mailables waitlisted VCALENDAR PRODID VEVENT passcal DTSTAMP DTSTART DTEND
+
 namespace App\Mail;
 
 use App\Models\Registration;
@@ -48,9 +50,13 @@ class RegistrationConfirmed extends Mailable
     {
         $event = $this->registration->event;
         $start = CarbonImmutable::parse(
+            // The null coalescing reads a missing instance as null with or without the operator.
+            // @pest-mutate-ignore: RemoveNullSafeOperator
             $this->registration->instance?->starts_at ?? $event->starts_at,
             'UTC',
         );
+        // The null coalescing reads a missing instance as null with or without the operator.
+        // @pest-mutate-ignore: RemoveNullSafeOperator
         $end = $this->registration->instance?->ends_at ?? $event->ends_at;
 
         $lines = [

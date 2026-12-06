@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EventInstance extends Model
 {
+    // A test checks this, but the run reports no covered line for a property initializer.
+    // @pest-mutate-ignore: FalseToTrue
     public $timestamps = false;
 
     protected $guarded = [];
