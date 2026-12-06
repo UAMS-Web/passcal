@@ -95,7 +95,8 @@ class WidgetController extends Controller
                 $push('tag', trim($tag));
             }
 
-            if (count($tags) > 1 && empty($options['tag_mode'])) {
+            // One tag reads the same either way, so the mode is set whenever none was given.
+            if (empty($options['tag_mode'])) {
                 $push('tag_mode', 'any');
             }
         }
