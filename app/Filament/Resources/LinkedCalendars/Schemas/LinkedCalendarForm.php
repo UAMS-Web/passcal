@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\LinkedCalendars\Schemas;
 
-use filament\Forms\Components\KeyValue;
+use App\Models\LinkedCalendar;
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
