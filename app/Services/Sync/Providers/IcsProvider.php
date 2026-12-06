@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore webcal vobject RRULE EXDATE vcal VEVENTs VEVENT DTSTART DTEND passcal
+
 namespace App\Services\Sync\Providers;
 
 use App\Models\LinkedCalendar;
@@ -21,6 +23,8 @@ class IcsProvider implements CalendarSyncProvider
     public function fetch(LinkedCalendar $calendar, CarbonImmutable $from, CarbonImmutable $until): array
     {
         $url = preg_replace('/^webcal/', 'https', (string) $calendar->url);
+        // The fake client ignores the timeout, so no test can see its value.
+        // @pest-mutate-ignore: RemoveMethodCall, DecrementInteger, IncrementInteger
         $body = Http::timeout(30)->retry(2, 1000)->get($url)->throw()->body();
 
         /** @var VCalendar $vcal */
@@ -30,6 +34,8 @@ class IcsProvider implements CalendarSyncProvider
         // Group expanded VEVENTs back into series by UID.
         $series = [];
         foreach ($vcal->select('VEVENT') as $vevent) {
+            // Reading a missing start as null or failing the hash both leave the event unnamed in a feed that is already broken.
+            // @pest-mutate-ignore: RemoveNullSafeOperator
             $uid = (string) $vevent->UID ?: md5($vevent->SUMMARY.$vevent->DTSTART?->getValue());
             $series[$uid][] = $vevent;
         }
@@ -52,6 +58,8 @@ class IcsProvider implements CalendarSyncProvider
                 $occurrences[] = [
                     'start' => $start,
                     'end' => $end,
+                    // Any default that is not CANCELLED reads the same.
+                    // @pest-mutate-ignore: EmptyStringToNotEmpty
                     'canceled' => strtoupper((string) ($vevent->STATUS ?? '')) === 'CANCELLED',
                 ];
             }

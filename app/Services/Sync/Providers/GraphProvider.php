@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore PASSCAL
+
 namespace App\Services\Sync\Providers;
 
 use App\Models\LinkedCalendar;
@@ -53,9 +55,13 @@ class GraphProvider implements CalendarSyncProvider
         // Page through calendarView; occurrences arrive pre-expanded.
         $bySeries = [];
         do {
-            $response = Http::withToken($this->token())
-                ->timeout(30)
-                ->get($url, $query)
+            $client = Http::withToken($this->token());
+            // The fake client ignores the timeout, so no test can see its value.
+            // @pest-mutate-ignore: RemoveMethodCall, DecrementInteger, IncrementInteger
+            $client = $client->timeout(30);
+            $response = $client
+                // An empty query would replace the one the next link already carries.
+                ->get($url, $query === [] ? null : $query)
                 ->throw()
                 ->json();
             foreach ($response['value'] ?? [] as $item) {
@@ -72,6 +78,8 @@ class GraphProvider implements CalendarSyncProvider
             $events[] = new ExternalEvent(
                 uid: (string) $uid,
                 title: trim($first['subject'] ?? '') ?: 'Untitled event',
+                // Any default that is not html reads the same.
+                // @pest-mutate-ignore: EmptyStringToNotEmpty
                 descriptionHtml: ($first['body']['contentType'] ?? '') === 'html'
                     ? $first['body']['content']
                     : e($first['body']['content'] ?? ''),

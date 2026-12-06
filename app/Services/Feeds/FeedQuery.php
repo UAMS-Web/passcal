@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore passcal whereDoesntHave
+
 namespace App\Services\Feeds;
 
 use App\Models\EventInstance;
@@ -20,6 +22,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class FeedQuery
 {
+    // A test reads this initial value, but the mutation run reports no verdict for a property initializer.
+    // @pest-mutate-ignore: DecrementInteger, IncrementInteger
     public int $max = 100;
 
     /** Start of the queried window — feeds clamp ongoing multi-day events to it. */
@@ -30,7 +34,7 @@ class FeedQuery
     /** @return array<string, list<string>> */
     public function parseSegments(string $path): array
     {
-        $parts = array_values(array_filter(explode('/', trim($path, '/')), fn ($p): bool => $p !== ''));
+        $parts = array_values(array_filter(explode('/', $path), fn ($p): bool => $p !== ''));
         $args = [];
         $counter = count($parts);
         for ($i = 0; $i + 1 < $counter; $i += 2) {
@@ -134,7 +138,7 @@ class FeedQuery
 
     private function parseDate(?string $value): ?CarbonImmutable
     {
-        if ($value === null || $value === '') {
+        if ($value === null) {
             return null;
         }
 
