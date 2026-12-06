@@ -63,6 +63,8 @@ class RegistrationsTable
                                 );
                             }
 
+                            // The stream closes with the callback anyway.
+                            // @pest-mutate-ignore: RemoveFunctionCall
                             fclose($out);
                         }, 'registrations-'.now()->format('Y-m-d').'.csv');
                     }),
