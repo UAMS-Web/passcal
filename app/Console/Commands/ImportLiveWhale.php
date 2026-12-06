@@ -20,6 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class ImportLiveWhale extends Command
@@ -99,7 +100,8 @@ class ImportLiveWhale extends Command
 
     private function fresh(): void
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
+        // The schema builder issues the right statement for each database (MySQL and SQLite).
+        Schema::disableForeignKeyConstraints();
         foreach ([
             'event_instances', 'event_tag', 'event_event_type', 'event_image',
             'registration_archives', 'events', 'widgets', 'linked_calendars',
@@ -109,7 +111,7 @@ class ImportLiveWhale extends Command
         }
 
         DB::table('users')->whereNotNull('lw_id')->delete();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
+        Schema::enableForeignKeyConstraints();
         $this->line('Truncated PassCal tables.');
     }
 
