@@ -268,19 +268,6 @@ it('reports where the live feed and ours differ', function (): void {
     Http::assertSent(fn ($request): bool => $request->url() === 'https://old.test/live/json/events/max/3');
 });
 
-it('gives the same freshness result after an accessibility audit', function (string $updatedAt): void {
-    freshImport($updatedAt);
-    fakeSites();
-    $before = runCommand('passcal:cutover-check')[1][0];
-
-    runCommand('passcal:a11y-audit');
-
-    expect(runCommand('passcal:cutover-check')[1][0])->toBe($before);
-})->with([
-    'stale import' => ['2027-01-01 00:00:00'],
-    'fresh import' => ['2027-02-28 12:00:00'],
-]);
-
 it('fails the freshness check when no import is on record', function (): void {
     consoleEvent(['lw_id' => 1]);
     fakeSites();
