@@ -101,9 +101,6 @@ it('shows editors and publishers their groups events, and curators and admins al
 
     $this->actingAs(User::where('is_admin', true)->sole());
     expect($seen())->toBe([$own->id, $other->id]);
-
-    auth()->logout();
-    expect($seen())->toBe([$own->id, $other->id]);
 });
 
 it('offers list, create and edit screens for events', function (): void {

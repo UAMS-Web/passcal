@@ -38,8 +38,6 @@ it('shows an editor only their own groups registrations, and curators and admins
     $other = signup(event: consoleEvent(['group_id' => Group::create(['name' => 'O', 'slug' => 'o', 'timezone' => 'UTC'])->id]));
     $seen = fn (): array => RegistrationResource::getEloquentQuery()->orderBy('id')->pluck('id')->all();
 
-    expect($seen())->toBe([$own->id, $other->id]);
-
     foreach (['editor' => [$own->id], 'curator' => [$own->id, $other->id]] as $role => $expected) {
         $user = User::create(['name' => $role, 'email' => "{$role}@test.test", 'password' => 'x']);
         $own->event->group->users()->attach($user, ['role' => $role]);

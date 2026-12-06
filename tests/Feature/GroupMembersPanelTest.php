@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 // cspell:ignore passcal ucfirst heroicon
 
+use App\Filament\Resources\Groups\GroupResource;
 use App\Filament\Resources\Groups\Pages\EditGroup;
 use App\Filament\Resources\Groups\RelationManagers\UsersRelationManager;
 use App\Models\Group;
@@ -33,6 +34,10 @@ function membersPanel(): Testable
 {
     return Livewire::test(UsersRelationManager::class, ['ownerRecord' => membersGroup(), 'pageClass' => EditGroup::class]);
 }
+
+it('is the panel on a group page', function (): void {
+    expect(GroupResource::getRelations())->toBe([UsersRelationManager::class]);
+});
 
 it('is shown to global admins and curators only', function (): void {
     $shown = fn (): bool => UsersRelationManager::canViewForRecord(membersGroup(), EditGroup::class);

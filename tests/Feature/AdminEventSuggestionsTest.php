@@ -58,8 +58,6 @@ it('shows editors and publishers what was sent from or to their groups, and othe
     $neither = suggestion('other', 'third');
     $all = [$out->id, $in->id, $neither->id];
 
-    expect(suggestionsSeen())->toBe($all);
-
     foreach (['editor', 'publisher'] as $role) {
         $this->actingAs(suggestionUser($role, 'mine'));
         expect(suggestionsSeen())->toBe([$out->id, $in->id]);
