@@ -329,6 +329,14 @@ it('fails after an import that stops partway, whatever it wrote first', function
         ->and(freshnessLine())->toBe("  \u{2717} Import freshness: the import started 2027-03-01 12:00:00 did not finish");
 });
 
+it('records a --fresh import that stops while clearing the tables', function (): void {
+    importBackup([7 => '2027-02-28 12:00:00']);
+
+    // SQLite rejects the statement that clearing starts with.
+    expect(fn (): array => runCommand('passcal:import-livewhale', ['--fresh' => true]))->toThrow(QueryException::class)
+        ->and(freshnessLine())->toBe("  \u{2717} Import freshness: the import started 2027-03-01 12:00:00 did not finish");
+});
+
 it('does not date an import by a change later than now', function (array $changed, string $line): void {
     importBackup($changed);
 

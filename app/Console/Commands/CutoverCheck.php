@@ -37,12 +37,7 @@ class CutoverCheck extends Command
         // Checked for null first: parsing null gives the current time, which passes.
         $this->report(
             $latest !== null && now()->parse($latest)->gt(now()->subDays(7)),
-            match (true) {
-                $run === null => 'Import freshness: no import on record',
-                $run->completed_at === null => "Import freshness: the import started {$run->started_at} did not finish",
-                $latest === null => 'Import freshness: the last import read no change date',
-                default => "Import freshness: latest change in the last import's backup {$latest}",
-            },
+            $this->freshnessLabel($run),
             'Re-export a LiveWhale backup and re-run passcal:import-livewhale before cutover.',
         );
 
@@ -84,6 +79,22 @@ class CutoverCheck extends Command
         $this->ok ? $this->info('CUTOVER CHECK PASSED') : $this->error('CUTOVER CHECK: items need attention');
 
         return $this->ok ? self::SUCCESS : self::FAILURE;
+    }
+
+    /** What the last `import_runs` row says about the backup, or that there is none. */
+    private function freshnessLabel(?object $run): string
+    {
+        if ($run === null) {
+            return 'Import freshness: no import on record';
+        }
+
+        if ($run->completed_at === null) {
+            return "Import freshness: the import started {$run->started_at} did not finish";
+        }
+
+        return $run->newest_change_at === null
+            ? 'Import freshness: the last import read no change date'
+            : "Import freshness: latest change in the last import's backup {$run->newest_change_at}";
     }
 
     private function liveParityCheck(): void
