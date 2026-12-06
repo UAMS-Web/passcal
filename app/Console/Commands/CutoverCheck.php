@@ -30,13 +30,14 @@ class CutoverCheck extends Command
 
     public function handle(): int
     {
-        // 1. Import freshness: how stale is our copy vs the live site? Read from
-        // LiveWhale's change date, which later saves here do not move.
-        $latest = Event::whereNotNull('lw_id')->max('lw_modified_at');
+        // 1. Import freshness: how old was the backup the last import read? Only
+        // a finished run has a date, so a run that stopped partway cannot pass.
+        $run = DB::table('import_runs')->latest('id')->first();
+        $latest = $run?->newest_change_at;
         // Checked for null first: parsing null gives the current time, which passes.
         $this->report(
             $latest !== null && now()->parse($latest)->gt(now()->subDays(7)),
-            $latest === null ? 'Import freshness: no imported events with a change date' : "Import freshness: latest imported change {$latest}",
+            $this->freshnessLabel($run),
             'Re-export a LiveWhale backup and re-run passcal:import-livewhale before cutover.',
         );
 
@@ -78,6 +79,22 @@ class CutoverCheck extends Command
         $this->ok ? $this->info('CUTOVER CHECK PASSED') : $this->error('CUTOVER CHECK: items need attention');
 
         return $this->ok ? self::SUCCESS : self::FAILURE;
+    }
+
+    /** What the last `import_runs` row says about the backup, or that there is none. */
+    private function freshnessLabel(?object $run): string
+    {
+        if ($run === null) {
+            return 'Import freshness: no import on record';
+        }
+
+        if ($run->completed_at === null) {
+            return "Import freshness: the import started {$run->started_at} did not finish";
+        }
+
+        return $run->newest_change_at === null
+            ? 'Import freshness: the last import read no change date'
+            : "Import freshness: latest change in the last import's backup {$run->newest_change_at}";
     }
 
     private function liveParityCheck(): void

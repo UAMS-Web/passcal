@@ -52,6 +52,11 @@ class ImportLiveWhale extends Command
         $this->mapper = $mapper;
         $this->expander = $expander;
 
+        // Left unfinished if anything below fails: the readiness check reads it.
+        $run = DB::table('import_runs')->insertGetId(['started_at' => now()]);
+        // Read before anything is imported, so it dates what this run reads.
+        $newest = $this->lw('events')->where('last_modified', '<=', now())->max('last_modified');
+
         if ($this->option('fresh')) {
             $this->fresh();
         }
@@ -66,6 +71,11 @@ class ImportLiveWhale extends Command
         $this->importLinkedCalendars();
         $this->importEvents();
         $this->importRegistrationArchive();
+
+        DB::table('import_runs')->where('id', $run)->update([
+            'completed_at' => now(),
+            'newest_change_at' => $newest,
+        ]);
 
         $this->info('Import complete.');
 
@@ -487,8 +497,6 @@ class ImportLiveWhale extends Command
                 'a11y_status' => 'legacy', // imported content: audited, not blocked (PLAN §6)
                 'created_at' => $master->date_created,
                 'updated_at' => $master->last_modified,
-                // The newest across a series: a later occurrence can change on its own.
-                'lw_modified_at' => $seriesRows->max('last_modified'),
             ],
         );
 

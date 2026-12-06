@@ -39,7 +39,7 @@ class A11yAudit extends Command
                 foreach ($events as $event) {
                     $result = $checker->check($event);
                     // An audit is not a content change: `updated_at` feeds the
-                    // cutover freshness check and the feeds' `last_modified`.
+                    // feeds' `last_modified`.
                     $event->timestamps = false;
                     $event->forceFill([
                         'a11y_report' => $result->toReport(),

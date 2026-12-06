@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore passcal
+
 use App\Models\Event;
 
 /**
@@ -51,4 +53,14 @@ it('audits only events with an instance from now on when asked', function (): vo
     expect(runCommand('passcal:a11y-audit', ['--upcoming-only' => true]))
         ->toBe([0, ['Audited 1 events: 0 with failures']])
         ->and(auditStatuses())->toBe(['unchecked', 'passed']);
+});
+
+it('does not move the change date the feeds publish', function (): void {
+    $this->travelTo('2027-03-01 12:00:00');
+    $event = consoleEvent(['a11y_status' => 'unchecked']);
+    $this->travelTo('2027-03-02 12:00:00');
+
+    runCommand('passcal:a11y-audit');
+
+    expect($event->fresh()->updated_at->toDateTimeString())->toBe('2027-03-01 12:00:00');
 });
