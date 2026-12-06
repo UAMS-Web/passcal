@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
@@ -128,4 +131,64 @@ it('refuses an identity without an object id', function (): void {
     $this->get('/auth/microsoft/callback')->assertForbidden();
 
     $this->assertGuest();
+});
+
+it('sends the browser to Entra to sign in', function (): void {
+    Socialite::shouldReceive('driver->redirect')->once()->andReturn(redirect('https://login.example.test/authorize'));
+
+    $this->get('/auth/microsoft')->assertRedirect('https://login.example.test/authorize');
+});
+
+it('ignores spaces around the tenant when it checks for a shared endpoint', function (): void {
+    config(['services.azure.tenant' => ' common ']);
+
+    $this->get('/auth/microsoft')->assertStatus(503);
+});
+
+it('names a new account after the identity, or its address when it has no name', function (string $name, string $expected): void {
+    Socialite::shouldReceive('driver->user')->once()->andReturn(entraUser('new@uams.edu', $name));
+
+    $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
+
+    expect(User::firstWhere('email', 'new@uams.edu')->name)->toBe($expected);
+})->with([
+    'a name' => ['Nora New', 'Nora New'],
+    'no name' => ['', 'new@uams.edu'],
+]);
+
+it('gives a new account the address local-part as its username unless it is taken', function (): void {
+    ssoJane();
+    Socialite::shouldReceive('driver->user')->twice()->andReturn(entraUser('fresh@uams.edu'), entraUser('jdoe@other.example'));
+
+    $this->get('/auth/microsoft/callback');
+    $this->get('/auth/microsoft/callback');
+
+    expect(User::firstWhere('email', 'fresh@uams.edu')->username)->toBe('fresh')
+        ->and(User::firstWhere('email', 'jdoe@other.example')->username)->toBeNull();
+});
+
+it('gives a new account a random 40 character password', function (): void {
+    $lengths = [];
+    Str::createRandomStringsUsing(function (int $length) use (&$lengths): string {
+        $lengths[] = $length;
+
+        return str_repeat('x', $length);
+    });
+    Socialite::shouldReceive('driver->user')->once()->andReturn(entraUser('new@uams.edu'));
+
+    try {
+        $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
+    } finally {
+        Str::createRandomStringsNormally();
+    }
+
+    expect($lengths)->toContain(40)
+        ->and(Hash::check(str_repeat('x', 40), User::firstWhere('email', 'new@uams.edu')->password))->toBeTrue();
+});
+
+it('remembers the browser it signs in', function (): void {
+    ssoJane();
+    Socialite::shouldReceive('driver->user')->once()->andReturn(entraUser('jdoe@uams.edu'));
+
+    $this->get('/auth/microsoft/callback')->assertCookie(Auth::guard()->getRecallerName());
 });

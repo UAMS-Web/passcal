@@ -39,7 +39,7 @@ class GraphWebhookController extends Controller
             }
 
             $calendar = LinkedCalendar::where('provider', 'microsoft_graph')
-                ->where('sync_state->subscription_id', $notification['subscriptionId'] ?? '')
+                ->where('sync_state->subscription_id', $notification['subscriptionId'] ?? null)
                 ->first();
 
             $calendar?->is_active && dispatch(fn (): array => $sync->sync($calendar))->afterResponse();
