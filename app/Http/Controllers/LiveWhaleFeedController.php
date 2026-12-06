@@ -59,6 +59,8 @@ class LiveWhaleFeedController extends Controller
                 'total_pages' => $totalPages,
                 'response_fields' => $responseFields,
                 'supported_fields' => V2EventSerializer::SUPPORTED_FIELDS,
+                // The elapsed time cannot be fixed in a test, so its digits are not observable.
+                // @pest-mutate-ignore: DecrementInteger, IncrementInteger
                 'response_time' => round(microtime(true) - $started, 2),
             ],
             'links' => [
@@ -72,6 +74,8 @@ class LiveWhaleFeedController extends Controller
         ], 200, ['Access-Control-Allow-Origin' => '*'], JSON_UNESCAPED_SLASHES);
     }
 
+    // One path segment adds no filter, so the default only has to be a string.
+    // @pest-mutate-ignore: EmptyStringToNotEmpty
     public function events(string $format, string $filters = '')
     {
         $instances = $this->feedQuery->build($filters)->get();
