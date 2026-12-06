@@ -53,6 +53,13 @@ it('lists the group roles and what each may do', function (): void {
     ]);
 });
 
+it('lets a user be filled with its profile fields and hides the secrets', function (): void {
+    $user = new User;
+
+    expect($user->getFillable())->toBe(['name', 'username', 'email', 'password', 'is_admin', 'lw_id'])
+        ->and($user->getHidden())->toBe(['password', 'remember_token']);
+});
+
 it('stores a password hashed', function (): void {
     $user = User::create(['name' => 'N', 'email' => 'n@test.test', 'password' => 'secret-pass']);
 
