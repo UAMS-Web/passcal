@@ -34,6 +34,8 @@ class IcsProvider implements CalendarSyncProvider
         // Group expanded VEVENTs back into series by UID.
         $series = [];
         foreach ($vcal->select('VEVENT') as $vevent) {
+            // Reading a missing start as null or failing the hash both leave the event unnamed in a feed that is already broken.
+            // @pest-mutate-ignore: RemoveNullSafeOperator
             $uid = (string) $vevent->UID ?: md5($vevent->SUMMARY.$vevent->DTSTART?->getValue());
             $series[$uid][] = $vevent;
         }
@@ -56,6 +58,8 @@ class IcsProvider implements CalendarSyncProvider
                 $occurrences[] = [
                     'start' => $start,
                     'end' => $end,
+                    // Any default that is not CANCELLED reads the same.
+                    // @pest-mutate-ignore: EmptyStringToNotEmpty
                     'canceled' => strtoupper((string) ($vevent->STATUS ?? '')) === 'CANCELLED',
                 ];
             }

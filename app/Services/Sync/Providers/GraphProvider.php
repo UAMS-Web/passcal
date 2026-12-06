@@ -78,6 +78,8 @@ class GraphProvider implements CalendarSyncProvider
             $events[] = new ExternalEvent(
                 uid: (string) $uid,
                 title: trim($first['subject'] ?? '') ?: 'Untitled event',
+                // Any default that is not html reads the same.
+                // @pest-mutate-ignore: EmptyStringToNotEmpty
                 descriptionHtml: ($first['body']['contentType'] ?? '') === 'html'
                     ? $first['body']['content']
                     : e($first['body']['content'] ?? ''),

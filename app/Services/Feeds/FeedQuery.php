@@ -136,7 +136,7 @@ class FeedQuery
 
     private function parseDate(?string $value): ?CarbonImmutable
     {
-        if ($value === null || $value === '') {
+        if ($value === null) {
             return null;
         }
 

@@ -106,12 +106,12 @@ it('signs in with the client credentials and reuses the token for under 50 minut
 
     $fetch = fn (): array => (new GraphProvider)->fetch(new LinkedCalendar(['url' => 'a@uams.test']), CarbonImmutable::now(), CarbonImmutable::now()->addDay());
     $fetch();
-    $this->travelTo('2027-03-10 12:49:50');
+    $this->travelTo('2027-03-10 12:49:59');
     $fetch();
 
     expect($tokenRequests())->toBe(1);
 
-    $this->travelTo('2027-03-10 12:50:10');
+    $this->travelTo('2027-03-10 12:50:00');
     $fetch();
 
     expect($tokenRequests())->toBe(2);
@@ -229,6 +229,13 @@ it('reads a time with no zone as UTC', function (): void {
 
     expect($event->occurrences[0]['start']->toDateTimeString())->toBe('2027-03-13 12:00:00')
         ->and($event->occurrences[0]['end']->toDateTimeString())->toBe('2027-03-13 13:00:00');
+});
+
+it('reads the flags of an item as true or false', function (): void {
+    $event = readGraph([['value' => [graphItem('a', ['isAllDay' => 1, 'isCancelled' => 1])]]])[0];
+
+    expect($event->allDay)->toBeTrue()
+        ->and($event->occurrences[0]['canceled'])->toBeTrue();
 });
 
 it('marks a canceled occurrence', function (): void {

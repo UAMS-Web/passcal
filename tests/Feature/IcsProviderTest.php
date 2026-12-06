@@ -72,6 +72,12 @@ it('gives up on a feed that keeps failing, after two tries', function (): void {
     Http::assertSentCount(2);
 });
 
+it('reads a calendar with no address as an empty request', function (): void {
+    Http::fake(['*' => Http::response(icsFeed([]))]);
+
+    expect((new IcsProvider)->fetch(new LinkedCalendar, CarbonImmutable::parse('2027-01-01'), CarbonImmutable::parse('2027-12-31')))->toBe([]);
+});
+
 it('describes a single event', function (): void {
     config(['passcal.timezone' => 'America/New_York']);
     $events = readIcs(icsFeed([implode("\r\n", [

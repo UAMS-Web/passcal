@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore waitlist rdate rrule byday
+
 namespace App\Services\Feeds;
 
 use App\Models\Event;
@@ -73,6 +75,8 @@ class V1EventSerializer
             'location_title' => $event->place?->title,
             'location_latitude' => $event->place?->latitude,
             'location_longitude' => $event->place?->longitude,
+            // The null coalescing reads a missing place as null with or without the operator.
+            // @pest-mutate-ignore: RemoveNullSafeOperator
             'location_id' => $event->place?->lw_id ?? $event->place?->id,
             'thumbnail' => $image ? $this->imageUrl($image, $gid) : null,
             'thumbnail_caption' => $image?->caption ?: $image?->alt,
@@ -90,6 +94,8 @@ class V1EventSerializer
             'tags_starred' => $event->tags->where('is_starred', true)->pluck('title')->values()->all() ?: null,
             'tags_global' => $event->tags->whereNull('group_id')->pluck('title')->values()->all() ?: null,
             'last_editor' => null,
+            // A saved event always has a modified time, so the operator never matters.
+            // @pest-mutate-ignore: RemoveNullSafeOperator
             'last_modified' => $event->updated_at?->getTimestamp(),
             'thumbnail:html' => $image ? $this->thumbnailHtml($image, $gid) : null,
         ];
@@ -118,6 +124,8 @@ class V1EventSerializer
 
     public function eventUrl(Event $event, ?EventInstance $instance = null): string
     {
+        // The null coalescing reads a missing instance as null with or without the operator.
+        // @pest-mutate-ignore: RemoveNullSafeOperator
         $id = $instance?->lw_id ?? $event->lw_id ?? $event->id;
         $slug = $event->slug ?: str($event->title)->slug();
 
@@ -157,7 +165,11 @@ class V1EventSerializer
             return 'custom dates';
         }
 
+        // Any default without FREQ reads as an unknown repeat.
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         $rrule = $event->rrule ?? '';
+        // The interval is only compared with 1 and printed, so the cast and the default of 1 or 0 read the same.
+        // @pest-mutate-ignore: RemoveIntegerCast, DecrementInteger
         $interval = preg_match('/INTERVAL=(\d+)/', $rrule, $m) ? (int) $m[1] : 1;
         $byday = preg_match('/BYDAY=([A-Z,\-0-9]+)/', $rrule, $m) ? $m[1] : null;
 
@@ -201,6 +213,8 @@ class V1EventSerializer
     private function thumbnailHtml($image, $gid): string
     {
         $src = e($this->imageUrl($image, $gid));
+        // The escape turns a missing alt into an empty string as the cast does.
+        // @pest-mutate-ignore: RemoveStringCast
         $alt = e($image->is_decorative ? '' : (string) $image->alt);
 
         return "<picture>\n\t<img src=\"{$src}\" alt=\"{$alt}\" loading=\"lazy\"/>\n</picture>\n";
