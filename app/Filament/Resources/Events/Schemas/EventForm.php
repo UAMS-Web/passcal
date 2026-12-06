@@ -90,11 +90,14 @@ class EventForm
                         DateTimePicker::make('ends_at')->seconds(false),
                         Select::make('timezone')
                             // An event keeps the zone it already has, so an unrelated edit still saves.
-                            ->options(fn (?Event $record): array => array_filter([
-                                'America/Chicago' => 'Central (America/Chicago)',
-                                'America/New_York' => 'Eastern (America/New_York)',
-                                (string) $record?->timezone => (string) $record?->timezone,
-                            ]))
+                            ->options(function (?Event $record): array {
+                                $zones = [
+                                    'America/Chicago' => 'Central (America/Chicago)',
+                                    'America/New_York' => 'Eastern (America/New_York)',
+                                ];
+
+                                return $record instanceof Event ? $zones + [$record->timezone => $record->timezone] : $zones;
+                            })
                             ->default('America/Chicago')->required(),
                         Toggle::make('is_all_day')->label('All-day event')->inline(false),
                         Toggle::make('is_multi_day')->label('Multi-day event')->inline(false),
