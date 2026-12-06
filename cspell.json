@@ -46,6 +46,9 @@
         "**/*.lock",
         "package-lock.json",
         "composer.lock",
+        // Patch descriptions copied verbatim from uams-web/patches-pest-plugin-mutate.
+        "patches.json",
+        "patches.lock.json",
         "project-words.txt"
     ],
     "ignoreRegExpList": []
