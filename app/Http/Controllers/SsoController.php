@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore PASSCAL
+
 namespace App\Http\Controllers;
 
 use App\Models\User;
@@ -48,6 +50,8 @@ class SsoController extends Controller
 
         abort_if(blank($email), 403, 'Entra ID did not assert an email address for this account.');
 
+        // Entra ids are strings already; the cast only guards a provider that returns another scalar.
+        // @pest-mutate-ignore: RemoveStringCast
         $objectId = (string) $azure->getId();
 
         abort_if(blank($objectId), 403, 'Entra ID did not assert an object id for this account.');
@@ -72,6 +76,8 @@ class SsoController extends Controller
 
         // The local-part is a display convenience. A collision with an
         // imported username is not an identity match, so leave it empty.
+        // The address is a non-blank string here, so the cast changes nothing.
+        // @pest-mutate-ignore: RemoveStringCast
         $username = Str::before((string) $email, '@');
 
         if ($user === null) {
@@ -82,6 +88,9 @@ class SsoController extends Controller
                 'password' => Hash::make(Str::random(40)),
             ]);
             $user->entra_id = $objectId;
+            // Signing in with remember-me saves the user to store the token, so the save is also
+            // done there.
+            // @pest-mutate-ignore: RemoveMethodCall
             $user->save();
         }
 

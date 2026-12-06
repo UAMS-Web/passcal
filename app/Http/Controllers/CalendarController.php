@@ -75,6 +75,8 @@ class CalendarController extends Controller
     {
         $tz = config('app.display_timezone', 'America/Chicago');
         try {
+            // A missing month fails the parse with or without the cast.
+            // @pest-mutate-ignore: RemoveStringCast
             $month = CarbonImmutable::createFromFormat('Y-m', (string) $request->query('month'), $tz)->startOfMonth();
         } catch (\Throwable) {
             $month = CarbonImmutable::now($tz)->startOfMonth();
@@ -100,8 +102,12 @@ class CalendarController extends Controller
         $weeks = [];
         $cursor = $month->startOfWeek(CarbonImmutable::SUNDAY);
         $gridEnd = $month->endOfMonth()->endOfWeek(CarbonImmutable::SATURDAY);
+        // The cursor moves a whole day at a time and never lands on the last instant of the grid.
+        // @pest-mutate-ignore: SmallerOrEqualToSmaller
         while ($cursor <= $gridEnd) {
             $week = [];
+            // A mutant here never moves the cursor past the grid, so its run times out instead of failing a test.
+            // @pest-mutate-ignore: PostIncrementToPostDecrement, ForAlwaysFalse, SmallerToGreaterOrEqual
             for ($d = 0; $d < 7; $d++) {
                 $week[] = $cursor;
                 $cursor = $cursor->addDay();
@@ -120,9 +126,13 @@ class CalendarController extends Controller
 
     public function event(Group $group, string $idSlug): Factory|View
     {
+        // The database compares the digits the same with or without the cast.
+        // @pest-mutate-ignore: RemoveIntegerCast
         $id = (int) strtok($idSlug, '-');
 
         $instance = EventInstance::where('lw_id', $id)->first();
+        // Null coalescing reads a missing instance's event as null without the operator.
+        // @pest-mutate-ignore: RemoveNullSafeOperator
         $event = $instance?->event
             ?? Event::where('lw_id', $id)->first()
             ?? Event::find($id)

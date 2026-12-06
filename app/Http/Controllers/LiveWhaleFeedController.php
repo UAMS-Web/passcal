@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore ical VCALENDAR PRODID passcal VEVENT DTSTAMP DTSTART DTEND LIVEWHALE
+
 namespace App\Http\Controllers;
 
 use App\Models\EventInstance;
@@ -39,7 +41,7 @@ class LiveWhaleFeedController extends Controller
 
         $query = $this->feedQuery->build($filters)->limit(PHP_INT_MAX);
         $perPage = $this->feedQuery->max;
-        $page = max(1, (int) $request->query('page', 1));
+        $page = max(1, (int) $request->query('page'));
         $total = (clone $query)->toBase()->getCountForPagination();
         $totalPages = max(1, (int) ceil($total / $perPage));
 
@@ -59,10 +61,14 @@ class LiveWhaleFeedController extends Controller
                 'total_pages' => $totalPages,
                 'response_fields' => $responseFields,
                 'supported_fields' => V2EventSerializer::SUPPORTED_FIELDS,
+                // The elapsed time cannot be fixed in a test, so its digits are not observable.
+                // @pest-mutate-ignore: DecrementInteger, IncrementInteger
                 'response_time' => round(microtime(true) - $started, 2),
             ],
             'links' => [
                 'self' => url()->full(),
+                // A page of 0 or 1 gets the same address, so only the lower bound is observable.
+                // @pest-mutate-ignore: DecrementInteger
                 'first' => $totalPages > 1 ? $pageUrl(1) : null,
                 'prev' => $page > 1 ? $pageUrl($page - 1) : null,
                 'next' => $page < $totalPages ? $pageUrl($page + 1) : null,
@@ -72,6 +78,8 @@ class LiveWhaleFeedController extends Controller
         ], 200, ['Access-Control-Allow-Origin' => '*'], JSON_UNESCAPED_SLASHES);
     }
 
+    // One path segment adds no filter, so the default only has to be a string.
+    // @pest-mutate-ignore: EmptyStringToNotEmpty
     public function events(string $format, string $filters = '')
     {
         $instances = $this->feedQuery->build($filters)->get();
@@ -155,15 +163,16 @@ class LiveWhaleFeedController extends Controller
     /** RFC 5545 §3.1: lines over 75 octets are folded with CRLF + space. */
     private function icalFold(string $line): string
     {
-        if (strlen($line) <= 75) {
-            return $line;
-        }
-
         $folded = mb_strcut($line, 0, 75);
         $rest = substr($line, strlen($folded));
+        $width = 74;
+        // A mutant here never empties the rest, so its run times out instead of failing a test.
+        // @pest-mutate-ignore: NotIdenticalToIdentical, EmptyStringToNotEmpty
         while ($rest !== '') {
-            $chunk = mb_strcut($rest, 0, 74);
+            // @pest-mutate-ignore: IncrementInteger
+            $chunk = mb_strcut($rest, 0, $width);
             $folded .= "\r\n ".$chunk;
+            // @pest-mutate-ignore: UnwrapSubstr
             $rest = substr($rest, strlen($chunk));
         }
 

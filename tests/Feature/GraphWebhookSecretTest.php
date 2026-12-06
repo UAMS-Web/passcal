@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore passcal
+
 use App\Models\Group;
 use App\Models\LinkedCalendar;
 use Illuminate\Queue\CallQueuedClosure;
@@ -56,6 +58,50 @@ it('ignores a notification without the shared secret', function (): void {
         ->assertStatus(202);
     $this->postJson('/webhooks/graph', graphNotification(['clientState' => ['shared-secret']]))
         ->assertStatus(202);
+
+    Bus::assertNothingDispatched();
+});
+
+it('keeps reading notifications after one it does not trust', function (): void {
+    config(['passcal.graph.webhook_secret' => 'shared-secret']);
+
+    $this->postJson('/webhooks/graph', ['value' => [
+        ['subscriptionId' => 'sub-1', 'clientState' => 'guess'],
+        ['subscriptionId' => 'sub-1', 'clientState' => 'shared-secret'],
+    ]])->assertStatus(202);
+
+    Bus::assertDispatchedAfterResponse(CallQueuedClosure::class);
+});
+
+it('does nothing for a trusted notification that names no known calendar', function (array $fields): void {
+    config(['passcal.graph.webhook_secret' => 'shared-secret']);
+
+    $this->postJson('/webhooks/graph', ['value' => [$fields + ['clientState' => 'shared-secret']]])
+        ->assertStatus(202);
+
+    Bus::assertNothingDispatched();
+})->with([
+    'an unknown subscription' => [['subscriptionId' => 'sub-unknown']],
+    'no subscription' => [[]],
+]);
+
+it('does not resync an inactive calendar', function (): void {
+    config(['passcal.graph.webhook_secret' => 'shared-secret']);
+    LinkedCalendar::query()->update(['is_active' => false]);
+
+    $this->postJson('/webhooks/graph', graphNotification(['clientState' => 'shared-secret']))
+        ->assertStatus(202);
+
+    Bus::assertNothingDispatched();
+});
+
+it('echoes the validation token as plain text', function (): void {
+    config(['passcal.graph.webhook_secret' => 'shared-secret']);
+
+    $this->post('/webhooks/graph?validationToken=abc123')
+        ->assertOk()
+        ->assertSee('abc123')
+        ->assertHeader('Content-Type', 'text/plain; charset=utf-8');
 
     Bus::assertNothingDispatched();
 });
