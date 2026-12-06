@@ -171,26 +171,26 @@ beforeEach(function (): void {
 });
 
 /** @param array<string, mixed> $row */
-function lw(string $table, array $row): void
+function importerRow(string $table, array $row): void
 {
     DB::connection('livewhale')->table($table)->insert($row);
 }
 
-function lwGroup(int $id = 1, string $zone = 'UTC'): void
+function importerGroup(int $id = 1, string $zone = 'UTC'): void
 {
-    lw('groups', ['id' => $id, 'fullname' => "G{$id}", 'directory' => "https://calendar.uams.edu/g{$id}/", 'timezone' => $zone]);
+    importerRow('groups', ['id' => $id, 'fullname' => "G{$id}", 'directory' => "https://calendar.uams.edu/g{$id}/", 'timezone' => $zone]);
 }
 
 /** @param array<string, mixed> $row */
-function lwEvent(int $id, array $row = []): void
+function importerEvent(int $id, array $row = []): void
 {
-    lw('events', array_merge([
+    importerRow('events', array_merge([
         'id' => $id, 'gid' => 1, 'date_dt' => '2027-03-12 18:00:00', 'date_created' => '2027-01-01 00:00:00', 'last_modified' => '2027-03-01 00:00:00',
     ], $row));
 }
 
 /** @return array{int, list<string>} */
-function runImport(bool $fresh = false): array
+function runImporter(bool $fresh = false): array
 {
     $status = Artisan::call('passcal:import-livewhale', $fresh ? ['--fresh' => true] : []);
 
@@ -198,10 +198,10 @@ function runImport(bool $fresh = false): array
 }
 
 it('imports groups and keeps the path of the directory as the slug', function (): void {
-    lw('groups', ['id' => 1, 'fullname' => 'Outreach &amp; Engagement', 'fullname_public' => 'Public &amp; Open', 'directory' => 'https://calendar.uams.edu/get-healthy-uams/', 'timezone' => 'America/New_York', 'is_excluded' => 1]);
-    lw('groups', ['id' => 2, 'fullname' => 'No Directory', 'fullname_public' => null, 'directory' => null, 'timezone' => null]);
+    importerRow('groups', ['id' => 1, 'fullname' => 'Outreach &amp; Engagement', 'fullname_public' => 'Public &amp; Open', 'directory' => 'https://calendar.uams.edu/get-healthy-uams/', 'timezone' => 'America/New_York', 'is_excluded' => 1]);
+    importerRow('groups', ['id' => 2, 'fullname' => 'No Directory', 'fullname_public' => null, 'directory' => null, 'timezone' => null]);
 
-    [$status, $lines] = runImport();
+    [$status, $lines] = runImporter();
     $first = Group::where('lw_id', 1)->sole();
     $second = Group::where('lw_id', 2)->sole();
 
@@ -217,14 +217,14 @@ it('imports groups and keeps the path of the directory as the slug', function ()
 });
 
 it('suffixes a slug another group already holds, and updates a group on a second run', function (): void {
-    lw('groups', ['id' => 1, 'fullname' => 'One', 'directory' => 'https://calendar.uams.edu/same/']);
-    lw('groups', ['id' => 2, 'fullname' => 'Two', 'directory' => 'https://calendar.uams.edu/same/']);
-    runImport();
+    importerRow('groups', ['id' => 1, 'fullname' => 'One', 'directory' => 'https://calendar.uams.edu/same/']);
+    importerRow('groups', ['id' => 2, 'fullname' => 'Two', 'directory' => 'https://calendar.uams.edu/same/']);
+    runImporter();
 
     expect(Group::orderBy('lw_id')->pluck('slug')->all())->toBe(['same', 'same-2']);
 
     DB::connection('livewhale')->table('groups')->where('id', 1)->update(['fullname' => 'One renamed']);
-    runImport();
+    runImporter();
 
     expect(Group::count())->toBe(2)
         ->and(Group::where('lw_id', 1)->value('name'))->toBe('One renamed')
@@ -233,19 +233,19 @@ it('suffixes a slug another group already holds, and updates a group on a second
 
 it('imports users with a role from their permission flags and a membership in each group they may use', function (): void {
     foreach ([1, 2, 3] as $gid) {
-        lwGroup($gid);
+        importerGroup($gid);
     }
     foreach ([[10, 'core_admin'], [11, 'core_approval'], [12, 'core_publish'], [13, 'core_edit'], [14, 'core_admin']] as [$uid, $flag]) {
-        lw('users_settings', ['uid' => $uid, 'name' => $flag, 'value' => $uid === 14 ? '0' : '1']);
+        importerRow('users_settings', ['uid' => $uid, 'name' => $flag, 'value' => $uid === 14 ? '0' : '1']);
     }
-    lw('users_settings', ['uid' => 13, 'name' => 'other_flag', 'value' => '1']);
-    lw('users', ['id' => 10, 'username' => 'adm', 'firstname' => 'Ada', 'lastname' => 'Min', 'email' => 'ada@uams.test', 'gid' => 1, 'switch_groups' => '2|3']);
-    lw('users', ['id' => 11, 'username' => 'cur', 'firstname' => 'Cy', 'lastname' => null, 'email' => 'cy@uams.test', 'gid' => 1, 'switch_groups' => '2,99']);
-    lw('users', ['id' => 12, 'username' => 'pub', 'firstname' => null, 'lastname' => null, 'email' => null, 'gid' => 2, 'switch_groups' => null]);
-    lw('users', ['id' => 13, 'username' => 'edt', 'firstname' => 'Ed', 'lastname' => 'It', 'email' => 'ed@uams.test', 'gid' => 3, 'switch_groups' => '3']);
-    lw('users', ['id' => 14, 'username' => 'off', 'firstname' => 'Off', 'lastname' => 'Flag', 'email' => 'off@uams.test', 'gid' => 99, 'switch_groups' => null]);
+    importerRow('users_settings', ['uid' => 13, 'name' => 'other_flag', 'value' => '1']);
+    importerRow('users', ['id' => 10, 'username' => 'adm', 'firstname' => 'Ada', 'lastname' => 'Min', 'email' => 'ada@uams.test', 'gid' => 1, 'switch_groups' => '2|3']);
+    importerRow('users', ['id' => 11, 'username' => 'cur', 'firstname' => 'Cy', 'lastname' => null, 'email' => 'cy@uams.test', 'gid' => 1, 'switch_groups' => '2,99']);
+    importerRow('users', ['id' => 12, 'username' => 'pub', 'firstname' => null, 'lastname' => null, 'email' => null, 'gid' => 2, 'switch_groups' => null]);
+    importerRow('users', ['id' => 13, 'username' => 'edt', 'firstname' => 'Ed', 'lastname' => 'It', 'email' => 'ed@uams.test', 'gid' => 3, 'switch_groups' => '3']);
+    importerRow('users', ['id' => 14, 'username' => 'off', 'firstname' => 'Off', 'lastname' => 'Flag', 'email' => 'off@uams.test', 'gid' => 99, 'switch_groups' => null]);
 
-    [, $lines] = runImport();
+    [, $lines] = runImporter();
     $roles = fn (int $lw): array => User::where('lw_id', $lw)->sole()->groups
         ->mapWithKeys(fn ($g): array => [$g->lw_id => $g->pivot->role])->sortKeys()->all();
 
@@ -262,9 +262,9 @@ it('imports users with a role from their permission flags and a membership in ea
 });
 
 it('gives each imported user a different random password', function (): void {
-    lw('users', ['id' => 10, 'username' => 'a', 'email' => 'a@uams.test']);
-    lw('users', ['id' => 11, 'username' => 'b', 'email' => 'b@uams.test']);
-    runImport();
+    importerRow('users', ['id' => 10, 'username' => 'a', 'email' => 'a@uams.test']);
+    importerRow('users', ['id' => 11, 'username' => 'b', 'email' => 'b@uams.test']);
+    runImporter();
     [$a, $b] = User::orderBy('lw_id')->pluck('password')->all();
 
     expect($a)->not->toBe($b)
@@ -272,23 +272,23 @@ it('gives each imported user a different random password', function (): void {
 });
 
 it('suffixes the email of a second account that shares one', function (): void {
-    lw('users', ['id' => 10, 'username' => 'a', 'email' => 'same@uams.test']);
-    lw('users', ['id' => 11, 'username' => 'b', 'email' => 'same@uams.test']);
-    runImport();
+    importerRow('users', ['id' => 10, 'username' => 'a', 'email' => 'same@uams.test']);
+    importerRow('users', ['id' => 11, 'username' => 'b', 'email' => 'same@uams.test']);
+    runImporter();
 
     expect(User::orderBy('lw_id')->pluck('email')->all())->toBe(['same@uams.test', 'same+lw11@uams.test']);
 });
 
 it('imports event types by dimension, tags with their group, and decodes titles', function (): void {
-    lwGroup();
-    lw('events_categories', ['id' => 1, 'title' => '  Health &amp; Wellness ', 'type' => 1, 'is_starred' => 1]);
-    lw('events_categories', ['id' => 2, 'title' => 'Staff', 'type' => 2]);
-    lw('events_categories', ['id' => 3, 'title' => 'Main', 'type' => 3]);
-    lw('events_categories', ['id' => 4, 'title' => 'Other', 'type' => 9]);
-    lw('tags', ['id' => 1, 'title' => ' Sleep &amp; Rest ', 'gid' => 1, 'is_starred' => 1]);
-    lw('tags', ['id' => 2, 'title' => 'Global', 'gid' => 99]);
+    importerGroup();
+    importerRow('events_categories', ['id' => 1, 'title' => '  Health &amp; Wellness ', 'type' => 1, 'is_starred' => 1]);
+    importerRow('events_categories', ['id' => 2, 'title' => 'Staff', 'type' => 2]);
+    importerRow('events_categories', ['id' => 3, 'title' => 'Main', 'type' => 3]);
+    importerRow('events_categories', ['id' => 4, 'title' => 'Other', 'type' => 9]);
+    importerRow('tags', ['id' => 1, 'title' => ' Sleep &amp; Rest ', 'gid' => 1, 'is_starred' => 1]);
+    importerRow('tags', ['id' => 2, 'title' => 'Global', 'gid' => 99]);
 
-    [, $lines] = runImport();
+    [, $lines] = runImporter();
 
     expect($lines)->toContain('Event types: 4')
         ->and($lines)->toContain('Tags: 2')
@@ -301,11 +301,11 @@ it('imports event types by dimension, tags with their group, and decodes titles'
 });
 
 it('imports only the preset places up front and reads blank coordinates as none', function (): void {
-    lw('places', ['id' => 1, 'title' => ' Hall &amp; Annex ', 'latitude' => '34.7465', 'longitude' => '-92.2896', 'is_preset' => 1, 'requires_reservation' => 1, 'reservation_instructions' => 'Call ahead']);
-    lw('places', ['id' => 2, 'title' => 'Blank', 'latitude' => '0', 'longitude' => '', 'is_preset' => 1]);
-    lw('places', ['id' => 3, 'title' => 'Ad hoc', 'is_preset' => 0]);
+    importerRow('places', ['id' => 1, 'title' => ' Hall &amp; Annex ', 'latitude' => '34.7465', 'longitude' => '-92.2896', 'is_preset' => 1, 'requires_reservation' => 1, 'reservation_instructions' => 'Call ahead']);
+    importerRow('places', ['id' => 2, 'title' => 'Blank', 'latitude' => '0', 'longitude' => '', 'is_preset' => 1]);
+    importerRow('places', ['id' => 3, 'title' => 'Ad hoc', 'is_preset' => 0]);
 
-    [, $lines] = runImport();
+    [, $lines] = runImporter();
 
     expect($lines)->toContain('Preset places: 2')
         ->and(Place::orderBy('lw_id')->get()->map(fn ($p): array => [$p->title, $p->latitude, $p->longitude, $p->is_preset, $p->requires_reservation, $p->reservation_instructions])->all())->toBe([
@@ -314,11 +314,11 @@ it('imports only the preset places up front and reads blank coordinates as none'
 });
 
 it('imports images with their group and flags', function (): void {
-    lwGroup();
-    lw('images', ['id' => 1, 'gid' => 1, 'filename' => 'pic', 'extension' => 'png', 'alt' => 'A pic', 'caption' => 'Cap', 'credit' => 'Me', 'is_decoration' => 1, 'hash' => 'abc']);
-    lw('images', ['id' => 2, 'gid' => 99, 'filename' => 'two', 'extension' => 'jpg']);
+    importerGroup();
+    importerRow('images', ['id' => 1, 'gid' => 1, 'filename' => 'pic', 'extension' => 'png', 'alt' => 'A pic', 'caption' => 'Cap', 'credit' => 'Me', 'is_decoration' => 1, 'hash' => 'abc']);
+    importerRow('images', ['id' => 2, 'gid' => 99, 'filename' => 'two', 'extension' => 'jpg']);
 
-    [, $lines] = runImport();
+    [, $lines] = runImporter();
 
     expect($lines)->toContain('Images: 2')
         ->and(Image::orderBy('lw_id')->get()->map(fn ($i): array => [$i->filename, $i->extension, $i->alt, $i->caption, $i->credit, $i->is_decorative, $i->hash, $i->group_id === null ? null : Group::find($i->group_id)->lw_id])->all())->toBe([
@@ -327,11 +327,11 @@ it('imports images with their group and flags', function (): void {
 });
 
 it('keeps widget ids and decodes saved settings, or keeps the raw text when it cannot', function (): void {
-    lwGroup();
-    lw('widgets', ['id' => 55, 'gid' => 1, 'title' => 'Up &amp; Coming', 'name' => 'Up &amp; Name', 'type' => 'events', 'args' => serialize(['max' => '5', 'tag' => 'a']), 'syntax' => '<xml/>', 'date_created' => '2026-01-01 00:00:00', 'last_modified' => '2026-02-01 00:00:00']);
-    lw('widgets', ['id' => 56, 'gid' => 99, 'title' => 'Broken', 'args' => 'not serialized']);
+    importerGroup();
+    importerRow('widgets', ['id' => 55, 'gid' => 1, 'title' => 'Up &amp; Coming', 'name' => 'Up &amp; Name', 'type' => 'events', 'args' => serialize(['max' => '5', 'tag' => 'a']), 'syntax' => '<xml/>', 'date_created' => '2026-01-01 00:00:00', 'last_modified' => '2026-02-01 00:00:00']);
+    importerRow('widgets', ['id' => 56, 'gid' => 99, 'title' => 'Broken', 'args' => 'not serialized']);
 
-    [, $lines] = runImport();
+    [, $lines] = runImporter();
     $first = DB::table('widgets')->where('id', 55)->first();
     $second = DB::table('widgets')->where('id', 56)->first();
 
@@ -344,13 +344,13 @@ it('keeps widget ids and decodes saved settings, or keeps the raw text when it c
 });
 
 it('imports live subscriptions as linked calendars and skips the defunct host', function (): void {
-    lwGroup();
-    lw('events_subscriptions', ['id' => 1, 'status' => 1, 'url' => 'https://feeds.test/a.ics?x=1&amp;y=2', 'gid' => 1, 'title' => 'Feed &amp; One', 'last_refreshed' => '2027-02-01 00:00:00']);
-    lw('events_subscriptions', ['id' => 2, 'status' => 1, 'url' => 'https://cal.uams.edu/export', 'gid' => 1, 'title' => 'Dead']);
-    lw('events_subscriptions', ['id' => 3, 'status' => 0, 'url' => 'https://feeds.test/off.ics', 'gid' => 1, 'title' => 'Off']);
-    lw('events_subscriptions', ['id' => 4, 'status' => 1, 'url' => 'https://feeds.test/b.ics', 'gid' => 99, 'title' => 'No group']);
+    importerGroup();
+    importerRow('events_subscriptions', ['id' => 1, 'status' => 1, 'url' => 'https://feeds.test/a.ics?x=1&amp;y=2', 'gid' => 1, 'title' => 'Feed &amp; One', 'last_refreshed' => '2027-02-01 00:00:00']);
+    importerRow('events_subscriptions', ['id' => 2, 'status' => 1, 'url' => 'https://cal.uams.edu/export', 'gid' => 1, 'title' => 'Dead']);
+    importerRow('events_subscriptions', ['id' => 3, 'status' => 0, 'url' => 'https://feeds.test/off.ics', 'gid' => 1, 'title' => 'Off']);
+    importerRow('events_subscriptions', ['id' => 4, 'status' => 1, 'url' => 'https://feeds.test/b.ics', 'gid' => 99, 'title' => 'No group']);
 
-    [, $lines] = runImport();
+    [, $lines] = runImporter();
     $calendars = LinkedCalendar::orderBy('lw_id')->get();
 
     expect($lines)->toContain('Linked calendars: 2 imported, 1 dead (cal.uams.edu) skipped')
@@ -362,8 +362,8 @@ it('imports live subscriptions as linked calendars and skips the defunct host', 
 });
 
 it('imports a single event with everything it carries', function (): void {
-    lwGroup(1, 'America/Chicago');
-    lwEvent(500, [
+    importerGroup(1, 'America/Chicago');
+    importerEvent(500, [
         'title' => 'Talk &amp; Tea', 'summary' => 'Sum', 'description' => '<p>Body &amp; more</p>', 'url' => 'https://uams.test/x', 'visibility' => 3,
         'date_dt' => '2027-03-12 18:00:00', 'date2_dt' => '2027-03-12 19:30:00', 'timezone' => 'America/New_York', 'is_all_day' => 1, 'is_multi_day' => 1,
         'location' => 'Room &amp; Hall', 'cost' => 'Free', 'contact_info' => '<p>Call</p>', 'is_online' => 1, 'online_type' => 2, 'online_url' => 'https://meet.test',
@@ -372,7 +372,7 @@ it('imports a single event with everything it carries', function (): void {
         'is_canceled' => 1, 'date_created' => '2027-01-01 08:00:00', 'last_modified' => '2027-03-01 09:00:00',
     ]);
 
-    [, $lines] = runImport();
+    [, $lines] = runImporter();
     $event = Event::sole();
 
     expect($lines)->toContain('Events: 1 singles + 0 series (1 LiveWhale rows)')
@@ -401,9 +401,9 @@ it('imports a single event with everything it carries', function (): void {
 });
 
 it('maps status and visibility codes', function (int $status, int $visibility, string $state, string $shown): void {
-    lwGroup();
-    lwEvent(1, ['status' => $status, 'visibility' => $visibility]);
-    runImport();
+    importerGroup();
+    importerEvent(1, ['status' => $status, 'visibility' => $visibility]);
+    runImporter();
 
     expect(Event::sole()->only(['status', 'visibility']))->toBe(['status' => $state, 'visibility' => $shown]);
 })->with([
@@ -415,19 +415,19 @@ it('maps status and visibility codes', function (int $status, int $visibility, s
 ]);
 
 it('leaves out events that are neither published nor hidden', function (): void {
-    lwGroup();
-    lwEvent(1, ['status' => 0]);
-    lwEvent(2, ['status' => 3]);
-    lwEvent(3, ['status' => 1]);
-    runImport();
+    importerGroup();
+    importerEvent(1, ['status' => 0]);
+    importerEvent(2, ['status' => 3]);
+    importerEvent(3, ['status' => 1]);
+    runImporter();
 
     expect(Event::pluck('lw_id')->all())->toBe([3]);
 });
 
 it('puts an event in the first group when its own is unknown, and defaults the zone', function (): void {
-    lwGroup();
-    lwEvent(1, ['gid' => 99, 'timezone' => null]);
-    runImport();
+    importerGroup();
+    importerEvent(1, ['gid' => 99, 'timezone' => null]);
+    runImporter();
     $event = Event::sole();
 
     expect($event->group->lw_id)->toBe(1)
@@ -435,26 +435,26 @@ it('puts an event in the first group when its own is unknown, and defaults the z
 });
 
 it('links tags, types, images and one place to an event, and strips the id from the slug', function (): void {
-    lwGroup();
-    lw('tags', ['id' => 1, 'title' => 'a']);
-    lw('tags', ['id' => 2, 'title' => 'b']);
-    lw('events_categories', ['id' => 1, 'title' => 'Talk', 'type' => 1]);
-    lw('images', ['id' => 1, 'filename' => 'one', 'extension' => 'png']);
-    lw('images', ['id' => 2, 'filename' => 'two', 'extension' => 'png']);
-    lw('places', ['id' => 7, 'title' => 'Room', 'latitude' => '1.5', 'longitude' => '2.5', 'is_preset' => 0]);
+    importerGroup();
+    importerRow('tags', ['id' => 1, 'title' => 'a']);
+    importerRow('tags', ['id' => 2, 'title' => 'b']);
+    importerRow('events_categories', ['id' => 1, 'title' => 'Talk', 'type' => 1]);
+    importerRow('images', ['id' => 1, 'filename' => 'one', 'extension' => 'png']);
+    importerRow('images', ['id' => 2, 'filename' => 'two', 'extension' => 'png']);
+    importerRow('places', ['id' => 7, 'title' => 'Room', 'latitude' => '1.5', 'longitude' => '2.5', 'is_preset' => 0]);
     foreach ([1, 2, 99] as $tag) {
-        lw('tags2any', ['id1' => $tag, 'id2' => 10, 'type' => 'events']);
+        importerRow('tags2any', ['id1' => $tag, 'id2' => 10, 'type' => 'events']);
     }
-    lw('tags2any', ['id1' => 2, 'id2' => 11, 'type' => 'other']);
-    lw('events_categories2any', ['id1' => 1, 'id2' => 10, 'type' => 'events']);
-    lw('images2any', ['id1' => 2, 'id2' => 10, 'type' => 'events']);
-    lw('images2any', ['id1' => 1, 'id2' => 10, 'type' => 'events']);
-    lw('places2any', ['id1' => 7, 'id2' => 10, 'type' => 'events']);
-    lw('slugs', ['pid' => 10, 'type' => 'events', 'slug' => '10-online-mindfulness']);
-    lw('slugs', ['pid' => 11, 'type' => 'other', 'slug' => '11-wrong']);
-    lwEvent(10);
-    lwEvent(11, ['date_dt' => '2027-03-13 18:00:00']);
-    runImport();
+    importerRow('tags2any', ['id1' => 2, 'id2' => 11, 'type' => 'other']);
+    importerRow('events_categories2any', ['id1' => 1, 'id2' => 10, 'type' => 'events']);
+    importerRow('images2any', ['id1' => 2, 'id2' => 10, 'type' => 'events']);
+    importerRow('images2any', ['id1' => 1, 'id2' => 10, 'type' => 'events']);
+    importerRow('places2any', ['id1' => 7, 'id2' => 10, 'type' => 'events']);
+    importerRow('slugs', ['pid' => 10, 'type' => 'events', 'slug' => '10-online-mindfulness']);
+    importerRow('slugs', ['pid' => 11, 'type' => 'other', 'slug' => '11-wrong']);
+    importerEvent(10);
+    importerEvent(11, ['date_dt' => '2027-03-13 18:00:00']);
+    runImporter();
     $event = Event::where('lw_id', 10)->sole();
     $other = Event::where('lw_id', 11)->sole();
 
@@ -468,15 +468,15 @@ it('links tags, types, images and one place to an event, and strips the id from 
 });
 
 it('leaves an event without a place when the place is unknown or has no title, and shares a place between events', function (): void {
-    lwGroup();
-    lw('places', ['id' => 7, 'title' => 'Room', 'latitude' => '1.5', 'longitude' => '2.5']);
-    lw('places', ['id' => 8, 'title' => ' room ', 'latitude' => '1.500001', 'longitude' => '2.5']);
-    lw('places', ['id' => 9, 'title' => '  ']);
+    importerGroup();
+    importerRow('places', ['id' => 7, 'title' => 'Room', 'latitude' => '1.5', 'longitude' => '2.5']);
+    importerRow('places', ['id' => 8, 'title' => ' room ', 'latitude' => '1.500001', 'longitude' => '2.5']);
+    importerRow('places', ['id' => 9, 'title' => '  ']);
     foreach ([[7, 10], [8, 11], [9, 12], [123, 13]] as [$place, $event]) {
-        lw('places2any', ['id1' => $place, 'id2' => $event, 'type' => 'events']);
-        lwEvent($event, ['date_dt' => '2027-03-1'.($event - 10).' 18:00:00']);
+        importerRow('places2any', ['id1' => $place, 'id2' => $event, 'type' => 'events']);
+        importerEvent($event, ['date_dt' => '2027-03-1'.($event - 10).' 18:00:00']);
     }
-    runImport();
+    runImporter();
     $places = Event::orderBy('lw_id')->pluck('place_id', 'lw_id')->all();
 
     expect($places[10])->not->toBeNull()
@@ -487,23 +487,23 @@ it('leaves an event without a place when the place is unknown or has no title, a
 });
 
 it('reuses a preset place for an event that names it', function (): void {
-    lwGroup();
-    lw('places', ['id' => 7, 'title' => 'Hall', 'latitude' => '1.5', 'longitude' => '2.5', 'is_preset' => 1]);
-    lw('places2any', ['id1' => 7, 'id2' => 10, 'type' => 'events']);
-    lwEvent(10);
-    runImport();
+    importerGroup();
+    importerRow('places', ['id' => 7, 'title' => 'Hall', 'latitude' => '1.5', 'longitude' => '2.5', 'is_preset' => 1]);
+    importerRow('places2any', ['id1' => 7, 'id2' => 10, 'type' => 'events']);
+    importerEvent(10);
+    runImporter();
 
     expect(Place::count())->toBe(1)
         ->and(Event::sole()->place->is_preset)->toBeTrue();
 });
 
 it('imports a clean repeating series as a rule, and keeps every occurrence as an instance', function (): void {
-    lwGroup();
+    importerGroup();
     foreach ([1 => '2027-03-12', 2 => '2027-03-13', 3 => '2027-03-14'] as $id => $day) {
-        lwEvent($id, ['eid' => 'series-a', 'date_dt' => "{$day} 18:00:00", 'date2_dt' => "{$day} 19:00:00", 'timezone' => 'UTC', 'repeats' => 1, 'repeats_occurrences' => 3, 'title' => 'Daily']);
+        importerEvent($id, ['eid' => 'series-a', 'date_dt' => "{$day} 18:00:00", 'date2_dt' => "{$day} 19:00:00", 'timezone' => 'UTC', 'repeats' => 1, 'repeats_occurrences' => 3, 'title' => 'Daily']);
     }
 
-    [, $lines] = runImport();
+    [, $lines] = runImporter();
     $event = Event::sole();
 
     expect($lines)->toContain('Events: 0 singles + 1 series (3 LiveWhale rows)')
@@ -515,12 +515,12 @@ it('imports a clean repeating series as a rule, and keeps every occurrence as an
 });
 
 it('records an occurrence an editor deleted as an exception to the rule', function (): void {
-    lwGroup();
+    importerGroup();
     foreach ([1 => '2027-03-12', 3 => '2027-03-14'] as $id => $day) {
-        lwEvent($id, ['eid' => 'series-b', 'date_dt' => "{$day} 18:00:00", 'timezone' => 'UTC', 'repeats' => 1, 'repeats_occurrences' => 3]);
+        importerEvent($id, ['eid' => 'series-b', 'date_dt' => "{$day} 18:00:00", 'timezone' => 'UTC', 'repeats' => 1, 'repeats_occurrences' => 3]);
     }
 
-    [, $lines] = runImport();
+    [, $lines] = runImporter();
     $event = Event::sole();
 
     expect($lines)->toContain('Series recurrence: 0 clean RRULEs, 1 RRULE+EXDATE, 0 RDATE fallbacks')
@@ -529,11 +529,11 @@ it('records an occurrence an editor deleted as an exception to the rule', functi
 });
 
 it('falls back to an explicit date list when a series does not fit its rule', function (): void {
-    lwGroup();
-    lwEvent(1, ['eid' => 'series-c', 'date_dt' => '2027-03-12 18:00:00', 'date2_dt' => '2027-03-12 19:00:00', 'timezone' => 'UTC', 'repeats' => 1, 'repeats_occurrences' => 3]);
-    lwEvent(2, ['eid' => 'series-c', 'date_dt' => '2027-03-20 18:00:00', 'date2_dt' => null, 'timezone' => 'UTC', 'repeats' => 1, 'repeats_occurrences' => 3]);
+    importerGroup();
+    importerEvent(1, ['eid' => 'series-c', 'date_dt' => '2027-03-12 18:00:00', 'date2_dt' => '2027-03-12 19:00:00', 'timezone' => 'UTC', 'repeats' => 1, 'repeats_occurrences' => 3]);
+    importerEvent(2, ['eid' => 'series-c', 'date_dt' => '2027-03-20 18:00:00', 'date2_dt' => null, 'timezone' => 'UTC', 'repeats' => 1, 'repeats_occurrences' => 3]);
 
-    [, $lines] = runImport();
+    [, $lines] = runImporter();
     $event = Event::sole();
 
     expect($lines)->toContain('Series recurrence: 0 clean RRULEs, 0 RRULE+EXDATE, 1 RDATE fallbacks')
@@ -545,11 +545,11 @@ it('falls back to an explicit date list when a series does not fit its rule', fu
 });
 
 it('uses an explicit date list for a series with no rule, in the zone of the event', function (): void {
-    lwGroup();
-    lwEvent(1, ['eid' => 'series-d', 'date_dt' => '2027-03-12 18:00:00', 'date2_dt' => '2027-03-12 19:00:00', 'repeats' => 0]);
-    lwEvent(2, ['eid' => 'series-d', 'date_dt' => '2027-03-05 18:00:00', 'date2_dt' => '2027-03-05 19:00:00', 'repeats' => 0]);
+    importerGroup();
+    importerEvent(1, ['eid' => 'series-d', 'date_dt' => '2027-03-12 18:00:00', 'date2_dt' => '2027-03-12 19:00:00', 'repeats' => 0]);
+    importerEvent(2, ['eid' => 'series-d', 'date_dt' => '2027-03-05 18:00:00', 'date2_dt' => '2027-03-05 19:00:00', 'repeats' => 0]);
 
-    runImport();
+    runImporter();
     $event = Event::sole();
 
     expect($event->recurrence)->toBe('rdate')
@@ -561,23 +561,23 @@ it('uses an explicit date list for a series with no rule, in the zone of the eve
 });
 
 it('marks a series canceled only when every occurrence is', function (): void {
-    lwGroup();
-    lwEvent(1, ['eid' => 'one', 'date_dt' => '2027-03-12 18:00:00', 'is_canceled' => 1]);
-    lwEvent(2, ['eid' => 'one', 'date_dt' => '2027-03-13 18:00:00', 'is_canceled' => 0]);
-    lwEvent(3, ['eid' => 'two', 'date_dt' => '2027-03-14 18:00:00', 'is_canceled' => 1]);
-    lwEvent(4, ['eid' => 'two', 'date_dt' => '2027-03-15 18:00:00', 'is_canceled' => 1]);
-    runImport();
+    importerGroup();
+    importerEvent(1, ['eid' => 'one', 'date_dt' => '2027-03-12 18:00:00', 'is_canceled' => 1]);
+    importerEvent(2, ['eid' => 'one', 'date_dt' => '2027-03-13 18:00:00', 'is_canceled' => 0]);
+    importerEvent(3, ['eid' => 'two', 'date_dt' => '2027-03-14 18:00:00', 'is_canceled' => 1]);
+    importerEvent(4, ['eid' => 'two', 'date_dt' => '2027-03-15 18:00:00', 'is_canceled' => 1]);
+    runImporter();
 
     expect(Event::orderBy('lw_eid')->pluck('is_canceled', 'lw_eid')->all())->toBe(['one' => false, 'two' => true])
         ->and(Event::where('lw_eid', 'one')->sole()->instances()->orderBy('starts_at')->pluck('is_canceled')->all())->toBe([true, false]);
 });
 
 it('updates an event in place on a second run and rebuilds its instances', function (): void {
-    lwGroup();
-    lwEvent(1, ['title' => 'First']);
-    runImport();
+    importerGroup();
+    importerEvent(1, ['title' => 'First']);
+    runImporter();
     DB::connection('livewhale')->table('events')->where('id', 1)->update(['title' => 'Renamed', 'date_dt' => '2027-03-13 18:00:00']);
-    runImport();
+    runImporter();
 
     expect(Event::count())->toBe(1)
         ->and(Event::sole()->title)->toBe('Renamed')
@@ -586,13 +586,13 @@ it('updates an event in place on a second run and rebuilds its instances', funct
 });
 
 it('archives registrations and ties them to the event of the occurrence', function (): void {
-    lwGroup();
-    lwEvent(500);
-    lw('events_registrations', ['id' => 1, 'pid' => 500, 'firstname' => 'Ann', 'lastname' => 'Lee', 'email' => 'ann@test.test', 'phone' => '555', 'attending' => 2, 'is_cancelled' => 1, 'is_waitlisted' => 1, 'custom_fields' => 'raw', 'comments_by_registrant' => 'Hi', 'date_created' => '2027-02-01 10:00:00']);
-    lw('events_registrations', ['id' => 2, 'pid' => 999, 'firstname' => 'Bo']);
+    importerGroup();
+    importerEvent(500);
+    importerRow('events_registrations', ['id' => 1, 'pid' => 500, 'firstname' => 'Ann', 'lastname' => 'Lee', 'email' => 'ann@test.test', 'phone' => '555', 'attending' => 2, 'is_cancelled' => 1, 'is_waitlisted' => 1, 'custom_fields' => 'raw', 'comments_by_registrant' => 'Hi', 'date_created' => '2027-02-01 10:00:00']);
+    importerRow('events_registrations', ['id' => 2, 'pid' => 999, 'firstname' => 'Bo']);
 
-    [, $lines] = runImport();
-    runImport();
+    [, $lines] = runImporter();
+    runImporter();
     $archive = DB::table('registration_archives')->orderBy('lw_id')->get();
 
     expect($lines)->toContain('Registration archive: 2')
@@ -603,11 +603,11 @@ it('archives registrations and ties them to the event of the occurrence', functi
 });
 
 it('records a finished run with the date of the newest change it read', function (): void {
-    lwGroup();
-    lwEvent(1, ['last_modified' => '2027-03-01 09:00:00']);
-    lwEvent(2, ['date_dt' => '2027-03-13 18:00:00', 'last_modified' => '2027-03-09 09:00:00']);
-    lwEvent(3, ['date_dt' => '2027-03-14 18:00:00', 'last_modified' => '2027-04-01 09:00:00']);
-    runImport();
+    importerGroup();
+    importerEvent(1, ['last_modified' => '2027-03-01 09:00:00']);
+    importerEvent(2, ['date_dt' => '2027-03-13 18:00:00', 'last_modified' => '2027-03-09 09:00:00']);
+    importerEvent(3, ['date_dt' => '2027-03-14 18:00:00', 'last_modified' => '2027-04-01 09:00:00']);
+    runImporter();
     $run = DB::table('import_runs')->sole();
 
     expect($run->started_at)->toBe('2027-03-10 12:00:00')
@@ -618,7 +618,7 @@ it('records a finished run with the date of the newest change it read', function
 it('leaves a run unfinished when the import fails part way', function (): void {
     Schema::connection('livewhale')->drop('groups');
 
-    expect(fn (): array => runImport())->toThrow(Exception::class);
+    expect(fn (): array => runImporter())->toThrow(Exception::class);
 
     expect(DB::table('import_runs')->sole()->completed_at)->toBeNull();
 });
@@ -628,9 +628,9 @@ it('truncates what it imported before a fresh import and keeps users that were n
     User::create(['name' => 'Imported', 'email' => 'imported@test.test', 'password' => 'x', 'lw_id' => 888]);
     User::create(['name' => 'Local', 'email' => 'local@test.test', 'password' => 'x']);
     Tag::create(['title' => 'old']);
-    lw('groups', ['id' => 1, 'fullname' => 'New', 'directory' => 'https://calendar.uams.edu/new/']);
+    importerRow('groups', ['id' => 1, 'fullname' => 'New', 'directory' => 'https://calendar.uams.edu/new/']);
 
-    [, $lines] = runImport(fresh: true);
+    [, $lines] = runImporter(fresh: true);
 
     expect($lines)->toContain('Truncated PassCal tables.')
         ->and(Group::pluck('name')->all())->toBe(['New'])
@@ -641,8 +641,8 @@ it('truncates what it imported before a fresh import and keeps users that were n
 
 it('keeps the earlier import runs on a fresh import', function (): void {
     DB::table('import_runs')->insert(['started_at' => '2027-01-01 00:00:00', 'completed_at' => '2027-01-01 00:01:00']);
-    lwGroup();
-    runImport(fresh: true);
+    importerGroup();
+    runImporter(fresh: true);
 
     expect(DB::table('import_runs')->count())->toBe(2);
 });
