@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore passcal heroicon
+// cspell:ignore passcal heroicon firstname lastname waitlisted waitlist
 
 use App\Filament\Resources\Registrations\RegistrationResource;
 use App\Models\Event;

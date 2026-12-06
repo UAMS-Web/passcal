@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore passcal
+
 namespace App\Filament\Resources\LinkedCalendars\Schemas;
 
 use App\Models\LinkedCalendar;

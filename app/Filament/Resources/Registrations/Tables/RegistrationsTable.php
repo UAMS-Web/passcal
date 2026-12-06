@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore firstname lastname waitlisted heroicon waitlist
+
 namespace App\Filament\Resources\Registrations\Tables;
 
 use App\Models\Registration;

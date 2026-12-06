@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore passcal heroicon
+// cspell:ignore passcal heroicon Dont
 
 use App\Filament\Resources\LinkedCalendars\LinkedCalendarResource;
 use App\Models\Group;

@@ -6,6 +6,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore livewhale Toggleable
+
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\User;
@@ -96,7 +98,7 @@ function actingAsPanelAdmin(): User
  */
 function actionNames(array $actions): array
 {
-    return array_values(array_map(fn (object $action): string => class_basename($action), $actions));
+    return array_values(array_map(class_basename(...), $actions));
 }
 
 /**

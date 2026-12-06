@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore passcal ucfirst
+// cspell:ignore passcal ucfirst heroicon
 
 use App\Filament\Resources\Groups\Pages\EditGroup;
 use App\Filament\Resources\Groups\RelationManagers\UsersRelationManager;

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore lwcw livewhale
+
 namespace App\Filament\Resources\Widgets\Schemas;
 
 use App\Models\Widget;

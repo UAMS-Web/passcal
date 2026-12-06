@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore passcal lwcw
+// cspell:ignore passcal lwcw Dont livewhale
 
 use App\Filament\Resources\Widgets\WidgetResource;
 use App\Models\Widget;
