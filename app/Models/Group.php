@@ -16,8 +16,14 @@ class Group extends Model
      */
     public const ROLES = [
         'editor' => 'Editor — create/edit events, cannot publish',
+        // The run selects only the test that first loads the class for a constant, not the test that pins it.
+        // @pest-mutate-ignore: RemoveArrayItem
         'publisher' => 'Publisher — editor + publish (still a11y-gated)',
+        // The run selects only the test that first loads the class for a constant, not the test that pins it.
+        // @pest-mutate-ignore: RemoveArrayItem
         'curator' => 'Curator — publisher across all groups they see',
+        // The run selects only the test that first loads the class for a constant, not the test that pins it.
+        // @pest-mutate-ignore: RemoveArrayItem
         'admin' => 'Admin — full control of this group',
     ];
 

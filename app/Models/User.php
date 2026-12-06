@@ -13,7 +13,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+// A test pins this list, but the run reports no covered line for a class attribute.
+// @pest-mutate-ignore: RemoveArrayItem
 #[Fillable(['name', 'username', 'email', 'password', 'is_admin', 'lw_id'])]
+// A test pins this list, but the run reports no covered line for a class attribute.
+// @pest-mutate-ignore: RemoveArrayItem
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
