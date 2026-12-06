@@ -106,6 +106,8 @@ class CalendarController extends Controller
         // @pest-mutate-ignore: SmallerOrEqualToSmaller
         while ($cursor <= $gridEnd) {
             $week = [];
+            // A mutant here never moves the cursor past the grid, so its run times out instead of failing a test.
+            // @pest-mutate-ignore: PostIncrementToPostDecrement, ForAlwaysFalse, SmallerToGreaterOrEqual
             for ($d = 0; $d < 7; $d++) {
                 $week[] = $cursor;
                 $cursor = $cursor->addDay();

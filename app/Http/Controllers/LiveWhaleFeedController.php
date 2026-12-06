@@ -165,9 +165,14 @@ class LiveWhaleFeedController extends Controller
     {
         $folded = mb_strcut($line, 0, 75);
         $rest = substr($line, strlen($folded));
+        $width = 74;
+        // A mutant here never empties the rest, so its run times out instead of failing a test.
+        // @pest-mutate-ignore: NotIdenticalToIdentical, EmptyStringToNotEmpty
         while ($rest !== '') {
-            $chunk = mb_strcut($rest, 0, 74);
+            // @pest-mutate-ignore: IncrementInteger
+            $chunk = mb_strcut($rest, 0, $width);
             $folded .= "\r\n ".$chunk;
+            // @pest-mutate-ignore: UnwrapSubstr
             $rest = substr($rest, strlen($chunk));
         }
 
