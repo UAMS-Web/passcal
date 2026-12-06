@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore webcal vevent passcal
+// cspell:ignore webcal vevent passcal VCALENDAR PRODID DTSTART DTEND FMTTYPE RRULE
 
 use App\Models\LinkedCalendar;
 use App\Services\Sync\ExternalEvent;
@@ -67,7 +67,7 @@ it('gives up on a feed that keeps failing, after two tries', function (): void {
     Sleep::fake();
     Http::fake(['*' => Http::response('', 500)]);
 
-    expect(fn () => (new IcsProvider)->fetch(new LinkedCalendar(['url' => 'https://feeds.test/a.ics']), CarbonImmutable::parse('2027-01-01'), CarbonImmutable::parse('2027-12-31')))
+    expect(fn (): array => (new IcsProvider)->fetch(new LinkedCalendar(['url' => 'https://feeds.test/a.ics']), CarbonImmutable::parse('2027-01-01'), CarbonImmutable::parse('2027-12-31')))
         ->toThrow(RequestException::class);
     Http::assertSentCount(2);
 });

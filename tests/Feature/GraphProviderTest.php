@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore passcal calendarView odata nextLink seriesMasterId isAllDay isCancelled onlineMeeting joinUrl webLink
+// cspell:ignore passcal calendarView odata nextLink seriesMasterId isAllDay isCancelled onlineMeeting joinUrl webLink microsoftonline
 
 use App\Models\LinkedCalendar;
 use App\Services\Sync\ExternalEvent;
@@ -104,7 +104,7 @@ it('signs in with the client credentials and reuses the token for under 50 minut
             'scope' => 'https://graph.microsoft.com/.default', 'grant_type' => 'client_credentials',
         ]);
 
-    $fetch = fn () => (new GraphProvider)->fetch(new LinkedCalendar(['url' => 'a@uams.test']), CarbonImmutable::now(), CarbonImmutable::now()->addDay());
+    $fetch = fn (): array => (new GraphProvider)->fetch(new LinkedCalendar(['url' => 'a@uams.test']), CarbonImmutable::now(), CarbonImmutable::now()->addDay());
     $fetch();
     $this->travelTo('2027-03-10 12:49:50');
     $fetch();
@@ -120,7 +120,7 @@ it('signs in with the client credentials and reuses the token for under 50 minut
 it('stops when the token cannot be had', function (): void {
     Http::fake(['login.microsoftonline.com/*' => Http::response('', 401)]);
 
-    expect(fn () => (new GraphProvider)->fetch(new LinkedCalendar(['url' => 'a@uams.test']), CarbonImmutable::now(), CarbonImmutable::now()->addDay()))
+    expect(fn (): array => (new GraphProvider)->fetch(new LinkedCalendar(['url' => 'a@uams.test']), CarbonImmutable::now(), CarbonImmutable::now()->addDay()))
         ->toThrow(RequestException::class);
 });
 
@@ -130,7 +130,7 @@ it('stops when the calendar cannot be read', function (): void {
         'graph.microsoft.com/*' => Http::response('', 403),
     ]);
 
-    expect(fn () => (new GraphProvider)->fetch(new LinkedCalendar(['url' => 'a@uams.test']), CarbonImmutable::now(), CarbonImmutable::now()->addDay()))
+    expect(fn (): array => (new GraphProvider)->fetch(new LinkedCalendar(['url' => 'a@uams.test']), CarbonImmutable::now(), CarbonImmutable::now()->addDay()))
         ->toThrow(RequestException::class);
 });
 
@@ -146,6 +146,7 @@ it('follows the link to the next page until there is none', function (): void {
     $urls = Http::recorded(fn (Request $request): bool => str_contains($request->url(), 'graph.microsoft.com'))->map(fn (array $pair): string => $pair[0]->url())->all();
 
     expect($urls)->toHaveCount(3)
+        // The link carries the paging token, so it is requested as it came.
         ->and($urls)->toContain('https://graph.microsoft.com/v1.0/next-page?skip=1', 'https://graph.microsoft.com/v1.0/next-page?skip=2');
 });
 

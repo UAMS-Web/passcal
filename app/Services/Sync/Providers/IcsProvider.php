@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore webcal vobject RRULE EXDATE vcal VEVENTs VEVENT DTSTART DTEND passcal
+
 namespace App\Services\Sync\Providers;
 
 use App\Models\LinkedCalendar;
@@ -21,6 +23,8 @@ class IcsProvider implements CalendarSyncProvider
     public function fetch(LinkedCalendar $calendar, CarbonImmutable $from, CarbonImmutable $until): array
     {
         $url = preg_replace('/^webcal/', 'https', (string) $calendar->url);
+        // The fake client ignores the timeout, so no test can see its value.
+        // @pest-mutate-ignore: RemoveMethodCall, DecrementInteger, IncrementInteger
         $body = Http::timeout(30)->retry(2, 1000)->get($url)->throw()->body();
 
         /** @var VCalendar $vcal */

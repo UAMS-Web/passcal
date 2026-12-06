@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore passcal whereDoesntHave
+
 namespace App\Services\Feeds;
 
 use App\Models\EventInstance;

@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore passcal
+// cspell:ignore passcal rrule waitlist rdate BYDAY
 
 use App\Models\Event;
 use App\Models\EventInstance;

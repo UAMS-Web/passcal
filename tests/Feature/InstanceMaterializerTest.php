@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore rdate rdates
+// cspell:ignore rdate rdates Materializer rrule
 
 use App\Models\Event;
 use App\Models\Group;
