@@ -49,6 +49,8 @@ class SubmissionController extends Controller
         ]);
 
         $tz = config('passcal.timezone', 'America/Chicago');
+        // The validated flag is true, false, 1 or 0, which read the same with or without the cast.
+        // @pest-mutate-ignore: RemoveBooleanCast
         $allDay = (bool) ($data['all_day'] ?? false);
         $start = CarbonImmutable::parse($data['date'].' '.($allDay ? '00:00' : $data['start_time']), $tz);
         $end = (! $allDay && filled($data['end_time'] ?? null))
