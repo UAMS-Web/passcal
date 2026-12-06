@@ -237,7 +237,7 @@ it('answers not found for a feed format it does not write', function (): void {
 it('serves the v2 envelope with the fields asked for, trimmed and without blanks', function (): void {
     lwEvent('Seen');
 
-    $meta = $this->get('/live/json/v2/events/response_fields/title%2C%20url%20%2C%2C')
+    $meta = $this->get('/live/json/v2/events/response_fields/title%2C%20%2C%2Curl%20%2C')
         ->assertOk()->assertHeader('Access-Control-Allow-Origin', '*')->json('meta');
 
     expect($meta['response_fields'])->toBe(['title', 'url'])
@@ -246,7 +246,7 @@ it('serves the v2 envelope with the fields asked for, trimmed and without blanks
         ->and($meta['per_page'])->toBe(100)
         ->and($meta['page'])->toBe(1)
         ->and($meta['total_pages'])->toBe(1)
-        ->and($meta['response_time'])->toBeFloat()->toBeLessThan(5.0);
+        ->and($meta['response_time'])->toBeNumeric()->toBeGreaterThanOrEqual(0)->toBeLessThan(5);
 });
 
 it('serves no response fields unless they are asked for', function (): void {
@@ -296,6 +296,23 @@ it('reports one empty page when nothing matches, and nothing past the last page'
     $this->get('/live/json/v2/events/group/Nobody')->assertJsonPath('meta.total_results', 0)->assertJsonPath('meta.total_pages', 1)
         ->assertJsonPath('links.first', null)->assertJsonPath('links.last', null)->assertJsonPath('data', []);
     $this->get('/live/json/v2/events?page=9')->assertJsonPath('meta.page', 9)->assertJsonPath('data', []);
+});
+
+it('links the pages of the v2 feed without any filter', function (): void {
+    $event = lwEvent('Event 0');
+    foreach (range(1, 100) as $n) {
+        $event->instances()->create(['starts_at' => now()->addDays($n)]);
+    }
+
+    $links = $this->get('/live/json/v2/events?page=2')->assertJsonPath('meta.total_pages', 2)->json('links');
+
+    expect($links)->toBe([
+        'self' => url('/live/json/v2/events?page=2'),
+        'first' => url('/live/json/v2/events'),
+        'prev' => url('/live/json/v2/events'),
+        'next' => null,
+        'last' => url('/live/json/v2/events?page=2'),
+    ]);
 });
 
 it('keeps the filters in the page links', function (): void {

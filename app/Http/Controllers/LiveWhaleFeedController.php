@@ -41,7 +41,7 @@ class LiveWhaleFeedController extends Controller
 
         $query = $this->feedQuery->build($filters)->limit(PHP_INT_MAX);
         $perPage = $this->feedQuery->max;
-        $page = max(1, (int) $request->query('page', 1));
+        $page = max(1, (int) $request->query('page'));
         $total = (clone $query)->toBase()->getCountForPagination();
         $totalPages = max(1, (int) ceil($total / $perPage));
 
@@ -67,6 +67,8 @@ class LiveWhaleFeedController extends Controller
             ],
             'links' => [
                 'self' => url()->full(),
+                // A page of 0 or 1 gets the same address, so only the lower bound is observable.
+                // @pest-mutate-ignore: DecrementInteger
                 'first' => $totalPages > 1 ? $pageUrl(1) : null,
                 'prev' => $page > 1 ? $pageUrl($page - 1) : null,
                 'next' => $page < $totalPages ? $pageUrl($page + 1) : null,
@@ -161,10 +163,6 @@ class LiveWhaleFeedController extends Controller
     /** RFC 5545 §3.1: lines over 75 octets are folded with CRLF + space. */
     private function icalFold(string $line): string
     {
-        if (strlen($line) <= 75) {
-            return $line;
-        }
-
         $folded = mb_strcut($line, 0, 75);
         $rest = substr($line, strlen($folded));
         while ($rest !== '') {

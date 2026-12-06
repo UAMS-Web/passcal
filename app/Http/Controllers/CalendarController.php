@@ -129,6 +129,8 @@ class CalendarController extends Controller
         $id = (int) strtok($idSlug, '-');
 
         $instance = EventInstance::where('lw_id', $id)->first();
+        // Null coalescing reads a missing instance's event as null without the operator.
+        // @pest-mutate-ignore: RemoveNullSafeOperator
         $event = $instance?->event
             ?? Event::where('lw_id', $id)->first()
             ?? Event::find($id)

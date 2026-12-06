@@ -11,6 +11,7 @@ declare(strict_types=1);
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Registration;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Mail;
 
 beforeEach(function (): void {
@@ -103,6 +104,30 @@ it('asks for each field in the form', function (string $field, mixed $value): vo
     'comments of 500 characters or fewer' => ['comments', str_repeat('c', 501)],
     'a whole number for the occurrence' => ['instance_id', 'abc'],
 ]);
+
+it('asks for the fields that are required, even when they are left out altogether', function (string $field): void {
+    $event = signupEvent();
+
+    $this->post(signupUrl($event), Arr::except(signupForm(), $field))->assertSessionHasErrors($field);
+
+    expect(Registration::count())->toBe(0);
+})->with(['firstname', 'lastname', 'email', 'attending']);
+
+it('asks for text where text belongs', function (string $field): void {
+    $event = signupEvent();
+
+    $this->post(signupUrl($event), signupForm([$field => ['one']]))->assertSessionHasErrors($field);
+
+    expect(Registration::count())->toBe(0);
+})->with(['firstname', 'lastname', 'phone', 'comments']);
+
+it('takes the optional fields left blank', function (): void {
+    $event = signupEvent();
+
+    $this->post(signupUrl($event), signupForm(['phone' => '', 'comments' => '', 'instance_id' => '']))->assertSessionHasNoErrors();
+
+    expect($event->registrations()->sole()->only(['phone', 'comments']))->toBe(['phone' => null, 'comments' => null]);
+});
 
 it('accepts the longest values the form allows', function (): void {
     $event = signupEvent();

@@ -48,6 +48,26 @@ function calTitles(Collection $days): array
     return $days->flatten(1)->map(fn ($instance): string => $instance->event->title)->values()->all();
 }
 
+/**
+ * Which of the relations are already loaded when the view is about to render, before it can load any itself.
+ *
+ * @param  list<string>  $relations
+ * @param  callable(array<string, mixed>): ?Event  $pick  finds the event in the view data
+ * @return array<string, bool>
+ */
+function calLoadedOnRender(string $view, array $relations, callable $pick, string $path): array
+{
+    $loaded = [];
+    view()->composer($view, function ($composing) use (&$loaded, $relations, $pick): void {
+        $event = $pick($composing->getData());
+        $loaded = collect($relations)->mapWithKeys(fn (string $relation): array => [$relation => $event->relationLoaded($relation)])->all();
+    });
+
+    test()->get($path)->assertOk();
+
+    return $loaded;
+}
+
 it('lists upcoming public events by day, soonest first, leaving out the past', function (): void {
     calEvent('Later', ['starts_at' => now()->addDays(4)->setTime(9, 0)]);
     calEvent('Sooner', ['starts_at' => now()->addDay()->setTime(9, 0)]);
@@ -128,12 +148,8 @@ it('hands the page the lists to filter by, leaving out excluded groups', functio
 it('loads what the listing shows with the events', function (): void {
     calEvent('Shown');
 
-    $event = $this->get('/')->viewData('days')->flatten(1)->first()->event;
-
-    expect($event->relationLoaded('group'))->toBeTrue()
-        ->and($event->relationLoaded('place'))->toBeTrue()
-        ->and($event->relationLoaded('types'))->toBeTrue()
-        ->and($event->relationLoaded('images'))->toBeTrue();
+    expect(calLoadedOnRender('calendar.index', ['group', 'place', 'types', 'images'], fn (array $data): Event => $data['days']->flatten(1)->first()->event, '/'))
+        ->toBe(['group' => true, 'place' => true, 'types' => true, 'images' => true]);
 });
 
 it('shows a Sunday-first month grid with the events in it', function (): void {
@@ -151,8 +167,14 @@ it('shows a Sunday-first month grid with the events in it', function (): void {
         ->and($weeks[0][0]->format('Y-m-d l'))->toBe('2027-02-28 Sunday')
         ->and(end($weeks)[6]->format('Y-m-d l'))->toBe('2027-04-03 Saturday')
         ->and($response->viewData('byDay')->keys()->all())->toBe(['2027-03-10'])
-        ->and($response->viewData('byDay')->flatten(1)->first()->event->relationLoaded('group'))->toBeTrue()
         ->and($response->viewData('group'))->toBeNull();
+});
+
+it('loads the group of each event in the month grid', function (): void {
+    calEvent('In March', ['starts_at' => '2027-03-10 18:00:00']);
+
+    expect(calLoadedOnRender('calendar.month', ['group'], fn (array $data): Event => $data['byDay']->flatten(1)->first()->event, '/?view=month&month=2027-03'))
+        ->toBe(['group' => true]);
 });
 
 it('shows the month for a group on its own page', function (): void {
@@ -235,11 +257,6 @@ it('shows the occurrence the link names, and otherwise the latest past one when 
 it('loads what the event page shows with the event', function (): void {
     $event = calEvent('Loaded');
 
-    $loaded = $this->get('/cal/event/'.$event->id)->viewData('event');
-
-    expect($loaded->relationLoaded('group'))->toBeTrue()
-        ->and($loaded->relationLoaded('place'))->toBeTrue()
-        ->and($loaded->relationLoaded('tags'))->toBeTrue()
-        ->and($loaded->relationLoaded('types'))->toBeTrue()
-        ->and($loaded->relationLoaded('images'))->toBeTrue();
+    expect(calLoadedOnRender('calendar.event', ['group', 'place', 'tags', 'types', 'images'], fn (array $data): Event => $data['event'], '/cal/event/'.$event->id))
+        ->toBe(['group' => true, 'place' => true, 'tags' => true, 'types' => true, 'images' => true]);
 });
