@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
+use Pest\Support\HigherOrderTapProxy;
 use Tests\TestCase;
 
 /*
@@ -91,7 +92,8 @@ function fakeLiveWhale(): void
 function actingAsPanelAdmin(): User
 {
     $admin = User::create(['name' => 'panel-admin', 'email' => 'panel-admin@test.test', 'password' => 'x', 'is_admin' => true]);
-    narrowTo(test(), TestCase::class)->actingAs($admin);
+    // Inside a running test, `test()` returns a proxy that forwards calls to it.
+    narrowTo(test(), HigherOrderTapProxy::class)->actingAs($admin);
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     return $admin;
