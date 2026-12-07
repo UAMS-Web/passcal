@@ -12,6 +12,7 @@ use App\Services\Sync\ExternalEvent;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\Component\VEvent;
 use Sabre\VObject\Reader;
 
 /**
@@ -79,7 +80,7 @@ class IcsProvider implements CalendarSyncProvider
         return $events;
     }
 
-    private function description($vevent): ?string
+    private function description(VEvent $vevent): ?string
     {
         // Google exports HTML in X-ALT-DESC when rich; DESCRIPTION is plain text.
         $alt = $vevent->{'X-ALT-DESC'} ?? null;

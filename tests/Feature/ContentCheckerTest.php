@@ -12,6 +12,7 @@ use App\Services\Accessibility\ContentChecker;
  * - The two string casts: the columns are strings.
  * - The heading level's integer cast: a digit string behaves the same.
  *
+ * @param  array<string, mixed>  $attrs
  * @return string[] the checks that failed, in order
  */
 function contentFailures(array $attrs): array
@@ -22,6 +23,7 @@ function contentFailures(array $attrs): array
     return array_column((new ContentChecker)->check($event)->failures, 'check');
 }
 
+/** @return string[] */
 function descriptionFailures(string $html): array
 {
     return contentFailures(['description' => $html]);

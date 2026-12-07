@@ -34,6 +34,7 @@ beforeEach(function (): void {
  * @param  array<mixed>|string|null  $live
  * @param  array<int, mixed>  $ours  our item by event id, 'down' for no answer or 'error' for a 500
  * @param  array<string, int>  $statuses  local path => status, 0 for unreachable
+ * @param  array<string, mixed>  $asked  each requested URL, with the timeout it was given
  */
 function fakeSites(array|string|null $live = [], array $ours = [], array $statuses = [], array &$asked = [], int $liveStatus = 200): void
 {
@@ -146,6 +147,7 @@ function freshnessLine(): string
     return runCommand('passcal:cutover-check')[1][0];
 }
 
+/** @param  array<string, mixed>  $attributes */
 function upcoming(array $attributes, string $startsAt = '2027-03-01 12:00:00'): void
 {
     consoleEvent($attributes)->instances()->create(['starts_at' => $startsAt]);

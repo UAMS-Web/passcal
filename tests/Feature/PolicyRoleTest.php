@@ -72,13 +72,13 @@ it('lets a global admin with no group list and create', function (string $policy
     [WidgetPolicy::class, 'create'],
 ]);
 
-it('lets a global admin view records with no group', function (string $policy, string $model): void {
-    expect((new $policy)->view(policyUser('admin'), new $model))->toBeTrue();
+it('lets a global admin view records with no group', function (Closure $view): void {
+    expect($view(policyUser('admin')))->toBeTrue();
 })->with([
-    [EventTypePolicy::class, EventType::class],
-    [PlacePolicy::class, Place::class],
-    [TagPolicy::class, Tag::class],
-    [WidgetPolicy::class, Widget::class],
+    'event types' => [fn (User $admin): bool => (new EventTypePolicy)->view($admin, new EventType)],
+    'places' => [fn (User $admin): bool => (new PlacePolicy)->view($admin, new Place)],
+    'tags' => [fn (User $admin): bool => (new TagPolicy)->view($admin, new Tag)],
+    'widgets' => [fn (User $admin): bool => (new WidgetPolicy)->view($admin, new Widget)],
 ]);
 
 it('lets an admin or a curator delete in bulk and manage what has no group', function (string $kind): void {

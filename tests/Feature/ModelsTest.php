@@ -23,27 +23,28 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Models\Widget;
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 
-it('casts each attribute as the model declares', function (string $model, array $casts): void {
-    expect((new $model)->getCasts())->toBe($casts);
+it('casts each attribute as the model declares', function (Model $model, array $casts): void {
+    expect($model->getCasts())->toBe($casts);
 })->with([
-    [Event::class, [
+    [fn (): Event => new Event, [
         'id' => 'int', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'is_all_day' => 'bool', 'is_multi_day' => 'bool',
         'is_online' => 'bool', 'is_starred' => 'bool', 'is_canceled' => 'bool', 'has_registration' => 'bool',
         'has_wait_list' => 'bool', 'rrule_verified' => 'bool', 'rdates' => 'array', 'exdates' => 'array',
         'a11y_report' => 'array', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime',
     ]],
-    [EventInstance::class, ['id' => 'int', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'is_canceled' => 'bool']],
-    [EventType::class, ['id' => 'int', 'is_starred' => 'bool']],
-    [Group::class, ['id' => 'int', 'is_excluded' => 'bool']],
-    [Image::class, ['id' => 'int', 'is_decorative' => 'bool']],
-    [LinkedCalendar::class, ['id' => 'int', 'defaults' => 'array', 'sync_state' => 'array', 'last_refreshed_at' => 'datetime', 'is_active' => 'bool']],
-    [Place::class, ['id' => 'int', 'is_preset' => 'bool', 'requires_reservation' => 'bool']],
-    [RegistrationArchive::class, ['id' => 'int', 'is_cancelled' => 'bool', 'is_waitlisted' => 'bool', 'registered_at' => 'datetime']],
-    [Tag::class, ['id' => 'int', 'is_starred' => 'bool']],
-    [User::class, ['id' => 'int', 'email_verified_at' => 'datetime', 'password' => 'hashed', 'is_admin' => 'bool']],
-    [Widget::class, ['id' => 'int', 'args' => 'array']],
+    [fn (): EventInstance => new EventInstance, ['id' => 'int', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'is_canceled' => 'bool']],
+    [fn (): EventType => new EventType, ['id' => 'int', 'is_starred' => 'bool']],
+    [fn (): Group => new Group, ['id' => 'int', 'is_excluded' => 'bool']],
+    [fn (): Image => new Image, ['id' => 'int', 'is_decorative' => 'bool']],
+    [fn (): LinkedCalendar => new LinkedCalendar, ['id' => 'int', 'defaults' => 'array', 'sync_state' => 'array', 'last_refreshed_at' => 'datetime', 'is_active' => 'bool']],
+    [fn (): Place => new Place, ['id' => 'int', 'is_preset' => 'bool', 'requires_reservation' => 'bool']],
+    [fn (): RegistrationArchive => new RegistrationArchive, ['id' => 'int', 'is_cancelled' => 'bool', 'is_waitlisted' => 'bool', 'registered_at' => 'datetime']],
+    [fn (): Tag => new Tag, ['id' => 'int', 'is_starred' => 'bool']],
+    [fn (): User => new User, ['id' => 'int', 'email_verified_at' => 'datetime', 'password' => 'hashed', 'is_admin' => 'bool']],
+    [fn (): Widget => new Widget, ['id' => 'int', 'args' => 'array']],
 ]);
 
 it('lists the group roles and what each may do', function (): void {

@@ -64,7 +64,10 @@ class V2EventSerializer
 
     public function __construct(private readonly V1EventSerializer $v1) {}
 
-    /** @param list<string> $responseFields requested field groups, or ['all'] */
+    /**
+     * @param  list<string>  $responseFields  requested field groups, or ['all']
+     * @return array<string, mixed>
+     */
     public function serialize(EventInstance $instance, array $responseFields, ?CarbonImmutable $windowStart = null): array
     {
         $full = $this->v1->serialize($instance, $windowStart);

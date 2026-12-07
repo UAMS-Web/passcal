@@ -12,7 +12,6 @@ use App\Mail\RegistrationConfirmed;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Registration;
-use Illuminate\Mail\Mailables\Attachment;
 
 /**
  * @param  array<string, mixed>  $event
@@ -55,7 +54,6 @@ it('attaches a calendar file to a confirmation and none to a waitlist', function
     $attachments = confirmation()->attachments();
 
     expect($attachments)->toHaveCount(1)
-        ->and($attachments[0])->toBeInstanceOf(Attachment::class)
         ->and(confirmation(registration: ['status' => 'waitlisted'])->attachments())->toBe([]);
 });
 

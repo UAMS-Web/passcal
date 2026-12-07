@@ -52,6 +52,10 @@ function v2Instance(?string $endsAt = '2027-01-05 19:00:00', array $attributes =
     return $event->instances()->create(['starts_at' => $event->starts_at, 'ends_at' => $endsAt]);
 }
 
+/**
+ * @param  list<string>  $fields
+ * @return array<string, mixed>
+ */
 function v2Item(array $fields, ?string $endsAt = '2027-01-05 19:00:00'): array
 {
     return app(V2EventSerializer::class)->serialize(v2Instance($endsAt), $fields);

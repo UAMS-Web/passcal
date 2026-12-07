@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
  * Turning fetched events into PassCal events: App\Services\Sync\CalendarSync,
  * with the provider replaced.
  */
+/** @param  array<string, mixed>  $attrs */
 function syncCalendar(array $attrs = []): LinkedCalendar
 {
     $group = Group::firstOrCreate(['slug' => 'g'], ['name' => 'G', 'timezone' => 'America/Chicago']);
@@ -21,7 +22,10 @@ function syncCalendar(array $attrs = []): LinkedCalendar
     return LinkedCalendar::create(array_merge(['group_id' => $group->id, 'title' => 'Feed'], $attrs));
 }
 
-/** @param list<array{0: string, 1: ?string, 2?: bool}> $times UTC start, end, canceled */
+/**
+ * @param  list<array{0: string, 1: ?string, 2?: bool}>  $times  UTC start, end, canceled
+ * @param  array<string, mixed>  $attrs
+ */
 function external(string $uid, array $times = [['2027-01-05 18:00', '2027-01-05 19:00']], array $attrs = []): ExternalEvent
 {
     return new ExternalEvent(...array_merge([
@@ -35,6 +39,7 @@ function external(string $uid, array $times = [['2027-01-05 18:00', '2027-01-05 
     ], $attrs));
 }
 
+/** @return array{synced: int, published: int, queued: int, removed: int} */
 function runSync(LinkedCalendar $calendar, ExternalEvent ...$events): array
 {
     $provider = Mockery::mock(IcsProvider::class);

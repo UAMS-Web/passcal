@@ -61,7 +61,11 @@ function shareSuggestion(): EventSuggestion
     return EventSuggestion::create(['event_id' => shareOrigin()->id, 'to_group_id' => shareGroup('target')->id]);
 }
 
-/** What a copy carries over, in comparable form. */
+/**
+ * What a copy carries over, in comparable form.
+ *
+ * @return array<string, mixed>
+ */
 function sharedContent(Event $event): array
 {
     $event = $event->fresh();
@@ -77,6 +81,7 @@ function sharedContent(Event $event): array
     ];
 }
 
+/** @return array<string, mixed> */
 function expectedContent(Event $origin): array
 {
     // A copy takes the global tags only.

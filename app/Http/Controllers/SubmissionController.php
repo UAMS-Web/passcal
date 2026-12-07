@@ -13,6 +13,7 @@ use App\Services\Accessibility\PublishGate;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 
@@ -30,7 +31,7 @@ class SubmissionController extends Controller
         ]);
     }
 
-    public function store(Request $request, PublishGate $gate)
+    public function store(Request $request, PublishGate $gate): RedirectResponse
     {
         // Honeypot: bots fill the hidden "website" field; humans never see it.
         if (filled($request->input('website'))) {

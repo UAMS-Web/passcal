@@ -18,6 +18,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -45,6 +46,7 @@ function suggestionUser(string $role, string $group): User
     return $user;
 }
 
+/** @return Testable<Component> */
 function suggestionList(): Testable
 {
     return Livewire::test(EventSuggestionResource::getPages()['index']->getPage());

@@ -12,6 +12,10 @@ use App\Services\Accessibility\PublishGate;
  * The LiveWhale-compatible JSON and iCalendar feeds, the widget renderer, the
  * lwcw.js script route, the accessibility publish gate and the event detail page.
  */
+/**
+ * @param  array<string, mixed>  $attrs
+ * @param  array<string, mixed>  $instanceAttrs
+ */
 function feedEvent(array $attrs = [], array $instanceAttrs = []): Event
 {
     $group = Group::firstOrCreate(

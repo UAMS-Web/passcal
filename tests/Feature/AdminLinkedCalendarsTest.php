@@ -18,6 +18,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -35,6 +36,7 @@ function linkedFeed(array $attributes = []): LinkedCalendar
     ], $attributes));
 }
 
+/** @return Testable<Component> */
 function linkedPage(string $page, ?LinkedCalendar $record = null): Testable
 {
     return Livewire::test(

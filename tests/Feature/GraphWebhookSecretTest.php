@@ -24,6 +24,10 @@ beforeEach(function (): void {
     ]);
 });
 
+/**
+ * @param  array<string, mixed>  $fields
+ * @return array{value: list<array<string, mixed>>}
+ */
 function graphNotification(array $fields): array
 {
     return ['value' => [['subscriptionId' => 'sub-1'] + $fields]];

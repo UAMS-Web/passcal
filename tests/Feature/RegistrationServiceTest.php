@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore firstname lastname
+
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Registration;
@@ -17,6 +19,7 @@ use Illuminate\Support\Facades\Mail;
  * Accepted equivalent mutants, each annotated in the class:
  * - The seat total's integer cast: SQLite already returns an integer.
  */
+/** @param  array<string, mixed>  $attrs */
 function rsvpEvent(array $attrs = []): Event
 {
     $group = Group::firstOrCreate(['slug' => 'g'], ['name' => 'G', 'timezone' => 'America/Chicago']);
@@ -36,6 +39,7 @@ function rsvp(Event $event, int $attending, string $status = 'confirmed'): Regis
     ]);
 }
 
+/** @return array{firstname: string, lastname: string, email: string, attending: int} */
 function rsvpData(int $attending = 1): array
 {
     return ['firstname' => 'Pat', 'lastname' => 'Doe', 'email' => 'p@test.test', 'attending' => $attending];

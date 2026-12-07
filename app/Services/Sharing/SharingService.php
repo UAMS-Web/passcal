@@ -109,6 +109,7 @@ class SharingService
         return $copy;
     }
 
+    /** @return array<string, mixed> */
     private function contentFields(Event $origin): array
     {
         return $origin->only([

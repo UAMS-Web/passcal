@@ -23,6 +23,7 @@ function phase4Group(string $slug = 'g'): Group
     return Group::firstOrCreate(['slug' => $slug], ['name' => strtoupper($slug), 'timezone' => 'America/Chicago']);
 }
 
+/** @param  array<string, mixed>  $attrs */
 function phase4Event(array $attrs = []): Event
 {
     $event = Event::create(array_merge([
@@ -181,7 +182,7 @@ it('keeps an ongoing multi-day event in the feed, clamped to today', function ()
     $event->instances()->delete();
     $event->instances()->create(['starts_at' => $event->starts_at, 'ends_at' => $event->ends_at]);
 
-    $item = collect($this->get('/live/json/events')->json())
+    $item = $this->get('/live/json/events')->collect()
         ->firstWhere('title', 'Month Long');
 
     // The ongoing multi-day event must not be missing from the feed.

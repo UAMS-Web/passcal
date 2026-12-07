@@ -20,6 +20,8 @@ use Illuminate\Support\Str;
 class RegistrationService
 {
     /**
+     * @param  array<string, mixed>  $data
+     *
      * @throws RegistrationClosedException|EventFullException
      */
     public function register(Event $event, ?EventInstance $instance, array $data): Registration

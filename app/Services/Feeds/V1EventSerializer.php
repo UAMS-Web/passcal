@@ -8,6 +8,7 @@ namespace App\Services\Feeds;
 
 use App\Models\Event;
 use App\Models\EventInstance;
+use App\Models\Image;
 use Carbon\CarbonImmutable;
 
 /**
@@ -21,6 +22,7 @@ class V1EventSerializer
     /** Offset added to PassCal-native instance ids so they never collide with LiveWhale ids. */
     private const int ID_OFFSET = 10_000_000;
 
+    /** @return array<string, mixed> */
     public function serialize(EventInstance $instance, ?CarbonImmutable $windowStart = null): array
     {
         $event = $instance->event;
@@ -99,13 +101,13 @@ class V1EventSerializer
         ];
     }
 
-    private function bool($value): ?int
+    private function bool(mixed $value): ?int
     {
         return $value ? 1 : null;
     }
 
     /** Structured contact fields compose to an HTML fragment; legacy imported HTML passes through. */
-    private function contactInfo($event): ?string
+    private function contactInfo(Event $event): ?string
     {
         $parts = array_filter([
             filled($event->contact_name) ? e($event->contact_name) : null,
@@ -203,12 +205,12 @@ class V1EventSerializer
         return $event->ends_at ? CarbonImmutable::parse($event->ends_at, 'UTC')->format('Y-m-d H:i:s') : null;
     }
 
-    private function imageUrl($image, $gid): string
+    private function imageUrl(Image $image, int|string|null $gid): string
     {
         return url("/live/image/gid/{$gid}/{$image->filename}.{$image->extension}");
     }
 
-    private function thumbnailHtml($image, $gid): string
+    private function thumbnailHtml(Image $image, int|string|null $gid): string
     {
         $src = e($this->imageUrl($image, $gid));
         // The escape turns a missing alt into an empty string as the cast does.
@@ -218,6 +220,7 @@ class V1EventSerializer
         return "<picture>\n\t<img src=\"{$src}\" alt=\"{$alt}\" loading=\"lazy\"/>\n</picture>\n";
     }
 
+    /** @return list<string>|null */
     private function titles(Event $event, string $dimension): ?array
     {
         $titles = $event->types->where('dimension', $dimension)->pluck('title')->values()->all();

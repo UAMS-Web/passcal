@@ -14,11 +14,12 @@ use App\Services\Registration\RegistrationClosedException;
 use App\Services\Registration\RegistrationService;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class RegistrationController extends Controller
 {
-    public function store(Request $request, Group $group, Event $event, RegistrationService $service)
+    public function store(Request $request, Group $group, Event $event, RegistrationService $service): RedirectResponse
     {
         abort_unless($event->group_id === $group->id, 404);
 
