@@ -9,9 +9,11 @@ declare(strict_types=1);
 // cspell:ignore passcal rrule rdates exdates waitlisted firstname lastname rdate
 
 use App\Models\Event;
+use App\Models\EventImage;
 use App\Models\EventInstance;
 use App\Models\EventType;
 use App\Models\Group;
+use App\Models\GroupUser;
 use App\Models\Image;
 use App\Models\LinkedCalendar;
 use App\Models\Place;
@@ -117,6 +119,7 @@ it('orders the images of an event by position and exposes the position', functio
 
     expect($event->images->pluck('id')->all())->toBe([$first->id, $second->id])
         ->and($event->images->pluck('pivot.position')->all())->toBe([1, 2])
+        ->and($event->images()->first()?->pivot)->toBeInstanceOf(EventImage::class)
         ->and($first->events->pluck('id')->all())->toBe([$event->id]);
 });
 
@@ -146,6 +149,8 @@ it('relates a group to its events, members and linked calendars, with the role o
         ->and($group->users->pluck('id')->all())->toBe([$user->id])
         ->and($group->users()->first()?->pivot->role)->toBe('publisher')
         ->and($user->groups()->first()?->pivot->role)->toBe('publisher')
+        ->and($group->users()->first()?->pivot)->toBeInstanceOf(GroupUser::class)
+        ->and($user->groups()->first()?->pivot)->toBeInstanceOf(GroupUser::class)
         ->and($group->linkedCalendars->pluck('id')->all())->toBe([$calendar->id])
         ->and($calendar->group->is($group))->toBeTrue();
 });
