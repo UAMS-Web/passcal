@@ -50,14 +50,10 @@ class RegistrationConfirmed extends Mailable
     {
         $event = $this->registration->event;
         $start = CarbonImmutable::parse(
-            // The null coalescing reads a missing instance as null with or without the operator.
-            // @pest-mutate-ignore: RemoveNullSafeOperator
-            $this->registration->instance?->starts_at ?? $event->starts_at,
+            $this->registration->instance->starts_at ?? $event->starts_at,
             'UTC',
         );
-        // The null coalescing reads a missing instance as null with or without the operator.
-        // @pest-mutate-ignore: RemoveNullSafeOperator
-        $end = $this->registration->instance?->ends_at ?? $event->ends_at;
+        $end = $this->registration->instance->ends_at ?? $event->ends_at;
 
         $lines = [
             'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PassCal//EN', 'METHOD:PUBLISH',

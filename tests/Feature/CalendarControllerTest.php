@@ -197,8 +197,8 @@ it('falls back to this month when the month asked for is missing or not a month'
 ]);
 
 it('shows an event by its LiveWhale instance id, event id or own id', function (string $path, string $title): void {
-    $byInstance = calEvent('By instance', instance: ['lw_id' => 500]);
-    $byEvent = calEvent('By event', ['lw_id' => 700]);
+    calEvent('By instance', instance: ['lw_id' => 500]);
+    calEvent('By event', ['lw_id' => 700]);
     $byId = calEvent('By id');
 
     $path = str_replace(['{id}'], [(string) $byId->id], $path);
