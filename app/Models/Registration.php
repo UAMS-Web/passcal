@@ -11,11 +11,13 @@ class Registration extends Model
 {
     protected $guarded = [];
 
+    /** @return BelongsTo<Event, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /** @return BelongsTo<EventInstance, $this> */
     public function instance(): BelongsTo
     {
         return $this->belongsTo(EventInstance::class, 'event_instance_id');

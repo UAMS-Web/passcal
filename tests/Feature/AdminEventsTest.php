@@ -15,10 +15,20 @@ use App\Models\Group;
 use App\Models\Place;
 use App\Models\User;
 use App\Services\Accessibility\ContentChecker;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Filament\Notifications\NotificationMailbox;
 use Filament\Schemas\Components\Section;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -105,8 +115,8 @@ it('shows editors and publishers their groups events, and curators and admins al
 
 it('offers list, create and edit screens for events', function (): void {
     expect(array_keys(EventResource::getPages()))->toBe(['index', 'create', 'edit'])
-        ->and(actionNames(eventPage('index')->instance()->getCachedHeaderActions()))->toBe(['CreateAction'])
-        ->and(actionNames(eventPage('edit', consoleEvent())->instance()->getCachedHeaderActions()))->toBe(['DeleteAction']);
+        ->and(actionNames(headerActionsOf(eventPage('index'))))->toBe(['CreateAction'])
+        ->and(actionNames(headerActionsOf(eventPage('edit', consoleEvent()))))->toBe(['DeleteAction']);
 });
 
 it('lists events latest start first, with their status and accessibility status', function (): void {
@@ -116,7 +126,7 @@ it('lists events latest start first, with their status and accessibility status'
     $list = eventPage('index')
         ->assertCanSeeTableRecords([$new, $old], inOrder: true)
         ->assertTableColumnFormattedStateSet('starts_at', 'Mar 2, 2027 1:30pm', $old);
-    $table = $list->instance()->getTable();
+    $table = tableOf($list);
 
     expect(tableShape($table))->toBe([
         'columns' => [
@@ -132,18 +142,18 @@ it('lists events latest start first, with their status and accessibility status'
         'record' => ['Action', 'Action', 'Action', 'EditAction'],
         'toolbar' => [],
     ])
-        ->and($table->getColumn('title')->getCharacterLimit())->toBe(45)
-        ->and($table->getFilter('status')->getOptions())->toBe([
+        ->and(narrowTo($table->getColumn('title'), TextColumn::class)->getCharacterLimit())->toBe(45)
+        ->and(narrowTo($table->getFilter('status'), SelectFilter::class)->getOptions())->toBe([
             'published' => 'Published', 'pending' => 'Pending', 'hidden' => 'Hidden', 'draft' => 'Draft',
         ])
         ->and($table->getFilter('a11y_status')->getLabel())->toBe('A11y status')
-        ->and($table->getFilter('a11y_status')->getOptions())->toBe([
+        ->and(narrowTo($table->getFilter('a11y_status'), SelectFilter::class)->getOptions())->toBe([
             'passed' => 'Passed', 'failed' => 'Failed', 'legacy' => 'Legacy (imported)', 'unchecked' => 'Unchecked',
         ]);
 });
 
 it('colors the list badges', function (string $column, string $state, string $color): void {
-    expect(eventPage('index')->instance()->getTable()->getColumn($column)->getColor($state))->toBe($color);
+    expect(narrowTo(tableOf(eventPage('index'))->getColumn($column), TextColumn::class)->getColor($state))->toBe($color);
 })->with([
     ['recurrence', 'none', 'gray'],
     ['recurrence', 'rrule', 'info'],
@@ -168,10 +178,10 @@ it('offers publishing to those who may, and a re-check for what is published', f
     eventPage('index')->assertTableActionHidden('publish', $draft);
 
     $this->actingAs(eventUser('publisher', $draft->group));
-    $actions = eventPage('index')->assertTableActionVisible('publish', $draft)->instance()->getTable()->getRecordActions();
+    $actions = tableOf(eventPage('index')->assertTableActionVisible('publish', $draft))->getRecordActions();
 
     expect(array_map(
-        fn ($a): array => [$a->getName(), $a->getLabel(), $a->getIcon()],
+        fn (Action|ActionGroup $a): array => [$a->getName(), $a->getLabel(), $a->getIcon()],
         array_slice($actions, 0, 3),
     ))->toBe([
         ['publish', 'Publish', 'heroicon-o-check-circle'],
@@ -220,11 +230,11 @@ it('suggests an event to another group chosen by name', function (): void {
     $art = eventGroup('art', 'Art');
 
     $list = eventPage('index')->mountTableAction('suggest', $event);
-    $select = $list->instance()->getSchema('mountedActionSchema0')->getFlatFields()['group_id'];
+    $select = schemaOf($list, 'mountedActionSchema0')->getFlatFields()['group_id'];
 
     expect($select->getLabel())->toBe('Suggest to')
-        ->and($select->getOptions())->toBe([$art->id => 'Art', $zoo->id => 'Zoology'])
-        ->and($select->isSearchable())->toBeTrue()
+        ->and(narrowTo($select, Select::class)->getOptions())->toBe([$art->id => 'Art', $zoo->id => 'Zoology'])
+        ->and(narrowTo($select, Select::class)->isSearchable())->toBeTrue()
         ->and($select->isRequired())->toBeTrue();
 
     $list->setTableActionData(['group_id' => $zoo->id])->callMountedTableAction();
@@ -271,7 +281,7 @@ it('saves an event that has a time zone outside the two listed', function (): vo
     $page = eventPage('edit', $event)->fillForm(['title' => 'Renamed'])->call('save')->assertHasNoFormErrors();
 
     expect($event->fresh()->title)->toBe('Renamed')->and($event->fresh()->timezone)->toBe('UTC')
-        ->and($page->instance()->form->getFlatFields()['timezone']->getOptions())->toBe([
+        ->and(narrowTo(schemaOf($page)->getFlatFields()['timezone'], Select::class)->getOptions())->toBe([
             'America/Chicago' => 'Central (America/Chicago)', 'America/New_York' => 'Eastern (America/New_York)', 'UTC' => 'UTC',
         ]);
 });
@@ -300,7 +310,7 @@ it('says what to fix after a failing edit, unpublishing a published event', func
 ]);
 
 it('lays out the event form in named sections', function (): void {
-    $form = eventPage('create')->instance()->form;
+    $form = schemaOf(eventPage('create'));
 
     expect(formShape($form))->toBe([
         'title' => 'TextInput Title: required',
@@ -354,43 +364,43 @@ it('limits, formats and explains its fields', function (): void {
         ->assertSee('Supports bold, italic, links, lists, headings, and quotes.')
         ->assertSee('Publishing always re-runs the accessibility checks.')
         ->assertSee('Leave blank to generate from the title.');
-    $f = $page->instance()->form->getFlatFields(withHidden: true);
+    $f = schemaOf($page)->getFlatFields(withHidden: true);
 
-    expect(array_map(fn (string $name): ?int => $f[$name]->getMaxLength(), [
+    expect(array_map(fn (string $name): ?int => narrowTo($f[$name], $name === 'summary' ? Textarea::class : TextInput::class)->getMaxLength(), [
         'title' => 'title', 'summary' => 'summary', 'location_text' => 'location_text', 'contact_name' => 'contact_name',
         'contact_email' => 'contact_email', 'contact_phone' => 'contact_phone', 'cost' => 'cost', 'slug' => 'slug',
     ]))->toBe([
         'title' => 255, 'summary' => 300, 'location_text' => 255, 'contact_name' => 255,
         'contact_email' => 255, 'contact_phone' => 40, 'cost' => 255, 'slug' => 255,
     ])
-        ->and($f['url']->isUrl())->toBeTrue()
-        ->and($f['online_url']->isUrl())->toBeTrue()
-        ->and($f['contact_phone']->isTel())->toBeTrue()
-        ->and($f['summary']->getRows())->toBe(2)
-        ->and($f['starts_at']->hasSeconds())->toBeFalse()
-        ->and($f['ends_at']->hasSeconds())->toBeFalse()
-        ->and($f['registration_opens_at']->hasSeconds())->toBeFalse()
-        ->and($f['registration_closes_at']->hasSeconds())->toBeFalse()
-        ->and($f['group_id']->isSearchable())->toBeTrue()
-        ->and($f['place_id']->isSearchable())->toBeTrue()
-        ->and($f['registration_limit']->getMinValue())->toBe(1)
-        ->and($f['wait_list_limit']->getMinValue())->toBe(1)
-        ->and($f['online_button_label']->getPlaceholder())->toBe('Join online')
-        ->and($f['cost']->getPlaceholder())->toBe('Free')
+        ->and(narrowTo($f['url'], TextInput::class)->isUrl())->toBeTrue()
+        ->and(narrowTo($f['online_url'], TextInput::class)->isUrl())->toBeTrue()
+        ->and(narrowTo($f['contact_phone'], TextInput::class)->isTel())->toBeTrue()
+        ->and(narrowTo($f['summary'], Textarea::class)->getRows())->toBe(2)
+        ->and(narrowTo($f['starts_at'], DateTimePicker::class)->hasSeconds())->toBeFalse()
+        ->and(narrowTo($f['ends_at'], DateTimePicker::class)->hasSeconds())->toBeFalse()
+        ->and(narrowTo($f['registration_opens_at'], DateTimePicker::class)->hasSeconds())->toBeFalse()
+        ->and(narrowTo($f['registration_closes_at'], DateTimePicker::class)->hasSeconds())->toBeFalse()
+        ->and(narrowTo($f['group_id'], Select::class)->isSearchable())->toBeTrue()
+        ->and(narrowTo($f['place_id'], Select::class)->isSearchable())->toBeTrue()
+        ->and(narrowTo($f['registration_limit'], TextInput::class)->getMinValue())->toBe(1)
+        ->and(narrowTo($f['wait_list_limit'], TextInput::class)->getMinValue())->toBe(1)
+        ->and(narrowTo($f['online_button_label'], TextInput::class)->getPlaceholder())->toBe('Join online')
+        ->and(narrowTo($f['cost'], TextInput::class)->getPlaceholder())->toBe('Free')
         ->and($f['cost']->getColumnSpan('lg'))->toBe(2)
-        ->and($f['timezone']->getOptions())->toBe([
+        ->and(narrowTo($f['timezone'], Select::class)->getOptions())->toBe([
             'America/Chicago' => 'Central (America/Chicago)', 'America/New_York' => 'Eastern (America/New_York)',
         ])
-        ->and($f['status']->getOptions())->toBe([
+        ->and(narrowTo($f['status'], Select::class)->getOptions())->toBe([
             'draft' => 'Draft', 'pending' => 'Pending review', 'published' => 'Published', 'hidden' => 'Hidden',
         ])
-        ->and($f['visibility']->getOptions())->toBe([
+        ->and(narrowTo($f['visibility'], Select::class)->getOptions())->toBe([
             'public' => 'Everyone', 'sso' => 'UAMS login required', 'link_only' => 'Direct link only', 'group_only' => 'Group only',
         ])
-        ->and($f['description']->getToolbarButtons())->toBe([
+        ->and(narrowTo($f['description'], RichEditor::class)->getToolbarButtons())->toBe([
             ['bold', 'italic', 'link'], ['h3'], ['bulletList', 'orderedList', 'blockquote'], ['undo', 'redo'],
         ])
-        ->and($f['online_instructions']->getToolbarButtons())->toBe([
+        ->and(narrowTo($f['online_instructions'], RichEditor::class)->getToolbarButtons())->toBe([
             ['bold', 'italic', 'link'], ['bulletList', 'orderedList'], ['undo', 'redo'],
         ]);
 
@@ -399,7 +409,7 @@ it('limits, formats and explains its fields', function (): void {
     }
 
     foreach (['is_all_day', 'is_multi_day', 'is_online', 'is_starred', 'is_canceled', 'has_registration', 'has_wait_list'] as $toggle) {
-        expect($f[$toggle]->isInline())->toBeFalse($toggle);
+        expect(narrowTo($f[$toggle], Toggle::class)->isInline())->toBeFalse($toggle);
     }
 });
 
@@ -407,10 +417,10 @@ it('offers only preset places', function (): void {
     $preset = Place::create(['title' => 'Auditorium', 'is_preset' => true]);
     Place::create(['title' => 'Elsewhere', 'is_preset' => false]);
 
-    $place = eventPage('create')->instance()->form->getFlatFields()['place_id'];
+    $place = schemaOf(eventPage('create'))->getFlatFields()['place_id'];
 
-    expect($place->getSearchResults('i'))->toBe([$preset->id => 'Auditorium'])
-        ->and($place->getSearchResults('Elsewhere'))->toBe([]);
+    expect(narrowTo($place, Select::class)->getSearchResults('i'))->toBe([$preset->id => 'Auditorium'])
+        ->and(narrowTo($place, Select::class)->getSearchResults('Elsewhere'))->toBe([]);
 });
 
 it('shows the online and registration fields only when they apply', function (): void {

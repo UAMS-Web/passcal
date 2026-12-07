@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 
 class Event extends Model
 {
@@ -34,51 +35,61 @@ class Event extends Model
         ];
     }
 
+    /** @return BelongsTo<Group, $this> */
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
     }
 
+    /** @return HasMany<EventInstance, $this> */
     public function instances(): HasMany
     {
         return $this->hasMany(EventInstance::class);
     }
 
+    /** @return BelongsTo<Place, $this> */
     public function place(): BelongsTo
     {
         return $this->belongsTo(Place::class);
     }
 
+    /** @return BelongsToMany<Tag, $this> */
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class);
     }
 
+    /** @return BelongsToMany<EventType, $this> */
     public function types(): BelongsToMany
     {
         return $this->belongsToMany(EventType::class);
     }
 
+    /** @return BelongsToMany<Image, $this, Pivot&object{position: int}> */
     public function images(): BelongsToMany
     {
         return $this->belongsToMany(Image::class)->withPivot('position')->orderByPivot('position');
     }
 
+    /** @return HasMany<Registration, $this> */
     public function registrations(): HasMany
     {
         return $this->hasMany(Registration::class);
     }
 
+    /** @return HasMany<EventSuggestion, $this> */
     public function suggestions(): HasMany
     {
         return $this->hasMany(EventSuggestion::class);
     }
 
+    /** @return BelongsTo<Event, $this> */
     public function origin(): BelongsTo
     {
         return $this->belongsTo(self::class, 'origin_event_id');
     }
 
+    /** @return HasMany<Event, $this> */
     public function linkedCopies(): HasMany
     {
         return $this->hasMany(self::class, 'origin_event_id');

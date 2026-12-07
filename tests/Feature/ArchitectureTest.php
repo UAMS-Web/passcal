@@ -31,9 +31,11 @@ arch('every application file declares strict types')
 it('fails each rule on a known violation', function (Closure $rule): void {
     expect($rule)->toThrow('Expecting');
 })->with([
-    'debugging calls' => [expect(['count'])->not->toBeUsed(...)],
+    // Pest marks OppositeExpectation internal, but `->not` is its documented API.
+    'debugging calls' => [expect(['count'])->not->toBeUsed(...)], // @phpstan-ignore method.internalClass
     'models reaching out' => [fn () => expect('App\Models')->not->toUse('Illuminate\Database')],
     'services reaching out' => [fn () => expect('App\Services')->not->toUse('Illuminate\Support')],
     'controllers reaching out' => [fn () => expect('App\Http')->not->toUse('App\Models')],
-    'strict types' => [expect('App')->not->toUseStrictTypes(...)],
+    // Pest marks OppositeExpectation internal, but `->not` is its documented API.
+    'strict types' => [expect('App')->not->toUseStrictTypes(...)], // @phpstan-ignore method.internalClass
 ]);

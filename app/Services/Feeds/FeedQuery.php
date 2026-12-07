@@ -44,6 +44,7 @@ class FeedQuery
         return $args;
     }
 
+    /** @return Builder<EventInstance> */
     public function build(string $path): Builder
     {
         $args = $this->parseSegments($path);

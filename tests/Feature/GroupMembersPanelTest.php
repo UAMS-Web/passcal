@@ -14,6 +14,9 @@ use App\Filament\Resources\Groups\Pages\EditGroup;
 use App\Filament\Resources\Groups\RelationManagers\UsersRelationManager;
 use App\Models\Group;
 use App\Models\User;
+use Filament\Actions\AttachAction;
+use Filament\Forms\Components\Select;
+use Filament\Tables\Columns\TextColumn;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -55,11 +58,11 @@ it('is shown to global admins and curators only', function (): void {
 
 it('is titled Members and lists name, username, email, role and global admin', function (): void {
     actingAsPanelAdmin();
-    $panel = membersPanel()->instance();
+    $panel = tableOf(membersPanel());
 
     expect(UsersRelationManager::getTitle(membersGroup(), EditGroup::class))->toBe('Members')
         ->and(UsersRelationManager::getIcon(membersGroup(), EditGroup::class))->toBe('heroicon-o-user-group')
-        ->and(tableShape($panel->getTable()))->toBe([
+        ->and(tableShape($panel))->toBe([
             'columns' => [
                 'name' => 'Name: search',
                 'username' => 'Username: search toggle',
@@ -71,7 +74,7 @@ it('is titled Members and lists name, username, email, role and global admin', f
             'record' => ['EditAction', 'DetachAction'],
             'toolbar' => ['BulkActionGroup' => ['DetachBulkAction']],
         ])
-        ->and($panel->getTable()->getRecordTitle(member('editor')))->toBe('m-editor');
+        ->and($panel->getRecordTitle(member('editor')))->toBe('m-editor');
 });
 
 it('shows each member role capitalized, in a color by role', function (string $role, string $label, string $color): void {
@@ -82,7 +85,7 @@ it('shows each member role capitalized, in a color by role', function (string $r
         ->assertTableColumnStateSet('role', $role, $user)
         ->assertTableColumnFormattedStateSet('role', $label, $user);
 
-    expect($panel->instance()->getTable()->getColumn('role')->getColor($role))->toBe($color);
+    expect(narrowTo(tableOf($panel)->getColumn('role'), TextColumn::class)->getColor($role))->toBe($color);
 })->with([
     ['admin', 'Admin', 'danger'],
     ['curator', 'Curator', 'warning'],
@@ -93,12 +96,12 @@ it('shows each member role capitalized, in a color by role', function (string $r
 it('offers to attach a user by name, username or email, as an editor by default', function (): void {
     actingAsPanelAdmin();
     $panel = membersPanel();
-    $headerActions = $panel->instance()->getTable()->getHeaderActions();
+    $headerActions = tableOf($panel)->getHeaderActions();
     $attach = $headerActions[0];
 
     expect(actionNames($headerActions))->toBe(['AttachAction'])
-        ->and($attach->isRecordSelectPreloaded())->toBeTrue()
-        ->and($attach->getRecordSelectSearchColumns())->toBe(['name', 'username', 'email']);
+        ->and(narrowTo($attach, AttachAction::class)->isRecordSelectPreloaded())->toBeTrue()
+        ->and(narrowTo($attach, AttachAction::class)->getRecordSelectSearchColumns())->toBe(['name', 'username', 'email']);
 
     $user = User::create(['name' => 'New', 'email' => 'new@test.test', 'password' => 'x']);
 
@@ -109,12 +112,12 @@ it('offers to attach a user by name, username or email, as an editor by default'
 
     expect(membersGroup()->users()->find($user->id)->pivot->role)->toBe('editor');
 
-    $form = $panel->mountTableAction('attach')->instance()->getSchema('mountedActionSchema0');
+    $form = schemaOf($panel->mountTableAction('attach'), 'mountedActionSchema0');
 
     expect(formShape($form))->toBe([
         'recordId' => 'Select User: required',
         'role' => "Select Role: required default='editor'",
-    ])->and($form->getFlatFields()['role']->getOptions())->toBe(Group::ROLES);
+    ])->and(narrowTo($form->getFlatFields()['role'], Select::class)->getOptions())->toBe(Group::ROLES);
 });
 
 it('changes a role from the row, and requires one', function (): void {
@@ -122,11 +125,11 @@ it('changes a role from the row, and requires one', function (): void {
     $user = member('editor');
     $panel = membersPanel();
 
-    $form = $panel->mountTableAction('edit', $user)->instance()->getSchema('mountedActionSchema0');
+    $form = schemaOf($panel->mountTableAction('edit', $user), 'mountedActionSchema0');
 
-    expect($panel->instance()->getTable()->getRecordActions()[0]->getLabel())->toBe('Change role')
+    expect(tableOf($panel)->getRecordActions()[0]->getLabel())->toBe('Change role')
         ->and(formShape($form))->toBe(['role' => "Select Role: required default='editor'"])
-        ->and($form->getFlatFields()['role']->getOptions())->toBe(Group::ROLES);
+        ->and(narrowTo($form->getFlatFields()['role'], Select::class)->getOptions())->toBe(Group::ROLES);
 
     $panel->setTableActionData(['role' => 'publisher'])->callMountedTableAction()->assertHasNoTableActionErrors();
 

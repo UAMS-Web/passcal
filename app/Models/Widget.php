@@ -16,6 +16,7 @@ class Widget extends Model
         return ['args' => 'array'];
     }
 
+    /** @return BelongsTo<Group, $this> */
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);

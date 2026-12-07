@@ -19,6 +19,7 @@ use App\Models\Registration;
 use App\Models\Tag;
 use App\Models\User;
 use App\Models\Widget;
+use Filament\Forms\Components\Select;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Features\SupportTesting\Testable;
@@ -108,9 +109,10 @@ it('does not let an editor publish from the create or edit form', function (): v
 it('offers an editor no published status and a publisher one', function (): void {
     $this->actingAs(scopeUser('editor'));
     $own = scopeGroup('own')->id;
-    $options = fn (): array => array_keys(scopePage(EventResource::class, 'create')
-        ->fillForm(['group_id' => $own])
-        ->instance()->form->getFlatFields()['status']->getOptions());
+    $options = fn (): array => array_keys(narrowTo(schemaOf(
+        scopePage(EventResource::class, 'create')
+            ->fillForm(['group_id' => $own])
+    )->getFlatFields()['status'], Select::class)->getOptions());
 
     expect($options())->toBe(['draft', 'pending', 'hidden']);
 
@@ -145,8 +147,9 @@ it('lets an editor keep an event that is already published when saving other cha
 });
 
 it('lists only the groups a member may write to, and every group for an administrator', function (): void {
-    $groups = fn (): array => array_values(scopePage(EventResource::class, 'create')
-        ->instance()->form->getFlatFields()['group_id']->getSearchResults(''));
+    $groups = fn (): array => array_values(narrowTo(schemaOf(
+        scopePage(EventResource::class, 'create')
+    )->getFlatFields()['group_id'], Select::class)->getSearchResults(''));
 
     $this->actingAs(scopeUser('editor'));
     expect($groups())->toBe(['own']);
@@ -209,8 +212,9 @@ it('does not let an editor move a registration onto another groups event', funct
 
     expect($registration->fresh()->event_id)->toBe($own->id);
 
-    $choices = scopePage(RegistrationResource::class, 'edit', $registration->id)
-        ->instance()->form->getFlatFields()['event_id']->getSearchResults('');
+    $choices = narrowTo(schemaOf(
+        scopePage(RegistrationResource::class, 'edit', $registration->id)
+    )->getFlatFields()['event_id'], Select::class)->getSearchResults('');
 
     expect(array_values($choices))->toBe(['Seminar']);
 });

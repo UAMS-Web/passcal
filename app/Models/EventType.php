@@ -16,6 +16,7 @@ class EventType extends Model
         return ['is_starred' => 'bool'];
     }
 
+    /** @return BelongsToMany<Event, $this> */
     public function events(): BelongsToMany
     {
         return $this->belongsToMany(Event::class);
