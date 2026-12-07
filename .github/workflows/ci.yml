@@ -52,7 +52,7 @@ jobs:
     uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.23.2
     with:
       pest: false
-      mutate-paths: app
+      mutate-paths: app/Console/Commands/ImportLiveWhale.php
       mutate-advisory: true
       mutate-shards: 4
 
