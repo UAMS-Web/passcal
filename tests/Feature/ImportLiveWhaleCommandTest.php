@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\Widget;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -763,4 +764,59 @@ it('empties every table it imports into on a fresh import', function (): void {
     runImporter(fresh: true);
 
     expect(array_values(array_filter($tables, fn (string $table): bool => DB::table($table)->exists())))->toBe([]);
+});
+
+it('refuses to start while another import holds the lock, and imports nothing', function (): void {
+    importerGroup();
+    $lock = Cache::lock('passcal:import-livewhale', 60);
+    expect($lock->get())->toBeTrue();
+
+    [$status, $lines] = runImporter();
+    $lock->release();
+
+    expect($status)->toBe(1)
+        ->and($lines)->toBe(['Another import is running; not starting a second one.'])
+        ->and(Group::count())->toBe(0)
+        ->and(DB::table('import_runs')->count())->toBe(0);
+});
+
+it('names the run in progress when it refuses to start', function (): void {
+    $id = DB::table('import_runs')->insertGetId(['started_at' => '2027-03-10 11:00:00']);
+    DB::table('import_runs')->insert(['started_at' => '2027-03-01 11:00:00', 'completed_at' => '2027-03-01 11:30:00']);
+    $lock = Cache::lock('passcal:import-livewhale', 60);
+    $lock->get();
+
+    [$status, $lines] = runImporter(fresh: true);
+    $lock->release();
+
+    expect($status)->toBe(1)
+        ->and($lines)->toBe(["Import run {$id}, started 2027-03-10 11:00:00, is still in progress; not starting a second one."]);
+});
+
+it('releases the lock when an import finishes', function (): void {
+    importerGroup();
+    runImporter();
+    $lock = Cache::lock('passcal:import-livewhale', 60);
+
+    expect($lock->get())->toBeTrue();
+    $lock->release();
+});
+
+it('releases the lock when an import fails', function (): void {
+    Schema::connection('livewhale')->drop('groups');
+
+    expect(fn (): array => runImporter())->toThrow(Exception::class);
+
+    $lock = Cache::lock('passcal:import-livewhale', 60);
+
+    expect($lock->get())->toBeTrue();
+    $lock->release();
+});
+
+it('holds the lock for four hours', function (): void {
+    importerGroup();
+    Cache::spy();
+    runImporter();
+
+    Cache::shouldHaveReceived('lock')->with('passcal:import-livewhale', 14400)->once();
 });
