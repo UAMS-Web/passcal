@@ -60,7 +60,7 @@ parameters:
     # from 0 upward (see the code-quality skill), then raise it by one per
     # change as findings are fixed, until `max`. Lowering it is a deliberate,
     # argued change, not a quiet edit to get a red run green.
-    level: 0
+    level: 1
 
     # PLACEHOLDER: first-party PHP. Include tests at the same level as app/:
     # test bugs (broken mocks, wrong-typed fixtures, dead assertions calling
@@ -89,3 +89,8 @@ parameters:
     # pattern. Unmatched entries fail the run (`reportUnmatchedIgnoredErrors`
     # defaults to true), so a stale ignore reds rather than rots.
     ignoreErrors: []
+
+    # Read each model's casts() method, so a cast attribute has its cast type (Carbon for
+    # `datetime`, array for `array`) rather than its column type. Larastan's default leaves
+    # it off, which typed the event's array and datetime attributes as strings.
+    parseModelCastsMethod: true

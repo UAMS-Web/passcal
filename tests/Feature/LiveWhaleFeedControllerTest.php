@@ -198,7 +198,7 @@ it('lists the 15 soonest events in the RSS feed', function (): void {
 
 it('writes an RSS item with the LiveWhale fields', function (): void {
     config(['app.name' => 'PassCal & Co']);
-    $event = lwEvent('Tea & cake', ['description' => '<p>Come <b>along</b> & eat</p>', 'is_all_day' => true], ['lw_id' => 77]);
+    lwEvent('Tea & cake', ['description' => '<p>Come <b>along</b> & eat</p>', 'is_all_day' => true], ['lw_id' => 77]);
     $url = e(url('/feed/event/77-tea-cake'));
 
     $xml = $this->get('/live/rss/events')->getContent();
@@ -215,7 +215,6 @@ it('writes an RSS item with the LiveWhale fields', function (): void {
         .'<livewhale:timezone>America/Chicago</livewhale:timezone><livewhale:all_day>1</livewhale:all_day></item>'
         .'</channel></rss>',
     );
-    expect($event->id)->toBeInt();
 });
 
 it('writes an RSS item for an event with no description, id or all-day flag', function (): void {
