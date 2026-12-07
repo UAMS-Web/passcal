@@ -178,3 +178,25 @@ it('exports the listed registrations as CSV, named for the day', function (): vo
             '',
         ]));
 });
+
+it('creates a registration from the admin form with a cancel token of its own', function (): void {
+    actingAsPanelAdmin();
+    $event = consoleEvent(['has_registration' => true]);
+    $create = fn (string $email): Testable => Livewire::test(RegistrationResource::getPages()['create']->getPage())
+        ->fillForm([
+            'event_id' => $event->id, 'firstname' => 'Ada', 'lastname' => 'Lovelace', 'email' => $email,
+            'attending' => 2, 'status' => 'waitlisted',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $create('ada@test.test');
+    $create('ada2@test.test');
+
+    $first = Registration::where('email', 'ada@test.test')->sole();
+    $second = Registration::where('email', 'ada2@test.test')->sole();
+
+    expect(strlen((string) $first->cancel_token))->toBe(40)
+        ->and($first->cancel_token)->not->toBe($second->cancel_token)
+        ->and($first->only(['event_id', 'attending', 'status']))->toBe(['event_id' => $event->id, 'attending' => 2, 'status' => 'waitlisted']);
+});
