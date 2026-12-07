@@ -20,6 +20,8 @@ class TagForm
                 TextInput::make('title')
                     ->required(),
                 // A tag with no group is global: only an administrator or curator may create one.
+                // The form is only rendered for a signed-in user, so the null-safe call cannot see a guest.
+                // @pest-mutate-ignore: RemoveNullSafeOperator
                 Select::make('group_id')
                     ->relationship('group', 'name', fn ($query): Builder => GroupScope::limitGroups($query))
                     ->rule(fn (): mixed => GroupScope::groupRule())

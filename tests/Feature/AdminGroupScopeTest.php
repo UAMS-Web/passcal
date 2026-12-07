@@ -12,12 +12,15 @@ use App\Filament\Resources\Events\EventResource;
 use App\Filament\Resources\Registrations\RegistrationResource;
 use App\Filament\Resources\Tags\TagResource;
 use App\Filament\Resources\Widgets\WidgetResource;
+use App\Filament\Support\GroupScope;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Registration;
 use App\Models\Tag;
 use App\Models\User;
 use App\Models\Widget;
+use Illuminate\Auth\GenericUser;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -210,4 +213,58 @@ it('does not let an editor move a registration onto another groups event', funct
         ->instance()->form->getFlatFields()['event_id']->getSearchResults('');
 
     expect(array_values($choices))->toBe(['Seminar']);
+});
+
+it('says why an editor may not publish, and still lets an editor save a draft', function (): void {
+    $this->actingAs(scopeUser('editor'));
+
+    $page = scopePage(EventResource::class, 'create')
+        ->fillForm(scopeEventData('own', 'published'))
+        ->call('create')
+        ->assertHasFormErrors(['status']);
+
+    expect($page->errors()->get('data.status'))->toContain('You may not publish events in this group.');
+
+    scopePage(EventResource::class, 'create')
+        ->fillForm(scopeEventData('own', 'draft'))
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Event::where('status', 'draft')->count())->toBe(1);
+});
+
+it('applies no group limit when nobody is signed in or the signed-in user is not an application user', function (): void {
+    scopeUser('editor');
+    $groups = Group::count();
+    $events = scopeEvent('other');
+    $limitedGroups = fn (): int => GroupScope::limitGroups(Group::query())->count();
+    $limitedEvents = fn (): int => GroupScope::limitEvents(Event::query())->count();
+
+    foreach ([null, new GenericUser(['id' => 1])] as $who) {
+        $who instanceof GenericUser ? $this->actingAs($who) : auth()->logout();
+
+        expect($limitedGroups())->toBe($groups)
+            ->and($limitedEvents())->toBe(1)
+            ->and(GroupScope::groupRule())->toBe('nullable')
+            ->and(GroupScope::eventRule())->toBe('nullable');
+    }
+
+    expect($events->exists)->toBeTrue();
+});
+
+it('checks a submitted group and event against the groups the user may write to', function (): void {
+    $editor = scopeUser('editor');
+    $own = scopeEvent('own');
+    $other = scopeEvent('other');
+    $passes = fn (string $rule, array $value): bool => Validator::make(['v' => $value[0]], ['v' => [GroupScope::{$rule}()]])->passes();
+
+    $this->actingAs($editor);
+    expect($passes('groupRule', [scopeGroup('own')->id]))->toBeTrue()
+        ->and($passes('groupRule', [scopeGroup('other')->id]))->toBeFalse()
+        ->and($passes('eventRule', [$own->id]))->toBeTrue()
+        ->and($passes('eventRule', [$other->id]))->toBeFalse();
+
+    $this->actingAs(User::create(['name' => 'admin', 'email' => 'admin@scope.test', 'password' => 'x', 'is_admin' => true]));
+    expect($passes('groupRule', [scopeGroup('other')->id]))->toBeTrue()
+        ->and($passes('eventRule', [$other->id]))->toBeTrue();
 });
