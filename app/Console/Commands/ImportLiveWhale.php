@@ -18,6 +18,7 @@ use App\Services\Recurrence\Expander;
 use App\Services\Recurrence\LiveWhaleRecurrenceMapper;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -28,6 +29,11 @@ class ImportLiveWhale extends Command
     protected $signature = 'passcal:import-livewhale {--fresh : Truncate PassCal tables before importing}';
 
     protected $description = 'Import the restored LiveWhale database (connection "livewhale") into PassCal';
+
+    private const string LOCK = 'passcal:import-livewhale';
+
+    /** Longer than any import has taken; the lock lapses after this if the process dies holding it. */
+    private const int LOCK_SECONDS = 4 * 3600;
 
     /** @var array<int,int> LiveWhale gid → groups.id */
     private array $groupMap = [];
@@ -53,6 +59,26 @@ class ImportLiveWhale extends Command
         $this->mapper = $mapper;
         $this->expander = $expander;
 
+        // Expires on its own, so an import that dies without releasing it does not block the next one for good.
+        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+        if (! $lock->get()) {
+            $running = DB::table('import_runs')->whereNull('completed_at')->latest('id')->first();
+            $this->error($running === null
+                ? 'Another import is running; not starting a second one.'
+                : "Import run {$running->id}, started {$running->started_at}, is still in progress; not starting a second one.");
+
+            return self::FAILURE;
+        }
+
+        try {
+            return $this->import();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function import(): int
+    {
         // Left unfinished if anything below fails: the readiness check reads it.
         $run = DB::table('import_runs')->insertGetId(['started_at' => now()]);
         // Read before anything is imported, so it dates what this run reads.
