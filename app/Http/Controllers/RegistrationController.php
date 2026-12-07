@@ -33,7 +33,7 @@ class RegistrationController extends Controller
             'instance_id' => ['nullable', 'integer'],
         ]);
 
-        $instance = $event->instances()->find($data['instance_id'] ?? null);
+        $instance = $event->instances()->whereKey($data['instance_id'] ?? null)->first();
         unset($data['instance_id']);
 
         try {

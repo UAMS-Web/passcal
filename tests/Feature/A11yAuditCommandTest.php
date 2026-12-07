@@ -12,7 +12,7 @@ use App\Models\Event;
  * Accepted equivalent mutants, each annotated in the class:
  * - The chunk size: any size reads the same events.
  */
-/** @return list<string> */
+/** @return array<mixed> */
 function auditStatuses(): array
 {
     return Event::orderBy('id')->pluck('a11y_status')->all();

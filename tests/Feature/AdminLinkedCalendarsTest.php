@@ -137,7 +137,7 @@ it('syncs a calendar on confirmation and reports the counts', function (): void 
         ->andReturn(['synced' => 4, 'published' => 3, 'queued' => 1, 'removed' => 2]);
 
     $page = linkedPage('index');
-    $sync = tableOf($page)->getRecordActions()[0];
+    $sync = singleActions(tableOf($page)->getRecordActions())[0];
 
     expect($sync->getName())->toBe('sync')
         ->and($sync->getLabel())->toBe('Sync now')

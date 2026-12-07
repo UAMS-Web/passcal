@@ -50,7 +50,7 @@ class ImportLiveWhale extends Command
     /** @var array<int,int> LiveWhale image id → images.id */
     private array $imageMap = [];
 
-    /** @var array<int,int> dedupe key → places.id */
+    /** @var array<string, int> dedupe key → places.id */
     private array $placeCache = [];
 
     private LiveWhaleRecurrenceMapper $mapper;
@@ -219,7 +219,7 @@ class ImportLiveWhale extends Command
             // @pest-mutate-ignore: UnwrapArrayFilter, IncrementInteger
             $gids = array_filter(array_merge(
                 [$row->gid],
-                preg_split('/[|,]/', (string) $row->switch_groups, -1, PREG_SPLIT_NO_EMPTY),
+                preg_split('/[|,]/', (string) $row->switch_groups, -1, PREG_SPLIT_NO_EMPTY) ?: [],
             ));
             // Attaching the same group twice is idempotent.
             // @pest-mutate-ignore: UnwrapArrayUnique
@@ -298,7 +298,7 @@ class ImportLiveWhale extends Command
         $this->line("Preset places: {$count}");
     }
 
-    private function placeKey(object $row): string
+    private function placeKey(stdClass $row): string
     {
         // Swapping the parts of the key changes its shape and not which places share it.
         // @pest-mutate-ignore: ConcatSwitchSides
@@ -508,7 +508,7 @@ class ImportLiveWhale extends Command
      * @param  list<string>|null  $exdates
      */
     private function upsertEvent(
-        object $master,
+        stdClass $master,
         Collection $seriesRows,
         string $recurrence,
         ?string $rrule,

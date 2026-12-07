@@ -62,9 +62,9 @@ class FeedQuery
         $start = $this->parseDate($one('start_date'))
             ?? CarbonImmutable::now(config('passcal.timezone', 'America/Chicago'))->startOfDay();
         $this->windowStart = $start;
-        $query->where(fn ($w) => $w
+        $query->where(fn (Builder $w): Builder => $w
             ->where('starts_at', '>=', $start->utc())
-            ->orWhere(fn ($ongoing) => $ongoing
+            ->orWhere(fn (Builder $ongoing): Builder => $ongoing
                 ->where('starts_at', '<', $start->utc())
                 ->where('ends_at', '>=', $start->utc())
                 ->whereHas('event', fn ($e) => $e->where('is_multi_day', true))));

@@ -50,7 +50,7 @@ class WidgetController extends Controller
 
         // Saved widget settings form the base; inline data-options override.
         if ($id = $request->query('id')) {
-            $widget = Widget::find($id);
+            $widget = Widget::query()->whereKey($id)->first();
             if ($widget) {
                 $options = array_merge((array) $widget->args, $options);
             }
@@ -100,7 +100,7 @@ class WidgetController extends Controller
         if (! empty($options['tag'])) {
             // A limit of 0 splits without limit, as -1 does.
             // @pest-mutate-ignore: IncrementInteger
-            $tags = preg_split('/\|/', (string) $options['tag'], -1, PREG_SPLIT_NO_EMPTY);
+            $tags = preg_split('/\|/', (string) $options['tag'], -1, PREG_SPLIT_NO_EMPTY) ?: [];
             foreach ($tags as $tag) {
                 $push('tag', trim($tag));
             }

@@ -23,7 +23,7 @@ function seriesEvent(array $attributes = []): Event
     ], $attributes));
 }
 
-/** @return list<array{string, ?string}> */
+/** @return array<int, array{string, ?string}> */
 function instanceTimes(Event $event): array
 {
     return $event->instances()->orderBy('starts_at')->get()

@@ -135,7 +135,7 @@ it('cancels on confirmation, moving the next person off the waitlist', function 
         ->assertTableActionVisible('cancel', $confirmed)
         ->assertTableActionVisible('cancel', $waiting)
         ->assertTableActionHidden('cancel', $done);
-    $cancel = tableOf($list)->getRecordActions()[0];
+    $cancel = singleActions(tableOf($list)->getRecordActions())[0];
 
     expect([$cancel->getName(), $cancel->getLabel(), $cancel->getIcon(), $cancel->getColor(), $cancel->isConfirmationRequired()])
         ->toBe(['cancel', 'Cancel', 'heroicon-o-x-circle', 'danger', true]);
@@ -172,7 +172,7 @@ it('exports the listed registrations as CSV, named for the day', function (): vo
     signup(['firstname' => 'Bo', 'status' => 'cancelled']);
 
     $list = signupList();
-    $export = tableOf($list)->getHeaderActions()[0];
+    $export = singleActions(tableOf($list)->getHeaderActions())[0];
 
     expect([$export->getName(), $export->getLabel(), $export->getIcon()])->toBe(['export', 'Export CSV', 'heroicon-o-arrow-down-tray']);
 

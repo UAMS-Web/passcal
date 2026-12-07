@@ -12,6 +12,7 @@ use App\Models\Image;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use stdClass;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
@@ -82,9 +83,9 @@ class CutoverCheck extends Command
     }
 
     /** What the last `import_runs` row says about the backup, or that there is none. */
-    private function freshnessLabel(?object $run): string
+    private function freshnessLabel(?stdClass $run): string
     {
-        if ($run === null) {
+        if (! $run instanceof stdClass) {
             return 'Import freshness: no import on record';
         }
 

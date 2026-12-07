@@ -45,7 +45,7 @@ function calEvent(string $title, array $attributes = [], array $instance = [], s
 /** @return list<string> the titles on the listing, in order */
 /**
  * @param  Collection<array-key, mixed>  $days  the view's instances, grouped by day
- * @return list<string>
+ * @return array<int, string>
  */
 function calTitles(Collection $days): array
 {
