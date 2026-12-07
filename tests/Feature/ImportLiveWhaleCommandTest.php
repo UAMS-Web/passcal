@@ -815,8 +815,8 @@ it('releases the lock when an import fails', function (): void {
 
 it('holds the lock for four hours', function (): void {
     importerGroup();
-    Cache::spy();
+    $cache = Cache::spy();
     runImporter();
 
-    Cache::shouldHaveReceived('lock')->with('passcal:import-livewhale', 14400)->once();
+    $cache->shouldHaveReceived('lock')->with('passcal:import-livewhale', 14400)->once();
 });

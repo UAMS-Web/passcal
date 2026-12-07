@@ -30,6 +30,7 @@
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^5.3.7",
         "pestphp/pest-plugin-laravel": "^5.0",
+        "pestphp/pest-plugin-phpstan": "^5.3",
         "phpstan/extension-installer": "^1.4",
         "phpunit/phpunit": "^13.3",
         "rector/rector": "^2.6",
