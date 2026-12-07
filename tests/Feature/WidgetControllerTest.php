@@ -52,7 +52,7 @@ function widgetFixture(): void
 /** @return list<string> the titles the widget lists, in order */
 function widgetTitles(string $query): array
 {
-    $html = test()->get('/live/widget/render?'.$query)->assertOk()->getContent();
+    $html = (string) test()->get('/live/widget/render?'.$query)->assertOk()->getContent();
     preg_match_all('/lw_events_title">\s*<a [^>]*>([^<]*)</', $html, $matches);
 
     return $matches[1];
@@ -63,7 +63,7 @@ it('serves the loader script with the render endpoint and a one hour cache', fun
         ->assertOk()
         ->assertHeader('Content-Type', 'application/javascript; charset=UTF-8')
         ->assertHeader('Cache-Control', 'max-age=3600, public')
-        ->assertSee(json_encode(url('/live/widget/render')), false);
+        ->assertSee((string) json_encode(url('/live/widget/render')), false);
 });
 
 it('serves the markup to any site for five minutes', function (): void {

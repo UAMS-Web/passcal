@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Event;
 use App\Models\Group;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\PendingCommand;
 
 /**
  * The passcal:decode-entities command, which decodes HTML entities in plain
@@ -34,7 +35,7 @@ it('decodes plain text label fields', function (): void {
         'starts_at' => now()->addDay(), 'timezone' => 'America/Chicago', 'recurrence' => 'none',
     ]);
 
-    $this->artisan('passcal:decode-entities')->assertSuccessful();
+    narrowTo($this->artisan('passcal:decode-entities'), PendingCommand::class)->assertSuccessful();
 
     $group->refresh();
     $event->refresh();
@@ -50,11 +51,11 @@ it('decodes plain text label fields', function (): void {
 it('is idempotent', function (): void {
     outreachGroup();
 
-    $this->artisan('passcal:decode-entities')->assertSuccessful();
+    narrowTo($this->artisan('passcal:decode-entities'), PendingCommand::class)->assertSuccessful();
     $afterFirst = DB::table('groups')->where('slug', 'outreach')->value('name');
 
     // The second run reports zero changes and leaves the value stable.
-    $this->artisan('passcal:decode-entities')
+    narrowTo($this->artisan('passcal:decode-entities'), PendingCommand::class)
         ->expectsOutputToContain('0 field(s) decoded.')
         ->assertSuccessful();
 
@@ -65,7 +66,7 @@ it('is idempotent', function (): void {
 it('writes nothing on a dry run', function (): void {
     $group = outreachGroup();
 
-    $this->artisan('passcal:decode-entities --dry-run')
+    narrowTo($this->artisan('passcal:decode-entities --dry-run'), PendingCommand::class)
         ->expectsOutputToContain('would be decoded.')
         ->assertSuccessful();
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Services\Recurrence\Expander;
 use App\Services\Recurrence\LiveWhaleRecurrenceMapper;
 use Carbon\CarbonImmutable;
+use stdClass;
 
 /**
  * Mapping of LiveWhale recurrence rows to RRULE strings
@@ -15,7 +16,7 @@ use Carbon\CarbonImmutable;
  * - A missing interval falling back to -1 or 1: neither adds INTERVAL.
  */
 /** @param  array<string, mixed>  $attrs */
-function recurrenceRow(array $attrs): object
+function recurrenceRow(array $attrs): stdClass
 {
     return (object) array_merge([
         'repeats' => null, 'repeats_on' => null, 'repeats_by' => null,

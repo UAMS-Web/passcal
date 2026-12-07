@@ -41,7 +41,7 @@ function queryEvent(string $title, array $attributes = [], array $instance = [])
     return $event;
 }
 
-/** @return list<string> */
+/** @return array<int, string> */
 function queryTitles(string $path): array
 {
     return (new FeedQuery)->build($path)->get()->map(fn (EventInstance $i): string => $i->event->title)->all();

@@ -61,7 +61,7 @@ class ContentChecker
         // 1.3.1 — heading structure: no skipped levels; detail pages own h1/h2,
         // so content headings must start at h3 or lower.
         $levels = [];
-        foreach ($xpath->query('//h1|//h2|//h3|//h4|//h5|//h6') as $h) {
+        foreach ($this->elements($xpath, '//h1|//h2|//h3|//h4|//h5|//h6') as $h) {
             // A digit string compares and adds the same as the integer.
             // @pest-mutate-ignore: RemoveIntegerCast
             $levels[] = (int) substr($h->nodeName, 1);
@@ -85,11 +85,11 @@ class ContentChecker
 
         // 2.4.4 — links must have text, and the text must mean something.
         $meaningless = ['click here', 'here', 'read more', 'more', 'link', 'this link', 'learn more'];
-        foreach ($xpath->query('//a') as $a) {
+        foreach ($this->elements($xpath, '//a') as $a) {
             $text = trim(preg_replace('/\s+/', ' ', $a->textContent));
             $hasImgAlt = false;
             /** @var \DOMElement $img an `img` element, from the query */
-            foreach ($xpath->query('.//img[@alt]', $a) as $img) {
+            foreach ($this->elements($xpath, './/img[@alt]', $a) as $img) {
                 $hasImgAlt = $hasImgAlt || trim($img->getAttribute('alt')) !== '';
             }
 
@@ -103,19 +103,19 @@ class ContentChecker
         }
 
         // 1.1.1 — inline images inside rich text need alt or explicit alt="".
-        foreach ($xpath->query('//img[not(@alt)]') as $_) {
+        foreach ($this->elements($xpath, '//img[not(@alt)]') as $_) {
             $result->fail('inline_image_alt', '1.1.1', "{$label}: an embedded image is missing alt text (use empty alt for decorative images).");
         }
 
         // 1.3.1 — data tables need header cells.
-        foreach ($xpath->query('//table[not(.//th)]') as $_) {
+        foreach ($this->elements($xpath, '//table[not(.//th)]') as $_) {
             $result->fail('table_headers', '1.3.1', "{$label}: a table has no header cells. Add header rows, or present the content as text if it's not tabular data.");
         }
 
         // 1.4.x — inline color styling: stripped policy (PLAN §8 open question
         // defaulted to strict: color comes from the theme, not from content).
         /** @var \DOMElement $node an element, from the query */
-        foreach ($xpath->query('//*[@style]') as $node) {
+        foreach ($this->elements($xpath, '//*[@style]') as $node) {
             if (preg_match('/(?<![-\w])color\s*:/i', $node->getAttribute('style'))) {
                 $result->fail('inline_color', '1.4.3', "{$label}: remove custom text colors — theme colors meet contrast requirements; custom ones usually don't.");
                 break;
@@ -124,7 +124,7 @@ class ContentChecker
 
         // 1.2.x — media embeds need caption attestation (no automated way to
         // verify captions; require the human assertion).
-        foreach ($xpath->query('//iframe|//video') as $_) {
+        foreach ($this->elements($xpath, '//iframe|//video') as $_) {
             $result->fail('media_captions', '1.2.2', "{$label}: embedded media requires captions. Confirm captions exist by re-adding the embed through the editor's media dialog.");
             break;
         }
@@ -137,5 +137,20 @@ class ContentChecker
         if (filled($event->online_url) && ! preg_match('#^https?://#i', (string) $event->online_url)) {
             $result->fail('online_url', '2.4.4', 'The online-event URL must be a full link starting with https://.');
         }
+    }
+
+    /**
+     * The elements an XPath expression matches. `DOMXPath::query()` returns
+     * false only for a malformed expression, and every expression here is a
+     * constant that selects elements.
+     *
+     * @return \DOMNodeList<\DOMElement>
+     */
+    private function elements(\DOMXPath $xpath, string $expression, ?\DOMNode $context = null): \DOMNodeList
+    {
+        /** @var \DOMNodeList<\DOMElement> $elements */
+        $elements = $xpath->query($expression, $context);
+
+        return $elements;
     }
 }

@@ -220,7 +220,7 @@ class V1EventSerializer
         return "<picture>\n\t<img src=\"{$src}\" alt=\"{$alt}\" loading=\"lazy\"/>\n</picture>\n";
     }
 
-    /** @return list<string>|null */
+    /** @return array<int, mixed>|null */
     private function titles(Event $event, string $dimension): ?array
     {
         $titles = $event->types->where('dimension', $dimension)->pluck('title')->values()->all();

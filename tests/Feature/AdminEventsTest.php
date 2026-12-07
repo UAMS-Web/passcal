@@ -16,7 +16,6 @@ use App\Models\Place;
 use App\Models\User;
 use App\Services\Accessibility\ContentChecker;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -64,7 +63,7 @@ function gateMessages(Event $event): string
     return implode("\n\n", array_column(app(ContentChecker::class)->check($event->fresh())->failures, 'message'));
 }
 
-/** @return list<string> */
+/** @return array<mixed> */
 function sentNotificationTitles(): array
 {
     app(NotificationMailbox::class)->flush();
@@ -187,8 +186,8 @@ it('offers publishing to those who may, and a re-check for what is published', f
     $actions = tableOf(eventPage('index')->assertTableActionVisible('publish', $draft))->getRecordActions();
 
     expect(array_map(
-        fn (Action|ActionGroup $a): array => [$a->getName(), $a->getLabel(), $a->getIcon()],
-        array_slice($actions, 0, 3),
+        fn (Action $a): array => [$a->getName(), $a->getLabel(), $a->getIcon()],
+        array_slice(singleActions($actions), 0, 3),
     ))->toBe([
         ['publish', 'Publish', 'heroicon-o-check-circle'],
         ['suggest', 'Suggest to group', 'heroicon-o-share'],
@@ -354,7 +353,7 @@ it('lays out the event form in named sections', function (): void {
 
     $sections = collect($form->getFlatComponents(withHidden: true))
         ->filter(fn (object $c): bool => $c instanceof Section)
-        ->mapWithKeys(fn (Section $c): array => [$c->getHeading() => [$c->getColumns()['lg'] ?? null, $c->isCollapsed()]])
+        ->mapWithKeys(fn (Section $c): array => [plainText($c->getHeading()) => [$c->getColumns()['lg'] ?? null, $c->isCollapsed()]])
         ->all();
 
     expect($sections)->toBe([

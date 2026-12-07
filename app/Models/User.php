@@ -62,7 +62,7 @@ class User extends Authenticatable implements FilamentUser
      * The groups the user may write to: every group for an administrator or
      * curator, otherwise the groups they belong to. Null means all of them.
      *
-     * @return list<int>|null
+     * @return array<int, int>|null
      */
     public function writableGroupIds(): ?array
     {

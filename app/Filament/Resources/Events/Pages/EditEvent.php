@@ -31,7 +31,7 @@ class EditEvent extends EditRecord
     protected function afterSave(): void
     {
         /** @var Event $record the event resource's record */
-        $record = $this->record->refresh();
+        $record = $this->getRecord()->refresh();
         app(InstanceMaterializer::class)->materialize($record);
         $result = app(PublishGate::class)->evaluate($record);
 

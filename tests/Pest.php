@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore livewhale Toggleable
+// cspell:ignore livewhale Toggleable Htmlable
 
 use App\Models\Event;
 use App\Models\Group;
@@ -19,6 +19,7 @@ use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema as FilamentSchema;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -49,7 +50,7 @@ function runCommand(string $command, array $parameters = []): array
 {
     $status = Artisan::call($command, $parameters);
 
-    return [$status, preg_split('/\r?\n/', rtrim(Artisan::output()))];
+    return [$status, preg_split('/\r?\n/', rtrim(Artisan::output())) ?: []];
 }
 
 /**
@@ -90,7 +91,7 @@ function fakeLiveWhale(): void
 function actingAsPanelAdmin(): User
 {
     $admin = User::create(['name' => 'panel-admin', 'email' => 'panel-admin@test.test', 'password' => 'x', 'is_admin' => true]);
-    test()->actingAs($admin);
+    narrowTo(test(), TestCase::class)->actingAs($admin);
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     return $admin;
@@ -105,6 +106,26 @@ function actingAsPanelAdmin(): User
 function actionNames(array $actions): array
 {
     return array_values(array_map(class_basename(...), $actions));
+}
+
+/**
+ * A label or heading as text. Filament types them as `Htmlable|string|null`,
+ * and an `Htmlable` is read through its markup.
+ */
+function plainText(Htmlable|string|null $value): string
+{
+    return $value instanceof Htmlable ? $value->toHtml() : (string) $value;
+}
+
+/**
+ * The actions, each checked to be a single action rather than a group.
+ *
+ * @param  array<Action|ActionGroup>  $actions
+ * @return list<Action>
+ */
+function singleActions(array $actions): array
+{
+    return array_map(fn (Action|ActionGroup $action): Action => narrowTo($action, Action::class), array_values($actions));
 }
 
 /**
@@ -199,7 +220,7 @@ function tableShape(Table $table): array
             'boolean' => method_exists($column, 'isBoolean') && $column->isBoolean(),
             'badge' => method_exists($column, 'isBadge') && $column->isBadge(),
         ]));
-        $columns[$name] = trim($column->getLabel().': '.implode(' ', $flags));
+        $columns[$name] = trim(plainText($column->getLabel()).': '.implode(' ', $flags));
     }
 
     $toolbar = [];
@@ -234,7 +255,7 @@ function formShape(FilamentSchema $form): array
             'email' => method_exists($field, 'isEmail') && $field->isEmail(),
             'password' => method_exists($field, 'isPassword') && $field->isPassword(),
         ]));
-        $fields[$name] = trim(class_basename($field).' '.$field->getLabel().': '.implode(' ', $flags));
+        $fields[$name] = trim(class_basename($field).' '.plainText($field->getLabel()).': '.implode(' ', $flags));
     }
 
     return $fields;

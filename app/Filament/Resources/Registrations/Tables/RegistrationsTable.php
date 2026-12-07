@@ -15,6 +15,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
+use SplFileObject;
 
 class RegistrationsTable
 {
@@ -52,11 +53,10 @@ class RegistrationsTable
                         $rows = $livewire->getFilteredTableQuery()->with('event')->get();
 
                         return response()->streamDownload(function () use ($rows): void {
-                            $out = fopen('php://output', 'w');
-                            fputcsv($out, ['Event', 'First name', 'Last name', 'Email', 'Phone', 'Attending', 'Status', 'Comments', 'Registered at'], escape: '\\');
+                            $out = new SplFileObject('php://output', 'w');
+                            $out->fputcsv(['Event', 'First name', 'Last name', 'Email', 'Phone', 'Attending', 'Status', 'Comments', 'Registered at'], escape: '\\');
                             foreach ($rows as $r) {
-                                fputcsv(
-                                    $out,
+                                $out->fputcsv(
                                     [
                                         $r->event->title, $r->firstname, $r->lastname, $r->email,
                                         $r->phone, $r->attending, $r->status, $r->comments, $r->created_at,
@@ -64,10 +64,6 @@ class RegistrationsTable
                                     escape: '\\'
                                 );
                             }
-
-                            // The stream closes with the callback anyway.
-                            // @pest-mutate-ignore: RemoveFunctionCall
-                            fclose($out);
                         }, 'registrations-'.now()->format('Y-m-d').'.csv');
                     }),
             ])

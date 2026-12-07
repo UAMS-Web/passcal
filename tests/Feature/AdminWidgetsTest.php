@@ -61,7 +61,7 @@ it('starts a new widget showing five events, with no embed code yet', function (
     $form = schemaOf($page);
     $headings = collect($form->getFlatComponents(withHidden: true))
         ->filter(fn (object $c): bool => $c instanceof Section)
-        ->map(fn (Section $c): string => (string) $c->getHeading())->values()->all();
+        ->map(fn (Section $c): string => plainText($c->getHeading()))->values()->all();
 
     expect($headings)->toBe(['Widget', 'Event settings', 'Embed code'])
         ->and(narrowTo($form->getFlatFields()['args'], KeyValue::class)->getKeyLabel())->toBe('Setting');

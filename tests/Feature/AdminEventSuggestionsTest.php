@@ -14,7 +14,6 @@ use App\Models\EventSuggestion;
 use App\Models\Group;
 use App\Models\User;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -52,7 +51,7 @@ function suggestionList(): Testable
     return Livewire::test(EventSuggestionResource::getPages()['index']->getPage());
 }
 
-/** @return list<int> */
+/** @return array<mixed> */
 function suggestionsSeen(): array
 {
     return EventSuggestionResource::getEloquentQuery()->orderBy('id')->pluck('id')->all();
@@ -165,8 +164,8 @@ it('offers to accept or decline a pending suggestion to those who can publish fo
 it('describes each choice', function (): void {
     actingAsPanelAdmin();
     $shown = array_map(
-        fn (Action|ActionGroup $action): array => [$action->getName(), $action->getLabel(), $action->getIcon(), $action->getTooltip(), $action->getColor()],
-        tableOf(suggestionList())->getRecordActions(),
+        fn (Action $action): array => [$action->getName(), $action->getLabel(), $action->getIcon(), $action->getTooltip(), $action->getColor()],
+        singleActions(tableOf(suggestionList())->getRecordActions()),
     );
 
     expect($shown)->toBe([

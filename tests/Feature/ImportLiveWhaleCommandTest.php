@@ -196,7 +196,7 @@ function runImporter(bool $fresh = false): array
 {
     $status = Artisan::call('passcal:import-livewhale', $fresh ? ['--fresh' => true] : []);
 
-    return [$status, preg_split('/\r?\n/', rtrim(Artisan::output()))];
+    return [$status, preg_split('/\r?\n/', rtrim(Artisan::output())) ?: []];
 }
 
 it('imports groups and keeps the path of the directory as the slug', function (): void {
@@ -719,7 +719,7 @@ it('puts a linked calendar and an event in their own group, and in the first whe
     importerEvent(1, ['gid' => 2]);
     importerEvent(2, ['gid' => 99, 'date_dt' => '2027-03-13 18:00:00']);
     runImporter();
-    $groupOf = fn ($model): int => Group::find($model->group_id)->lw_id;
+    $groupOf = fn ($model): int => Group::query()->whereKey($model->group_id)->firstOrFail()->lw_id;
 
     expect($groupOf(LinkedCalendar::where('lw_id', 1)->sole()))->toBe(2)
         ->and($groupOf(LinkedCalendar::where('lw_id', 2)->sole()))->toBe(1)

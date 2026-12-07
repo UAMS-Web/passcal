@@ -85,7 +85,7 @@ class EventsTable
                     ->action(function (Event $record, array $data): void {
                         app(SharingService::class)->suggest(
                             $record,
-                            Group::findOrFail($data['group_id']),
+                            Group::query()->whereKey($data['group_id'])->firstOrFail(),
                             auth()->user(),
                         );
                         Notification::make()->success()->title('Suggestion sent')->send();

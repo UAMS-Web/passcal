@@ -51,7 +51,7 @@ function lwEvent(string $title, array $attributes = [], array $instance = [], ar
 /** @return list<string> the lines of the calendar body */
 function lwIcalLines(string $path = '/live/ical/events'): array
 {
-    $body = test()->get($path)->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=UTF-8')->getContent();
+    $body = (string) test()->get($path)->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=UTF-8')->getContent();
 
     expect($body)->toEndWith("\r\n");
 
@@ -62,7 +62,8 @@ function lwIcalLines(string $path = '/live/ical/events'): array
 function lwSummaryLines(): array
 {
     $lines = lwIcalLines();
-    $start = array_find_key($lines, fn (string $line): bool => str_starts_with($line, 'SUMMARY:'));
+    $start = array_find_key($lines, fn (string $line): bool => str_starts_with($line, 'SUMMARY:'))
+        ?? throw new UnexpectedValueException('The calendar has no SUMMARY line.');
     $summary = [$lines[$start]];
 
     for ($i = $start + 1; str_starts_with($lines[$i], ' '); $i++) {
@@ -119,7 +120,7 @@ it('leaves out what an event does not have', function (): void {
     lwEvent('Bare');
 
     $lines = lwIcalLines();
-    $kinds = array_map(fn (string $line): string => strstr($line, ':', true), $lines);
+    $kinds = array_map(fn (string $line): string => (string) strstr($line, ':', true), $lines);
 
     expect($kinds)->not->toContain('DTEND')->not->toContain('LOCATION')->not->toContain('DESCRIPTION')
         ->not->toContain('X-LIVEWHALE-SUMMARY')->not->toContain('X-LIVEWHALE-TAGS')->not->toContain('STATUS');
@@ -129,7 +130,7 @@ it('writes an all-day event as a date in its own time zone, with no end', functi
     lwEvent('All day', ['is_all_day' => true, 'starts_at' => '2027-03-21 03:00:00', 'ends_at' => '2027-03-21 20:00:00'], ['ends_at' => '2027-03-21 20:00:00']);
 
     $lines = lwIcalLines();
-    $kinds = array_map(fn (string $line): string => strstr($line, ':', true), $lines);
+    $kinds = array_map(fn (string $line): string => (string) strstr($line, ':', true), $lines);
 
     expect($lines)->toContain('DTSTART;VALUE=DATE:20270320')
         ->and($kinds)->not->toContain('DTSTART')->not->toContain('DTEND');
@@ -192,7 +193,7 @@ it('lists the 15 soonest events in the RSS feed', function (): void {
         lwEvent('Event '.$day, ['starts_at' => now()->addDays($day)->setTime(15, 0)]);
     }
 
-    $xml = $this->get('/live/rss/events')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8')->getContent();
+    $xml = (string) $this->get('/live/rss/events')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8')->getContent();
 
     expect(substr_count($xml, '<item>'))->toBe(15)->and($xml)->toContain('Event 15')->not->toContain('Event 16');
 });
