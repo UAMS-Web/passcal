@@ -50,10 +50,9 @@ class ContentChecker
     private function checkHtml(string $html, string $label, CheckResult $result): void
     {
         $doc = new \DOMDocument;
-        @$doc->loadHTML(
-            '<?xml encoding="utf-8"?><body>'.$html.'</body>',
-            LIBXML_NOERROR | LIBXML_NOWARNING,
-        );
+        // cspell:ignore NOERROR NOWARNING (names of PHP constants)
+        $parserFlags = LIBXML_NOERROR | LIBXML_NOWARNING;
+        @$doc->loadHTML('<?xml encoding="utf-8"?><body>'.$html.'</body>', $parserFlags);
         $xpath = new \DOMXPath($doc);
 
         // 1.3.1 — heading structure: no skipped levels; detail pages own h1/h2,
