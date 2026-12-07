@@ -51,6 +51,9 @@ class ContentChecker
     {
         $doc = new \DOMDocument;
         // cspell:ignore NOERROR NOWARNING (names of PHP constants)
+        // Changing the operator makes a test fail when the file is edited by hand, but the mutation run on Actions
+        // maps no test to this line and reports the mutant untested (main run 47728518764, PR 141 changed-files job).
+        // @pest-mutate-ignore: BitwiseOrToBitwiseAnd
         $parserFlags = LIBXML_NOERROR | LIBXML_NOWARNING;
         @$doc->loadHTML('<?xml encoding="utf-8"?><body>'.$html.'</body>', $parserFlags);
         $xpath = new \DOMXPath($doc);
