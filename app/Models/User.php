@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -40,10 +39,10 @@ class User extends Authenticatable implements FilamentUser
         ];
     }
 
-    /** @return BelongsToMany<Group, $this, Pivot&object{role: string}> */
+    /** @return BelongsToMany<Group, $this, GroupUser> */
     public function groups(): BelongsToMany
     {
-        return $this->belongsToMany(Group::class)->withPivot('role');
+        return $this->belongsToMany(Group::class)->using(GroupUser::class)->withPivot('role');
     }
 
     public function canAccessPanel(Panel $panel): bool
