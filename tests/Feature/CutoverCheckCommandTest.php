@@ -319,7 +319,9 @@ it('fails after an import that stops partway, whatever it wrote first', function
 it('records a --fresh import that stops while clearing the tables', function (): void {
     importBackup([7 => '2027-02-28 12:00:00']);
 
-    // SQLite rejects the statement that clearing starts with.
+    // Clearing fails when one of the tables it empties is gone.
+    Schema::drop('event_tag');
+
     expect(fn (): array => runCommand('passcal:import-livewhale', ['--fresh' => true]))->toThrow(QueryException::class)
         ->and(freshnessLine())->toBe("  \u{2717} Import freshness: the import started 2027-03-01 12:00:00 did not finish");
 });
