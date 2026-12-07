@@ -43,6 +43,10 @@ function calEvent(string $title, array $attributes = [], array $instance = [], s
 }
 
 /** @return list<string> the titles on the listing, in order */
+/**
+ * @param  Collection<array-key, mixed>  $days  the view's instances, grouped by day
+ * @return list<string>
+ */
 function calTitles(Collection $days): array
 {
     return $days->flatten(1)->map(fn ($instance): string => $instance->event->title)->values()->all();
@@ -163,7 +167,7 @@ it('shows a Sunday-first month grid with the events in it', function (): void {
 
     expect($response->viewData('month')->format('Y-m-d'))->toBe('2027-03-01')
         ->and($weeks)->toHaveCount(5)
-        ->and(collect($weeks)->map(fn (array $week): int => count($week))->unique()->all())->toBe([7])
+        ->and(array_unique(array_map(count(...), $weeks)))->toBe([7])
         ->and($weeks[0][0]->format('Y-m-d l'))->toBe('2027-02-28 Sunday')
         ->and(end($weeks)[6]->format('Y-m-d l'))->toBe('2027-04-03 Saturday')
         ->and($response->viewData('byDay')->keys()->all())->toBe(['2027-03-10'])

@@ -12,9 +12,12 @@ use App\Services\Feeds\FeedQuery;
 use App\Services\Feeds\V1EventSerializer;
 use App\Services\Feeds\V2EventSerializer;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * LiveWhale-compatible feed layer (PLAN §4a, decision D1).
@@ -30,7 +33,7 @@ class LiveWhaleFeedController extends Controller
         private readonly V1EventSerializer $serializer,
     ) {}
 
-    public function eventsV2(Request $request, string $filters = '')
+    public function eventsV2(Request $request, string $filters = ''): JsonResponse
     {
         $started = microtime(true);
         $args = $this->feedQuery->parseSegments($filters);
@@ -80,7 +83,7 @@ class LiveWhaleFeedController extends Controller
 
     // One path segment adds no filter, so the default only has to be a string.
     // @pest-mutate-ignore: EmptyStringToNotEmpty
-    public function events(string $format, string $filters = '')
+    public function events(string $format, string $filters = ''): JsonResponse|Response
     {
         $instances = $this->feedQuery->build($filters)->get();
 
@@ -97,7 +100,8 @@ class LiveWhaleFeedController extends Controller
         };
     }
 
-    private function ical($instances): Response
+    /** @param  Collection<int, EventInstance>  $instances */
+    private function ical(Collection $instances): Response
     {
         $lines = [
             'BEGIN:VCALENDAR',
@@ -179,7 +183,8 @@ class LiveWhaleFeedController extends Controller
         return $folded;
     }
 
-    private function rss($instances): Response
+    /** @param  Collection<int, EventInstance>  $instances */
+    private function rss(Collection $instances): Response
     {
         $items = '';
         foreach ($instances as $instance) {
@@ -212,7 +217,7 @@ class LiveWhaleFeedController extends Controller
     }
 
     /** Serves harvested originals at LiveWhale-style /live/image/... URLs (transform segments ignored). */
-    public function image(string $path)
+    public function image(string $path): BinaryFileResponse
     {
         // Accept both "gid/52/file.jpg" and transform forms "gid/52/width/80/.../file.jpg".
         if (! preg_match('#gid/(\d+)/(?:.*/)?([^/]+\.\w+)$#', 'gid/'.$path, $m)) {

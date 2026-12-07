@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
  * Entra ID OIDC sign-in (PLAN §4e). Inactive until PASSCAL_SSO_ENABLED=true
@@ -34,14 +35,14 @@ class SsoController extends Controller
     /** Entra endpoints that are not a single tenant. */
     private const array SHARED_TENANTS = ['common', 'organizations', 'consumers'];
 
-    public function redirect()
+    public function redirect(): RedirectResponse
     {
         $this->ensureAvailable();
 
         return Socialite::driver('azure')->redirect();
     }
 
-    public function callback()
+    public function callback(): RedirectResponse
     {
         $this->ensureAvailable();
 

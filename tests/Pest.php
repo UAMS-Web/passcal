@@ -24,6 +24,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
 use Tests\TestCase;
 
@@ -128,6 +129,8 @@ function narrowTo(mixed $value, string $class): object
 /**
  * The table a Livewire test's component renders. Fails the test when the
  * component renders none.
+ *
+ * @param  Testable<Component>  $test
  */
 function tableOf(Testable $test): Table
 {
@@ -143,6 +146,8 @@ function tableOf(Testable $test): Table
 /**
  * A named schema of a Livewire test's component, its form by default. Fails
  * the test when the component has no schema by that name.
+ *
+ * @param  Testable<Component>  $test
  */
 function schemaOf(Testable $test, string $name = 'form'): FilamentSchema
 {
@@ -160,6 +165,7 @@ function schemaOf(Testable $test, string $name = 'form'): FilamentSchema
  * The header actions of the Filament page a Livewire test drives. Fails the
  * test when the component is not a page.
  *
+ * @param  Testable<Component>  $test
  * @return array<Action|ActionGroup>
  */
 function headerActionsOf(Testable $test): array

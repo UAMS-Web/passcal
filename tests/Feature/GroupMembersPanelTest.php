@@ -17,6 +17,7 @@ use App\Models\User;
 use Filament\Actions\AttachAction;
 use Filament\Forms\Components\Select;
 use Filament\Tables\Columns\TextColumn;
+use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -33,6 +34,7 @@ function member(string $role, string $name = 'm'): User
     return $user;
 }
 
+/** @return Testable<Component> */
 function membersPanel(): Testable
 {
     return Livewire::test(UsersRelationManager::class, ['ownerRecord' => membersGroup(), 'pageClass' => EditGroup::class]);

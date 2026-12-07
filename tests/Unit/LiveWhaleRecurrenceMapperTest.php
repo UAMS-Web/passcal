@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
  * Accepted equivalent mutants, each annotated in the class:
  * - A missing interval falling back to -1 or 1: neither adds INTERVAL.
  */
+/** @param  array<string, mixed>  $attrs */
 function recurrenceRow(array $attrs): object
 {
     return (object) array_merge([
@@ -74,6 +75,7 @@ it('preserves the wall clock when expansion crosses a daylight-saving change', f
 });
 
 // The dump's columns can arrive as strings, so these rows use them.
+/** @param  array<string, mixed>  $attrs */
 function mappedRule(array $attrs, string $start = '2026-01-19 12:00'): ?string
 {
     return (new LiveWhaleRecurrenceMapper)->toRrule(recurrenceRow($attrs), centralTime($start));

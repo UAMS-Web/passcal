@@ -18,11 +18,14 @@ use App\Services\Recurrence\Expander;
 use App\Services\Recurrence\LiveWhaleRecurrenceMapper;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use stdClass;
 
 class ImportLiveWhale extends Command
 {
@@ -109,7 +112,7 @@ class ImportLiveWhale extends Command
         return self::SUCCESS;
     }
 
-    private function lw(string $table)
+    private function lw(string $table): Builder
     {
         return DB::connection('livewhale')->table($table);
     }
@@ -495,9 +498,18 @@ class ImportLiveWhale extends Command
         return $links;
     }
 
+    /**
+     * @param  Collection<int, stdClass>  $seriesRows  the series' LiveWhale rows, oldest first
+     * @param  array<int, int[]>  $tagLinks
+     * @param  array<int, int[]>  $typeLinks
+     * @param  array<int, int[]>  $placeLinks
+     * @param  array<int, int[]>  $imageLinks
+     * @param  array<int, string>  $slugs  LW event id → slug
+     * @param  list<string>|null  $exdates
+     */
     private function upsertEvent(
         object $master,
-        $seriesRows,
+        Collection $seriesRows,
         string $recurrence,
         ?string $rrule,
         array $tagLinks,
@@ -519,7 +531,7 @@ class ImportLiveWhale extends Command
         }
 
         // Union associations across all occurrence rows of the series.
-        $linkIds = fn (array $links) => collect($rowIds)->flatMap(fn ($id) => $links[$id] ?? [])->unique();
+        $linkIds = /** @param array<int, int[]> $links */ fn (array $links) => collect($rowIds)->flatMap(fn ($id) => $links[$id] ?? [])->unique();
 
         $placeId = null;
         if ($lwPlace = $linkIds($placeLinks)->first()) {
@@ -584,7 +596,8 @@ class ImportLiveWhale extends Command
         return $event;
     }
 
-    private function syncInstances(Event $event, $rows): void
+    /** @param  Collection<int, stdClass>  $rows */
+    private function syncInstances(Event $event, Collection $rows): void
     {
         $event->instances()->delete();
         $event->instances()->createMany($rows->map(fn ($r): array => [

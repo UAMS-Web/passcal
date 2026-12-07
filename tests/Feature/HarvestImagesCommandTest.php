@@ -17,6 +17,7 @@ beforeEach(function (): void {
     Sleep::fake();
 });
 
+/** @param  array<string, mixed>  $attributes */
 function harvestImage(array $attributes = []): Image
 {
     $group = Group::firstOrCreate(['slug' => 'h'], ['name' => 'H', 'timezone' => 'America/Chicago', 'lw_id' => 7]);

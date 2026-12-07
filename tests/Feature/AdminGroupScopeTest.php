@@ -22,6 +22,7 @@ use App\Models\Widget;
 use Filament\Forms\Components\Select;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\Validator;
+use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -39,6 +40,7 @@ function scopeUser(string $role): User
     return $user;
 }
 
+/** @param  array<string, mixed>  $attributes */
 function scopeEvent(string $group, array $attributes = []): Event
 {
     return Event::create(array_merge([
@@ -56,6 +58,7 @@ function scopeEventData(string $group, string $status): array
     ];
 }
 
+/** @return Testable<Component> */
 function scopePage(string $resource, string $page, ?int $record = null): Testable
 {
     return Livewire::test($resource::getPages()[$page]->getPage(), $record === null ? [] : ['record' => $record]);

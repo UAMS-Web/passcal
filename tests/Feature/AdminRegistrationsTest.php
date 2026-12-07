@@ -16,6 +16,7 @@ use App\Models\User;
 use Filament\Forms\Components\TextInput;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -31,6 +32,7 @@ function signup(array $attributes = [], ?Event $event = null): Registration
     ], $attributes));
 }
 
+/** @return Testable<Component> */
 function signupList(): Testable
 {
     return Livewire::test(RegistrationResource::getPages()['index']->getPage());

@@ -78,7 +78,11 @@ class WidgetController extends Controller
         ]);
     }
 
-    /** Translate widget args (saved or inline) into the feed filter grammar. */
+    /**
+     * Translate widget args (saved or inline) into the feed filter grammar.
+     *
+     * @param  array<string, mixed>  $options
+     */
     private function optionsToFilterPath(array $options): string
     {
         $segments = [];

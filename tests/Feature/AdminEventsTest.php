@@ -29,6 +29,7 @@ use Filament\Notifications\NotificationMailbox;
 use Filament\Schemas\Components\Section;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -48,6 +49,7 @@ function eventGroup(string $slug, ?string $name = null): Group
     return Group::firstOrCreate(['slug' => $slug], ['name' => $name ?? $slug, 'timezone' => 'America/Chicago']);
 }
 
+/** @return Testable<Component> */
 function eventPage(string $page, ?Event $record = null): Testable
 {
     return Livewire::test(
@@ -75,6 +77,10 @@ function sentNotificationTitles(): array
 }
 
 /** @return array<string, mixed> */
+/**
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
 function newEventData(array $overrides = []): array
 {
     return array_merge([

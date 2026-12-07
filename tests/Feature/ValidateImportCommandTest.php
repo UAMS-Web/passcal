@@ -16,7 +16,12 @@ beforeEach(function (): void {
     fakeLiveWhale();
 });
 
-/** An event whose stored instances are the given UTC times. */
+/**
+ * An event whose stored instances are the given UTC times.
+ *
+ * @param  list<string>  $times
+ * @param  array<string, mixed>  $attributes
+ */
 function importedEvent(array $times, array $attributes = []): Event
 {
     $event = consoleEvent($attributes);

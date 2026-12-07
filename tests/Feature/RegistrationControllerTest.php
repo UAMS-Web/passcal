@@ -30,7 +30,10 @@ function signupEvent(array $attributes = [], string $slug = 'signups'): Event
     ], $attributes));
 }
 
-/** @param  array<string, mixed>  $overrides */
+/**
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
 function signupForm(array $overrides = []): array
 {
     return array_merge([

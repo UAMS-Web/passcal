@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property array{checked_at: string, passed: bool, failures: list<array{check: string, criterion: string, message: string}>}|null $a11y_report the last accessibility check, from `CheckResult::toReport()`
+ */
 class Event extends Model
 {
     protected $guarded = [];

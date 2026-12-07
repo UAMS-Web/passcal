@@ -34,6 +34,7 @@ class RegistrationConfirmed extends Mailable
         return new Content(markdown: 'mail.registration-confirmed');
     }
 
+    /** @return list<Attachment> */
     public function attachments(): array
     {
         if ($this->registration->status === 'waitlisted') {

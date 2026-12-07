@@ -19,6 +19,7 @@ class CheckResult
         return $this->failures === [];
     }
 
+    /** @return array{checked_at: string, passed: bool, failures: list<array{check: string, criterion: string, message: string}>} */
     public function toReport(): array
     {
         return [

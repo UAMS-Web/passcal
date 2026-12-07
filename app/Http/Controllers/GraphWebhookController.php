@@ -9,6 +9,7 @@ namespace App\Http\Controllers;
 use App\Models\LinkedCalendar;
 use App\Services\Sync\CalendarSync;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * Microsoft Graph change-notification receiver (PLAN §4d): near-real-time
@@ -22,7 +23,7 @@ use Illuminate\Http\Request;
  */
 class GraphWebhookController extends Controller
 {
-    public function __invoke(Request $request, CalendarSync $sync)
+    public function __invoke(Request $request, CalendarSync $sync): Response
     {
         $secret = (string) config('passcal.graph.webhook_secret');
 
