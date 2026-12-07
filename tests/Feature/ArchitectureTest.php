@@ -8,8 +8,6 @@ declare(strict_types=1);
 
 // cspell:ignore passcal
 
-use PHPUnit\Framework\ExpectationFailedException;
-
 arch('shipped code does not call debugging or process-ending functions')
     ->expect(['dd', 'dump', 'var_dump', 'print_r', 'die', 'exit', 'eval', 'ray'])
     ->not->toBeUsed();
@@ -30,7 +28,12 @@ arch('every application file declares strict types')
     ->expect('App')
     ->toUseStrictTypes();
 
-it('fails a rule on a known violation', function (): void {
-    expect(fn () => expect('App\Models')->not->toUse('Illuminate\Database'))
-        ->toThrow(ExpectationFailedException::class);
-});
+it('fails each rule on a known violation', function (Closure $rule): void {
+    expect($rule)->toThrow('Expecting');
+})->with([
+    'debugging calls' => [expect(['count'])->not->toBeUsed(...)],
+    'models reaching out' => [fn () => expect('App\Models')->not->toUse('Illuminate\Database')],
+    'services reaching out' => [fn () => expect('App\Services')->not->toUse('Illuminate\Support')],
+    'controllers reaching out' => [fn () => expect('App\Http')->not->toUse('App\Models')],
+    'strict types' => [expect('App')->not->toUseStrictTypes(...)],
+]);
