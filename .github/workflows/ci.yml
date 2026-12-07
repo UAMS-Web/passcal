@@ -37,6 +37,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # The weekly full mutation pass over `app`, run on the default branch: it catches decay that no
+  # pull request touches (#22). The chain gives a scheduled run the full-run timeout. This
+  # workflow carries no `RUN_REMOTE_CI` gate (every job runs on every event), so neither does this.
+  schedule:
+    - cron: '17 7 * * 1'
 
 # A new push to a pull request cancels that pull request's stale run. Every other run gets a
 # group of its own, keyed on the commit, so a later push never cancels a push to main.
