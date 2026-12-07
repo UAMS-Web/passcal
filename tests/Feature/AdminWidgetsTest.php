@@ -52,8 +52,11 @@ it('starts a new widget showing five events, with no embed code yet', function (
         ->assertSee('Value')
         ->assertSee('Add setting')
         ->assertDontSee('Embed code')
-        ->assertFormSet(fn (array $state): array => expect(array_values($state['args']))
-            ->toBe([['key' => 'max', 'value' => '5']]) ? [] : []);
+        ->assertFormSet(function (array $state): array {
+            expect(array_values($state['args']))->toBe([['key' => 'max', 'value' => '5']]);
+
+            return [];
+        });
 
     $form = schemaOf($page);
     $headings = collect($form->getFlatComponents(withHidden: true))

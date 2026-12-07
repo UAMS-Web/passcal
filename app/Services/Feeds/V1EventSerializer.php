@@ -75,9 +75,7 @@ class V1EventSerializer
             'location_title' => $event->place?->title,
             'location_latitude' => $event->place?->latitude,
             'location_longitude' => $event->place?->longitude,
-            // The null coalescing reads a missing place as null with or without the operator.
-            // @pest-mutate-ignore: RemoveNullSafeOperator
-            'location_id' => $event->place?->lw_id ?? $event->place?->id,
+            'location_id' => $event->place->lw_id ?? $event->place?->id,
             'thumbnail' => $image ? $this->imageUrl($image, $gid) : null,
             'thumbnail_caption' => $image?->caption ?: $image?->alt,
             'has_registration' => $this->bool($event->has_registration),
@@ -124,9 +122,7 @@ class V1EventSerializer
 
     public function eventUrl(Event $event, ?EventInstance $instance = null): string
     {
-        // The null coalescing reads a missing instance as null with or without the operator.
-        // @pest-mutate-ignore: RemoveNullSafeOperator
-        $id = $instance?->lw_id ?? $event->lw_id ?? $event->id;
+        $id = $instance->lw_id ?? $event->lw_id ?? $event->id;
         $slug = $event->slug ?: str($event->title)->slug();
 
         return url("/{$event->group->slug}/event/{$id}-{$slug}");

@@ -37,7 +37,7 @@ function matchingImport(): void
         'recurrence' => 'rdate',
         'rdates' => [['start' => '2027-03-01 18:00:00'], ['start' => '2027-03-08 18:00:00']],
     ]);
-    foreach (range(1, 3) as $n) {
+    foreach (range(1, 3) as $_) {
         importedEvent(['2027-03-01 18:00:00']);
     }
     DB::table('event_instances')->whereIn('id', [1, 3])->update(['is_canceled' => true]);

@@ -103,12 +103,12 @@ class ContentChecker
         }
 
         // 1.1.1 — inline images inside rich text need alt or explicit alt="".
-        foreach ($xpath->query('//img[not(@alt)]') as $img) {
+        foreach ($xpath->query('//img[not(@alt)]') as $_) {
             $result->fail('inline_image_alt', '1.1.1', "{$label}: an embedded image is missing alt text (use empty alt for decorative images).");
         }
 
         // 1.3.1 — data tables need header cells.
-        foreach ($xpath->query('//table[not(.//th)]') as $table) {
+        foreach ($xpath->query('//table[not(.//th)]') as $_) {
             $result->fail('table_headers', '1.3.1', "{$label}: a table has no header cells. Add header rows, or present the content as text if it's not tabular data.");
         }
 
@@ -124,7 +124,7 @@ class ContentChecker
 
         // 1.2.x — media embeds need caption attestation (no automated way to
         // verify captions; require the human assertion).
-        foreach ($xpath->query('//iframe|//video') as $media) {
+        foreach ($xpath->query('//iframe|//video') as $_) {
             $result->fail('media_captions', '1.2.2', "{$label}: embedded media requires captions. Confirm captions exist by re-adding the embed through the editor's media dialog.");
             break;
         }
