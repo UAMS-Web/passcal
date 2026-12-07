@@ -104,6 +104,9 @@ class ImportLiveWhale extends Command
         // The suite runs inside a transaction, where this statement does nothing.
         // @pest-mutate-ignore: RemoveMethodCall
         Schema::disableForeignKeyConstraints();
+        // Deleting a parent row cascades to the child tables in the suite's database, so dropping a child from the list
+        // changes nothing there. On MySQL, with checks off, the list is what empties them.
+        // @pest-mutate-ignore: RemoveArrayItem
         foreach ([
             'event_instances', 'event_tag', 'event_event_type', 'event_image',
             'registration_archives', 'events', 'widgets', 'linked_calendars',

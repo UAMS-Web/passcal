@@ -671,7 +671,11 @@ it('tells places apart by title and by each coordinate, and joins those that rou
         [9, 'Hall', '1.5', '2.5'],
         [10, 'Room', '1.50001', '2.5'],
         [11, 'Room', '1.5', '2.50001'],
-        [12, 'Room', '1.5', '2.5000001'],
+        [12, 'Room', '1.5', '2.500002'],
+        [13, 'Room1', '5', '9'],
+        [14, 'Room', '15', '9'],
+        [15, 'Room', '1.25', '5'],
+        [16, 'Room', '1.2', '55'],
     ];
     foreach ($places as [$id, $title, $lat, $lon]) {
         importerRow('places', ['id' => $id, 'title' => $title, 'latitude' => $lat, 'longitude' => $lon]);
@@ -681,10 +685,10 @@ it('tells places apart by title and by each coordinate, and joins those that rou
     runImporter();
     $placeOf = Event::orderBy('lw_id')->pluck('place_id', 'lw_id')->all();
 
-    expect(Place::count())->toBe(4)
+    expect(Place::count())->toBe(8)
         ->and($placeOf[108])->toBe($placeOf[107])
         ->and($placeOf[112])->toBe($placeOf[107])
-        ->and(array_unique([$placeOf[107], $placeOf[109], $placeOf[110], $placeOf[111]]))->toHaveCount(4);
+        ->and(array_unique([$placeOf[107], $placeOf[109], $placeOf[110], $placeOf[111], $placeOf[113], $placeOf[114], $placeOf[115], $placeOf[116]]))->toHaveCount(8);
 });
 
 it('stores the title of an ad hoc place without the spaces around it', function (): void {
