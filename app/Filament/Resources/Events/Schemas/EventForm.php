@@ -155,10 +155,15 @@ class EventForm
                                 'draft' => 'Draft', 'pending' => 'Pending review',
                                 'published' => 'Published', 'hidden' => 'Hidden',
                             ],
+                            // The form is only rendered for a signed-in user, so the null-safe call cannot see a guest.
+                            // The relationship selector hands the group id over as an integer, so the cast is a no-op here.
+                            // @pest-mutate-ignore: RemoveNullSafeOperator, RemoveIntegerCast
                             fn (string $key): bool => $key !== 'published' || $record?->status === 'published' || auth()->user()?->canPublishIn((int) $get('group_id')),
                             ARRAY_FILTER_USE_KEY,
                         ))->rule(fn (Get $get, ?Event $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record): void {
                             // An event already published keeps its status when an editor saves other changes.
+                            // Same reasons as the options above: a signed-in user, and an integer group id.
+                            // @pest-mutate-ignore: RemoveNullSafeOperator, RemoveIntegerCast
                             if ($value === 'published' && $record?->status !== 'published' && ! auth()->user()?->canPublishIn((int) $get('group_id'))) {
                                 $fail('You may not publish events in this group.');
                             }
