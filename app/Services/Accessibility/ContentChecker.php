@@ -88,6 +88,7 @@ class ContentChecker
         foreach ($xpath->query('//a') as $a) {
             $text = trim(preg_replace('/\s+/', ' ', $a->textContent));
             $hasImgAlt = false;
+            /** @var \DOMElement $img an `img` element, from the query */
             foreach ($xpath->query('.//img[@alt]', $a) as $img) {
                 $hasImgAlt = $hasImgAlt || trim($img->getAttribute('alt')) !== '';
             }
@@ -113,6 +114,7 @@ class ContentChecker
 
         // 1.4.x — inline color styling: stripped policy (PLAN §8 open question
         // defaulted to strict: color comes from the theme, not from content).
+        /** @var \DOMElement $node an element, from the query */
         foreach ($xpath->query('//*[@style]') as $node) {
             if (preg_match('/(?<![-\w])color\s*:/i', $node->getAttribute('style'))) {
                 $result->fail('inline_color', '1.4.3', "{$label}: remove custom text colors — theme colors meet contrast requirements; custom ones usually don't.");

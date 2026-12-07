@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 
 class Group extends Model
 {
@@ -34,16 +35,19 @@ class Group extends Model
         return ['is_excluded' => 'bool'];
     }
 
+    /** @return HasMany<Event, $this> */
     public function events(): HasMany
     {
         return $this->hasMany(Event::class);
     }
 
+    /** @return BelongsToMany<User, $this, Pivot&object{role: string}> */
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withPivot('role');
     }
 
+    /** @return HasMany<LinkedCalendar, $this> */
     public function linkedCalendars(): HasMany
     {
         return $this->hasMany(LinkedCalendar::class);

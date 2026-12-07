@@ -13,7 +13,11 @@ use App\Models\Event;
 use App\Models\EventSuggestion;
 use App\Models\Group;
 use App\Models\User;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Notifications\Notification;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -75,10 +79,11 @@ it('offers list, create and edit screens for suggestions', function (): void {
     $record = suggestion();
 
     expect(array_keys(EventSuggestionResource::getPages()))->toBe(['index', 'create', 'edit'])
-        ->and(actionNames(suggestionList()->instance()->getCachedHeaderActions()))->toBe(['CreateAction'])
-        ->and(actionNames(Livewire::test(EventSuggestionResource::getPages()['edit']->getPage(), ['record' => $record->id])
-            ->instance()->getCachedHeaderActions()))->toBe(['DeleteAction'])
-        ->and(formShape(Livewire::test(EventSuggestionResource::getPages()['create']->getPage())->instance()->form))->toBe([
+        ->and(actionNames(headerActionsOf(suggestionList())))->toBe(['CreateAction'])
+        ->and(actionNames(headerActionsOf(
+            Livewire::test(EventSuggestionResource::getPages()['edit']->getPage(), ['record' => $record->id])
+        )))->toBe(['DeleteAction'])
+        ->and(formShape(schemaOf(Livewire::test(EventSuggestionResource::getPages()['create']->getPage()))))->toBe([
             'event_id' => 'Select Event: required',
             'to_group_id' => 'Select To group: required',
             'suggested_by' => 'TextInput Suggested by: numeric',
@@ -100,7 +105,7 @@ it('lists where each suggestion comes from and goes to, newest first', function 
         ->assertTableColumnStateSet('toGroup.name', 'Group to', $old)
         ->assertTableColumnStateSet('suggestedBy.name', 'Sender', $old)
         ->assertTableColumnFormattedStateSet('created_at', 'Mar 1, 2027', $old);
-    $table = $list->instance()->getTable();
+    $table = tableOf($list);
 
     expect(tableShape($table))->toBe([
         'columns' => [
@@ -115,8 +120,8 @@ it('lists where each suggestion comes from and goes to, newest first', function 
         'record' => ['Action', 'Action', 'Action'],
         'toolbar' => [],
     ])
-        ->and($table->getColumn('event.title')->getCharacterLimit())->toBe(45)
-        ->and($table->getFilter('status')->getOptions())->toBe([
+        ->and(narrowTo($table->getColumn('event.title'), TextColumn::class)->getCharacterLimit())->toBe(45)
+        ->and(narrowTo($table->getFilter('status'), SelectFilter::class)->getOptions())->toBe([
             'pending' => 'Pending', 'accepted_linked' => 'Accepted (linked)',
             'accepted_copy' => 'Accepted (copy)', 'declined' => 'Declined',
         ]);
@@ -125,7 +130,7 @@ it('lists where each suggestion comes from and goes to, newest first', function 
 it('colors a suggestion by status', function (string $status, string $color): void {
     actingAsPanelAdmin();
 
-    expect(suggestionList()->instance()->getTable()->getColumn('status')->getColor($status))->toBe($color);
+    expect(narrowTo(tableOf(suggestionList())->getColumn('status'), TextColumn::class)->getColor($status))->toBe($color);
 })->with([
     ['pending', 'warning'],
     ['declined', 'gray'],
@@ -158,8 +163,8 @@ it('offers to accept or decline a pending suggestion to those who can publish fo
 it('describes each choice', function (): void {
     actingAsPanelAdmin();
     $shown = array_map(
-        fn ($action): array => [$action->getName(), $action->getLabel(), $action->getIcon(), $action->getTooltip(), $action->getColor()],
-        suggestionList()->instance()->getTable()->getRecordActions(),
+        fn (Action|ActionGroup $action): array => [$action->getName(), $action->getLabel(), $action->getIcon(), $action->getTooltip(), $action->getColor()],
+        tableOf(suggestionList())->getRecordActions(),
     );
 
     expect($shown)->toBe([
@@ -203,7 +208,7 @@ it('declines a suggestion without copying the event', function (): void {
 it('offers no choice when nobody is signed in', function (): void {
     actingAsPanelAdmin();
     $record = suggestion();
-    $actions = suggestionList()->instance()->getTable()->getRecordActions();
+    $actions = tableOf(suggestionList())->getRecordActions();
 
     auth()->logout();
 

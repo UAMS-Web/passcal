@@ -13,6 +13,9 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Registration;
 use App\Models\User;
+use Filament\Forms\Components\TextInput;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -54,11 +57,12 @@ it('offers list, create and edit screens for registrations', function (): void {
     $record = signup();
 
     expect(array_keys(RegistrationResource::getPages()))->toBe(['index', 'create', 'edit'])
-        ->and(actionNames(signupList()->instance()->getCachedHeaderActions()))->toBe(['CreateAction'])
-        ->and(actionNames(Livewire::test(RegistrationResource::getPages()['edit']->getPage(), ['record' => $record->id])
-            ->instance()->getCachedHeaderActions()))->toBe(['DeleteAction']);
+        ->and(actionNames(headerActionsOf(signupList())))->toBe(['CreateAction'])
+        ->and(actionNames(headerActionsOf(
+            Livewire::test(RegistrationResource::getPages()['edit']->getPage(), ['record' => $record->id])
+        )))->toBe(['DeleteAction']);
 
-    $form = Livewire::test(RegistrationResource::getPages()['create']->getPage())->instance()->form;
+    $form = schemaOf(Livewire::test(RegistrationResource::getPages()['create']->getPage()));
 
     expect(formShape($form))->toBe([
         'event_id' => 'Select Event: required',
@@ -70,7 +74,7 @@ it('offers list, create and edit screens for registrations', function (): void {
         'attending' => 'TextInput Attending: required default=1 numeric',
         'comments' => 'TextInput Comments:',
         'status' => "TextInput Status: required default='confirmed'",
-    ])->and($form->getFlatFields()['phone']->isTel())->toBeTrue();
+    ])->and(narrowTo($form->getFlatFields()['phone'], TextInput::class)->isTel())->toBeTrue();
 });
 
 it('lists who registered for what, newest first', function (): void {
@@ -83,7 +87,7 @@ it('lists who registered for what, newest first', function (): void {
     $list = signupList()
         ->assertCanSeeTableRecords([$new, $old], inOrder: true)
         ->assertTableColumnFormattedStateSet('created_at', 'Mar 1, 2027 9:30am', $old);
-    $table = $list->instance()->getTable();
+    $table = tableOf($list);
 
     expect(tableShape($table))->toBe([
         'columns' => [
@@ -99,8 +103,8 @@ it('lists who registered for what, newest first', function (): void {
         'record' => ['Action'],
         'toolbar' => ['BulkActionGroup' => ['BulkAction', 'BulkAction']],
     ])
-        ->and($table->getColumn('event.title')->getCharacterLimit())->toBe(40)
-        ->and($table->getFilter('status')->getOptions())->toBe([
+        ->and(narrowTo($table->getColumn('event.title'), TextColumn::class)->getCharacterLimit())->toBe(40)
+        ->and(narrowTo($table->getFilter('status'), SelectFilter::class)->getOptions())->toBe([
             'confirmed' => 'Confirmed', 'waitlisted' => 'Waitlisted',
             'cancelled' => 'Cancelled', 'attended' => 'Attended', 'no_show' => 'No-show',
         ]);
@@ -109,7 +113,7 @@ it('lists who registered for what, newest first', function (): void {
 it('colors a registration by status', function (string $status, string $color): void {
     actingAsPanelAdmin();
 
-    expect(signupList()->instance()->getTable()->getColumn('status')->getColor($status))->toBe($color);
+    expect(narrowTo(tableOf(signupList())->getColumn('status'), TextColumn::class)->getColor($status))->toBe($color);
 })->with([
     ['confirmed', 'success'],
     ['waitlisted', 'warning'],
@@ -129,7 +133,7 @@ it('cancels on confirmation, moving the next person off the waitlist', function 
         ->assertTableActionVisible('cancel', $confirmed)
         ->assertTableActionVisible('cancel', $waiting)
         ->assertTableActionHidden('cancel', $done);
-    $cancel = $list->instance()->getTable()->getRecordActions()[0];
+    $cancel = tableOf($list)->getRecordActions()[0];
 
     expect([$cancel->getName(), $cancel->getLabel(), $cancel->getIcon(), $cancel->getColor(), $cancel->isConfirmationRequired()])
         ->toBe(['cancel', 'Cancel', 'heroicon-o-x-circle', 'danger', true]);
@@ -148,7 +152,7 @@ it('marks the selected registrations attended or not shown', function (string $a
 
     $list = signupList();
 
-    expect($list->instance()->getTable()->getBulkAction($action)->getLabel())->toBe($label);
+    expect(tableOf($list)->getBulkAction($action)->getLabel())->toBe($label);
 
     $list->callTableBulkAction($action, [$one, $two]);
 
@@ -166,7 +170,7 @@ it('exports the listed registrations as CSV, named for the day', function (): vo
     signup(['firstname' => 'Bo', 'status' => 'cancelled']);
 
     $list = signupList();
-    $export = $list->instance()->getTable()->getHeaderActions()[0];
+    $export = tableOf($list)->getHeaderActions()[0];
 
     expect([$export->getName(), $export->getLabel(), $export->getIcon()])->toBe(['export', 'Export CSV', 'heroicon-o-arrow-down-tray']);
 

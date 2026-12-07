@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Events\Pages;
 
 use App\Filament\Resources\Events\EventResource;
+use App\Models\Event;
 use App\Services\Accessibility\PublishGate;
 use App\Services\Recurrence\InstanceMaterializer;
 use Filament\Notifications\Notification;
@@ -16,6 +17,7 @@ class CreateEvent extends CreateRecord
 
     protected function afterCreate(): void
     {
+        /** @var Event $record the event resource's record */
         $record = $this->record->refresh();
         app(InstanceMaterializer::class)->materialize($record);
 

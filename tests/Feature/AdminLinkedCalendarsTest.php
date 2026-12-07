@@ -12,7 +12,12 @@ use App\Filament\Resources\LinkedCalendars\LinkedCalendarResource;
 use App\Models\Group;
 use App\Models\LinkedCalendar;
 use App\Services\Sync\CalendarSync;
+use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -42,12 +47,12 @@ it('is called Linked calendars and has list, create and edit pages', function ()
     expect(array_keys(LinkedCalendarResource::getPages()))->toBe(['index', 'create', 'edit'])
         ->and(LinkedCalendarResource::getNavigationLabel())->toBe('Linked calendars')
         ->and(LinkedCalendarResource::getRecordTitle(linkedFeed()))->toBe('Feed')
-        ->and(actionNames(linkedPage('index')->instance()->getCachedHeaderActions()))->toBe(['CreateAction'])
-        ->and(actionNames(linkedPage('edit', linkedFeed())->instance()->getCachedHeaderActions()))->toBe(['DeleteAction']);
+        ->and(actionNames(headerActionsOf(linkedPage('index'))))->toBe(['CreateAction'])
+        ->and(actionNames(headerActionsOf(linkedPage('edit', linkedFeed()))))->toBe(['DeleteAction']);
 });
 
 it('lists group, title, provider, whether active and when last refreshed', function (): void {
-    $table = linkedPage('index')->instance()->getTable();
+    $table = tableOf(linkedPage('index'));
 
     expect(tableShape($table))->toBe([
         'columns' => [
@@ -62,9 +67,9 @@ it('lists group, title, provider, whether active and when last refreshed', funct
         'toolbar' => ['BulkActionGroup' => ['DeleteBulkAction']],
     ])
         ->and($table->getColumn('last_refreshed_at')->getPlaceholder())->toBe('Never')
-        ->and($table->getFilter('group')->getSearchable())->toBeTrue()
-        ->and($table->getFilter('group')->isPreloaded())->toBeTrue()
-        ->and($table->getFilter('provider')->getOptions())->toBe(['ics' => 'ICS', 'microsoft_graph' => 'Microsoft 365'])
+        ->and(narrowTo($table->getFilter('group'), SelectFilter::class)->getSearchable())->toBeTrue()
+        ->and(narrowTo($table->getFilter('group'), SelectFilter::class)->isPreloaded())->toBeTrue()
+        ->and(narrowTo($table->getFilter('provider'), SelectFilter::class)->getOptions())->toBe(['ics' => 'ICS', 'microsoft_graph' => 'Microsoft 365'])
         ->and($table->getFilter('is_active')->getLabel())->toBe('Active');
 });
 
@@ -72,7 +77,7 @@ it('names each provider and colors Microsoft 365 apart', function (string $provi
     $feed = linkedFeed(['provider' => $provider]);
     $page = linkedPage('index')->assertTableColumnFormattedStateSet('provider', $label, $feed);
 
-    expect($page->instance()->getTable()->getColumn('provider')->getColor($provider))->toBe($color);
+    expect(narrowTo(tableOf($page)->getColumn('provider'), TextColumn::class)->getColor($provider))->toBe($color);
 })->with([
     ['ics', 'ICS', 'gray'],
     ['microsoft_graph', 'Microsoft 365', 'info'],
@@ -91,9 +96,9 @@ it('asks for a group, title and source, and for sync defaults', function (): voi
         ->assertSee('Value')
         ->assertSee('Add default')
         ->assertDontSee('Sync status');
-    $fields = $page->instance()->form->getFlatFields(withHidden: true);
+    $fields = schemaOf($page)->getFlatFields(withHidden: true);
 
-    expect(formShape($page->instance()->form))->toBe([
+    expect(formShape(schemaOf($page)))->toBe([
         'group_id' => 'Select Owned by group: required',
         'title' => 'TextInput Title: required',
         'provider' => "Select Provider: required default='ics'",
@@ -101,12 +106,12 @@ it('asks for a group, title and source, and for sync defaults', function (): voi
         'is_active' => 'Toggle Is active: default=true',
         'defaults' => 'KeyValue Defaults: default='.var_export([], true),
     ])
-        ->and($fields['group_id']->isSearchable())->toBeTrue()
-        ->and($fields['group_id']->isPreloaded())->toBeTrue()
-        ->and($fields['provider']->getOptions())->toBe(['ics' => 'ICS / iCal URL', 'microsoft_graph' => 'Microsoft 365 (Outlook)'])
-        ->and($fields['defaults']->getKeyLabel())->toBe('Setting')
-        ->and($fields['url']->getMaxLength())->toBe(500)
-        ->and($fields['url']->isUrl())->toBeTrue();
+        ->and(narrowTo($fields['group_id'], Select::class)->isSearchable())->toBeTrue()
+        ->and(narrowTo($fields['group_id'], Select::class)->isPreloaded())->toBeTrue()
+        ->and(narrowTo($fields['provider'], Select::class)->getOptions())->toBe(['ics' => 'ICS / iCal URL', 'microsoft_graph' => 'Microsoft 365 (Outlook)'])
+        ->and(narrowTo($fields['defaults'], KeyValue::class)->getKeyLabel())->toBe('Setting')
+        ->and(narrowTo($fields['url'], TextInput::class)->getMaxLength())->toBe(500)
+        ->and(narrowTo($fields['url'], TextInput::class)->isUrl())->toBeTrue();
 });
 
 it('needs a feed URL for ICS and not for Microsoft 365', function (): void {
@@ -130,7 +135,7 @@ it('syncs a calendar on confirmation and reports the counts', function (): void 
         ->andReturn(['synced' => 4, 'published' => 3, 'queued' => 1, 'removed' => 2]);
 
     $page = linkedPage('index');
-    $sync = $page->instance()->getTable()->getRecordActions()[0];
+    $sync = tableOf($page)->getRecordActions()[0];
 
     expect($sync->getName())->toBe('sync')
         ->and($sync->getLabel())->toBe('Sync now')

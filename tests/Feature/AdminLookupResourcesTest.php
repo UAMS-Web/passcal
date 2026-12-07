@@ -28,22 +28,22 @@ beforeEach(function (): void {
 it('offers list, create and edit screens for each lookup record', function (string $resource, Closure $record, array $columns, array $fields): void {
     expect(array_keys($resource::getPages()))->toBe(['index', 'create', 'edit']);
 
-    $list = Livewire::test($resource::getPages()['index']->getPage())->instance();
+    $list = Livewire::test($resource::getPages()['index']->getPage());
 
-    expect(tableShape($list->getTable()))->toBe([
+    expect(tableShape(tableOf($list)))->toBe([
         'columns' => $columns,
         'filters' => [],
         'record' => ['EditAction'],
         'toolbar' => ['BulkActionGroup' => ['DeleteBulkAction']],
-    ])->and(actionNames($list->getCachedHeaderActions()))->toBe(['CreateAction']);
+    ])->and(actionNames(headerActionsOf($list)))->toBe(['CreateAction']);
 
-    $create = Livewire::test($resource::getPages()['create']->getPage())->instance();
+    $create = Livewire::test($resource::getPages()['create']->getPage());
 
-    expect(formShape($create->form))->toBe($fields);
+    expect(formShape(schemaOf($create)))->toBe($fields);
 
-    $edit = Livewire::test($resource::getPages()['edit']->getPage(), ['record' => $record()->getKey()])->instance();
+    $edit = Livewire::test($resource::getPages()['edit']->getPage(), ['record' => $record()->getKey()]);
 
-    expect(actionNames($edit->getCachedHeaderActions()))->toBe(['DeleteAction']);
+    expect(actionNames(headerActionsOf($edit)))->toBe(['DeleteAction']);
 })->with([
     'event types' => [
         EventTypeResource::class,

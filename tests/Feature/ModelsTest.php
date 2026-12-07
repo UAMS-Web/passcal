@@ -144,8 +144,8 @@ it('relates a group to its events, members and linked calendars, with the role o
 
     expect($group->events->pluck('id')->all())->toBe([$event->id])
         ->and($group->users->pluck('id')->all())->toBe([$user->id])
-        ->and($group->users->first()->pivot->role)->toBe('publisher')
-        ->and($user->groups->first()->pivot->role)->toBe('publisher')
+        ->and($group->users()->first()?->pivot->role)->toBe('publisher')
+        ->and($user->groups()->first()?->pivot->role)->toBe('publisher')
         ->and($group->linkedCalendars->pluck('id')->all())->toBe([$calendar->id])
         ->and($calendar->group->is($group))->toBeTrue();
 });

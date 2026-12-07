@@ -11,15 +11,20 @@ declare(strict_types=1);
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
+use Filament\Pages\Page;
+use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema as FilamentSchema;
+use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Features\SupportTesting\Testable;
 use Tests\TestCase;
 
 /*
@@ -99,6 +104,73 @@ function actingAsPanelAdmin(): User
 function actionNames(array $actions): array
 {
     return array_values(array_map(class_basename(...), $actions));
+}
+
+/**
+ * The value, checked to be an instance of the class. Fails the test when it is
+ * not. Filament hands back fields, columns and filters by their base type, so a
+ * test that reads a subclass's settings names the class it expects here.
+ *
+ * @template T of object
+ *
+ * @param  class-string<T>  $class
+ * @return T
+ */
+function narrowTo(mixed $value, string $class): object
+{
+    if (! $value instanceof $class) {
+        throw new UnexpectedValueException(sprintf('Expected %s, got %s.', $class, get_debug_type($value)));
+    }
+
+    return $value;
+}
+
+/**
+ * The table a Livewire test's component renders. Fails the test when the
+ * component renders none.
+ */
+function tableOf(Testable $test): Table
+{
+    $component = $test->instance();
+
+    if (! $component instanceof HasTable) {
+        throw new UnexpectedValueException(sprintf('%s renders no table.', $component::class));
+    }
+
+    return $component->getTable();
+}
+
+/**
+ * A named schema of a Livewire test's component, its form by default. Fails
+ * the test when the component has no schema by that name.
+ */
+function schemaOf(Testable $test, string $name = 'form'): FilamentSchema
+{
+    $component = $test->instance();
+    $schema = $component instanceof HasSchemas ? $component->getSchema($name) : null;
+
+    if (! $schema instanceof FilamentSchema) {
+        throw new UnexpectedValueException(sprintf('%s has no %s schema.', $component::class, $name));
+    }
+
+    return $schema;
+}
+
+/**
+ * The header actions of the Filament page a Livewire test drives. Fails the
+ * test when the component is not a page.
+ *
+ * @return array<Action|ActionGroup>
+ */
+function headerActionsOf(Testable $test): array
+{
+    $component = $test->instance();
+
+    if (! $component instanceof Page) {
+        throw new UnexpectedValueException(sprintf('%s is not a Filament page.', $component::class));
+    }
+
+    return $component->getCachedHeaderActions();
 }
 
 /**

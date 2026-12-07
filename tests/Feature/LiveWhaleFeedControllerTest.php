@@ -17,6 +17,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Tag;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 beforeEach(function (): void {
@@ -331,7 +332,7 @@ it('serves a harvested image by its group and file name, with or without transfo
 
     $response = $this->get('/live/image/'.$path)->assertOk()->assertHeader('Cache-Control', 'max-age=86400, public');
 
-    expect($response->baseResponse->getFile()->getPathname())->toBe(Storage::disk('public')->path('images/52/photo.jpg'));
+    expect(narrowTo($response->baseResponse, BinaryFileResponse::class)->getFile()->getPathname())->toBe(Storage::disk('public')->path('images/52/photo.jpg'));
 })->with([
     'plain' => ['52/photo.jpg'],
     'with transforms' => ['52/width/80/height/60/photo.jpg'],

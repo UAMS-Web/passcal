@@ -248,8 +248,8 @@ it('imports users with a role from their permission flags and a membership in ea
     importerRow('users', ['id' => 14, 'username' => 'off', 'firstname' => 'Off', 'lastname' => 'Flag', 'email' => 'off@uams.test', 'gid' => 99, 'switch_groups' => null]);
 
     [, $lines] = runImporter();
-    $roles = fn (int $lw): array => User::where('lw_id', $lw)->sole()->groups
-        ->mapWithKeys(fn ($g): array => [$g->lw_id => $g->pivot->role])->sortKeys()->all();
+    $roles = fn (int $lw): array => User::where('lw_id', $lw)->sole()->groups()
+        ->pluck('group_user.role', 'groups.lw_id')->sortKeys()->all();
 
     expect($lines)->toContain('Users: 5')
         ->and(User::where('lw_id', 10)->sole()->only(['name', 'username', 'email', 'is_admin']))->toBe(['name' => 'Ada Min', 'username' => 'adm', 'email' => 'ada@uams.test', 'is_admin' => true])
@@ -462,7 +462,7 @@ it('links tags, types, images and one place to an event, and strips the id from 
 
     expect($event->tags->pluck('title')->sort()->values()->all())->toBe(['a', 'b'])
         ->and($event->types->pluck('title')->all())->toBe(['Talk'])
-        ->and($event->images()->orderByPivot('position')->get()->map(fn ($i): array => [$i->filename, $i->pivot->position])->all())->toBe([['two', 0], ['one', 1]])
+        ->and($event->images()->orderByPivot('position')->pluck('event_image.position', 'images.filename')->all())->toBe(['two' => 0, 'one' => 1])
         ->and($event->place->only(['title', 'latitude', 'longitude', 'is_preset']))->toBe(['title' => 'Room', 'latitude' => 1.5, 'longitude' => 2.5, 'is_preset' => false])
         ->and($event->slug)->toBe('online-mindfulness')
         ->and($other->tags()->count())->toBe(0)

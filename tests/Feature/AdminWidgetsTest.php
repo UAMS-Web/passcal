@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 use App\Filament\Resources\Widgets\WidgetResource;
 use App\Models\Widget;
+use Filament\Forms\Components\KeyValue;
 use Filament\Schemas\Components\Section;
 use Livewire\Livewire;
 
@@ -20,9 +21,9 @@ beforeEach(function (): void {
 it('lists widgets and offers to create, edit and delete them', function (): void {
     expect(array_keys(WidgetResource::getPages()))->toBe(['index', 'create', 'edit']);
 
-    $list = Livewire::test(WidgetResource::getPages()['index']->getPage())->instance();
+    $list = Livewire::test(WidgetResource::getPages()['index']->getPage());
 
-    expect(tableShape($list->getTable()))->toBe([
+    expect(tableShape(tableOf($list)))->toBe([
         'columns' => [
             'group.name' => 'Group: search',
             'title' => 'Title: search',
@@ -34,12 +35,12 @@ it('lists widgets and offers to create, edit and delete them', function (): void
         'filters' => [],
         'record' => ['EditAction'],
         'toolbar' => ['BulkActionGroup' => ['DeleteBulkAction']],
-    ])->and(actionNames($list->getCachedHeaderActions()))->toBe(['CreateAction']);
+    ])->and(actionNames(headerActionsOf($list)))->toBe(['CreateAction']);
 
     $widget = Widget::create(['title' => 'W']);
-    $edit = Livewire::test(WidgetResource::getPages()['edit']->getPage(), ['record' => $widget->id])->instance();
+    $edit = Livewire::test(WidgetResource::getPages()['edit']->getPage(), ['record' => $widget->id]);
 
-    expect(actionNames($edit->getCachedHeaderActions()))->toBe(['DeleteAction']);
+    expect(actionNames(headerActionsOf($edit)))->toBe(['DeleteAction']);
 });
 
 it('starts a new widget showing five events, with no embed code yet', function (): void {
@@ -54,13 +55,13 @@ it('starts a new widget showing five events, with no embed code yet', function (
         ->assertFormSet(fn (array $state): array => expect(array_values($state['args']))
             ->toBe([['key' => 'max', 'value' => '5']]) ? [] : []);
 
-    $form = $page->instance()->form;
+    $form = schemaOf($page);
     $headings = collect($form->getFlatComponents(withHidden: true))
         ->filter(fn (object $c): bool => $c instanceof Section)
         ->map(fn (Section $c): string => (string) $c->getHeading())->values()->all();
 
     expect($headings)->toBe(['Widget', 'Event settings', 'Embed code'])
-        ->and($form->getFlatFields()['args']->getKeyLabel())->toBe('Setting');
+        ->and(narrowTo($form->getFlatFields()['args'], KeyValue::class)->getKeyLabel())->toBe('Setting');
 
     expect(formShape($form))->toBe([
         'title' => 'TextInput Title: required',
