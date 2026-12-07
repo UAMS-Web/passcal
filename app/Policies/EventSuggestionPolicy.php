@@ -31,7 +31,7 @@ class EventSuggestionPolicy
     {
         return $this->canManage($user)
             || $user->isMemberOf($suggestion->to_group_id)
-            || $user->isMemberOf($suggestion->event->group_id);
+            || $user->isMemberOf(data_get($suggestion, 'event.group_id'));
     }
 
     public function create(User $user): bool

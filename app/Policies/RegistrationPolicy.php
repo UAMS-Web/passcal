@@ -48,6 +48,6 @@ class RegistrationPolicy
 
     private function canManage(User $user, Registration $registration): bool
     {
-        return $user->is_admin || $user->isCurator() || $user->isMemberOf($registration->event->group_id);
+        return $user->is_admin || $user->isCurator() || $user->isMemberOf(data_get($registration, 'event.group_id'));
     }
 }
