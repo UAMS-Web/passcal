@@ -6,9 +6,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Events\Schemas;
 
+use App\Filament\Support\GroupScope;
 use App\Models\Event;
 use App\Services\Accessibility\AuthorHtmlSanitizer;
 use App\Services\Sync\HtmlSanitizer;
+use Closure;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\RichEditor;
@@ -17,7 +19,9 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -66,8 +70,10 @@ class EventForm
                     ->columns(2)
                     ->schema([
                         TextInput::make('title')->required()->maxLength(255)->columnSpanFull(),
-                        Select::make('group_id')->relationship('group', 'name')
-                            ->label('Calendar')->searchable()->required(),
+                        Select::make('group_id')
+                            ->relationship('group', 'name', fn ($query): Builder => GroupScope::limitGroups($query))
+                            ->rule(fn (): mixed => GroupScope::groupRule())
+                            ->label('Calendar')->searchable()->required()->live(),
                         TextInput::make('url')->url()->label('More-info URL')
                             ->helperText('Optional link to an existing page about this event.'),
                         Textarea::make('summary')
@@ -144,10 +150,19 @@ class EventForm
                 Section::make('Publishing')
                     ->columns(3)
                     ->schema([
-                        Select::make('status')->options([
-                            'draft' => 'Draft', 'pending' => 'Pending review',
-                            'published' => 'Published', 'hidden' => 'Hidden',
-                        ])->required()->default('draft')
+                        Select::make('status')->options(fn (Get $get, ?Event $record): array => array_filter(
+                            [
+                                'draft' => 'Draft', 'pending' => 'Pending review',
+                                'published' => 'Published', 'hidden' => 'Hidden',
+                            ],
+                            fn (string $key): bool => $key !== 'published' || $record?->status === 'published' || auth()->user()?->canPublishIn((int) $get('group_id')),
+                            ARRAY_FILTER_USE_KEY,
+                        ))->rule(fn (Get $get, ?Event $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record): void {
+                            // An event already published keeps its status when an editor saves other changes.
+                            if ($value === 'published' && $record?->status !== 'published' && ! auth()->user()?->canPublishIn((int) $get('group_id'))) {
+                                $fail('You may not publish events in this group.');
+                            }
+                        })->required()->default('draft')
                             ->helperText('Publishing always re-runs the accessibility checks.'),
                         Select::make('visibility')->options([
                             'public' => 'Everyone', 'sso' => 'UAMS login required',

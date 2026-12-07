@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Tags\Schemas;
 
+use App\Filament\Support\GroupScope;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
+use Illuminate\Contracts\Database\Eloquent\Builder;
 
 class TagForm
 {
@@ -17,8 +19,11 @@ class TagForm
             ->components([
                 TextInput::make('title')
                     ->required(),
+                // A tag with no group is global: only an administrator or curator may create one.
                 Select::make('group_id')
-                    ->relationship('group', 'name'),
+                    ->relationship('group', 'name', fn ($query): Builder => GroupScope::limitGroups($query))
+                    ->rule(fn (): mixed => GroupScope::groupRule())
+                    ->required(fn (): bool => auth()->user()?->writableGroupIds() !== null),
                 Toggle::make('is_starred')
                     ->required(),
                 TextInput::make('lw_id')

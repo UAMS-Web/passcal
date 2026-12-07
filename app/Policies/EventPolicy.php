@@ -38,11 +38,7 @@ class EventPolicy
 
     public function publish(User $user, Event $event): bool
     {
-        if ($user->is_admin || $this->isCurator($user)) {
-            return true;
-        }
-
-        return in_array($this->roleIn($user, $event), ['publisher', 'admin'], true);
+        return $user->canPublishIn($event->group_id);
     }
 
     public function delete(User $user, Event $event): bool

@@ -53,6 +53,31 @@ class User extends Authenticatable implements FilamentUser
         return $this->groups()->wherePivot('role', 'curator')->exists();
     }
 
+    /**
+     * The groups the user may write to: every group for an administrator or
+     * curator, otherwise the groups they belong to. Null means all of them.
+     *
+     * @return list<int>|null
+     */
+    public function writableGroupIds(): ?array
+    {
+        if ($this->is_admin || $this->isCurator()) {
+            return null;
+        }
+
+        return $this->groups()->pluck('groups.id')->map(fn ($id): int => (int) $id)->all();
+    }
+
+    /** Whether the user may publish an event in the given group. */
+    public function canPublishIn(?int $groupId): bool
+    {
+        if ($this->is_admin || $this->isCurator()) {
+            return true;
+        }
+
+        return in_array($this->groups()->where('groups.id', $groupId)->first()?->pivot->role, ['publisher', 'admin'], true);
+    }
+
     /** Whether the user holds any role in the given group. */
     public function isMemberOf(?int $groupId): bool
     {

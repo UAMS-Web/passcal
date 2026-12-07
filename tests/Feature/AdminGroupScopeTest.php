@@ -1,0 +1,213 @@
+<?php
+
+/**
+ * What a group member may submit from the admin forms: App\Filament\Support\GroupScope and the status rule.
+ */
+
+declare(strict_types=1);
+
+// cspell:ignore firstname lastname
+
+use App\Filament\Resources\Events\EventResource;
+use App\Filament\Resources\Registrations\RegistrationResource;
+use App\Filament\Resources\Tags\TagResource;
+use App\Filament\Resources\Widgets\WidgetResource;
+use App\Models\Event;
+use App\Models\Group;
+use App\Models\Registration;
+use App\Models\Tag;
+use App\Models\User;
+use App\Models\Widget;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
+
+function scopeGroup(string $slug): Group
+{
+    return Group::firstOrCreate(['slug' => $slug], ['name' => $slug, 'timezone' => 'America/Chicago']);
+}
+
+function scopeUser(string $role): User
+{
+    $user = User::create(['name' => $role, 'email' => "{$role}@scope.test", 'password' => 'x']);
+    scopeGroup('own')->users()->attach($user, ['role' => $role]);
+    scopeGroup('other');
+
+    return $user;
+}
+
+function scopeEvent(string $group, array $attributes = []): Event
+{
+    return Event::create(array_merge([
+        'title' => 'Seminar', 'group_id' => scopeGroup($group)->id, 'status' => 'draft', 'visibility' => 'public',
+        'timezone' => 'America/Chicago', 'starts_at' => '2027-03-05 12:00:00',
+    ], $attributes));
+}
+
+/** @return array<string, mixed> */
+function scopeEventData(string $group, string $status): array
+{
+    return [
+        'title' => 'Seminar', 'group_id' => scopeGroup($group)->id, 'starts_at' => '2027-03-05 12:00:00',
+        'status' => $status, 'visibility' => 'public', 'timezone' => 'America/Chicago',
+    ];
+}
+
+function scopePage(string $resource, string $page, ?int $record = null): Testable
+{
+    return Livewire::test($resource::getPages()[$page]->getPage(), $record === null ? [] : ['record' => $record]);
+}
+
+beforeEach(function (): void {
+    $this->travelTo('2027-03-01 12:00:00');
+});
+
+it('does not let an editor create an event in another group', function (): void {
+    $this->actingAs(scopeUser('editor'));
+
+    scopePage(EventResource::class, 'create')
+        ->fillForm(scopeEventData('other', 'draft'))
+        ->call('create')
+        ->assertHasFormErrors(['group_id']);
+
+    expect(Event::count())->toBe(0);
+});
+
+it('does not let an editor move an event into another group', function (): void {
+    $this->actingAs(scopeUser('editor'));
+    $event = scopeEvent('own');
+
+    scopePage(EventResource::class, 'edit', $event->id)
+        ->fillForm(['group_id' => scopeGroup('other')->id])
+        ->call('save')
+        ->assertHasFormErrors(['group_id']);
+
+    expect($event->fresh()->group_id)->toBe(scopeGroup('own')->id);
+});
+
+it('does not let an editor publish from the create or edit form', function (): void {
+    $this->actingAs(scopeUser('editor'));
+
+    scopePage(EventResource::class, 'create')
+        ->fillForm(scopeEventData('own', 'published'))
+        ->call('create')
+        ->assertHasFormErrors(['status']);
+
+    $draft = scopeEvent('own');
+    scopePage(EventResource::class, 'edit', $draft->id)
+        ->fillForm(['status' => 'published'])
+        ->call('save')
+        ->assertHasFormErrors(['status']);
+
+    expect(Event::count())->toBe(1)
+        ->and($draft->fresh()->status)->toBe('draft');
+});
+
+it('offers an editor no published status and a publisher one', function (): void {
+    $this->actingAs(scopeUser('editor'));
+    $own = scopeGroup('own')->id;
+    $options = fn (): array => array_keys(scopePage(EventResource::class, 'create')
+        ->fillForm(['group_id' => $own])
+        ->instance()->form->getFlatFields()['status']->getOptions());
+
+    expect($options())->toBe(['draft', 'pending', 'hidden']);
+
+    $this->actingAs(scopeUser('publisher'));
+    expect($options())->toBe(['draft', 'pending', 'published', 'hidden']);
+});
+
+it('lets a publisher publish in their own group but not in another', function (): void {
+    $this->actingAs(scopeUser('publisher'));
+
+    scopePage(EventResource::class, 'create')
+        ->fillForm(scopeEventData('own', 'published'))
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    scopePage(EventResource::class, 'create')
+        ->fillForm(scopeEventData('other', 'published'))
+        ->call('create')
+        ->assertHasFormErrors(['group_id']);
+});
+
+it('lets an editor keep an event that is already published when saving other changes', function (): void {
+    $this->actingAs(scopeUser('editor'));
+    $event = scopeEvent('own', ['status' => 'published']);
+
+    scopePage(EventResource::class, 'edit', $event->id)
+        ->fillForm(['title' => 'Renamed'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($event->fresh()->title)->toBe('Renamed');
+});
+
+it('lists only the groups a member may write to, and every group for an administrator', function (): void {
+    $groups = fn (): array => array_values(scopePage(EventResource::class, 'create')
+        ->instance()->form->getFlatFields()['group_id']->getSearchResults(''));
+
+    $this->actingAs(scopeUser('editor'));
+    expect($groups())->toBe(['own']);
+
+    $this->actingAs(User::create(['name' => 'admin', 'email' => 'admin@scope.test', 'password' => 'x', 'is_admin' => true]));
+    expect($groups())->toBe(['other', 'own']);
+});
+
+it('does not let an editor create a widget owned by another group', function (): void {
+    $this->actingAs(scopeUser('editor'));
+
+    scopePage(WidgetResource::class, 'create')
+        ->fillForm(['title' => 'W', 'group_id' => scopeGroup('other')->id])
+        ->call('create')
+        ->assertHasFormErrors(['group_id']);
+
+    expect(Widget::count())->toBe(0);
+});
+
+it('does not let an editor create a tag in another group or a global tag', function (): void {
+    $this->actingAs(scopeUser('editor'));
+
+    scopePage(TagResource::class, 'create')
+        ->fillForm(['title' => 'T', 'group_id' => scopeGroup('other')->id, 'is_starred' => true])
+        ->call('create')
+        ->assertHasFormErrors(['group_id']);
+
+    scopePage(TagResource::class, 'create')
+        ->fillForm(['title' => 'T', 'group_id' => null, 'is_starred' => true])
+        ->call('create')
+        ->assertHasFormErrors(['group_id' => 'required']);
+
+    expect(Tag::count())->toBe(0);
+});
+
+it('lets an administrator create a global tag', function (): void {
+    $this->actingAs(User::create(['name' => 'admin', 'email' => 'admin@scope.test', 'password' => 'x', 'is_admin' => true]));
+
+    scopePage(TagResource::class, 'create')
+        ->fillForm(['title' => 'T', 'group_id' => null, 'is_starred' => true])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Tag::where('title', 'T')->sole()->group_id)->toBeNull();
+});
+
+it('does not let an editor move a registration onto another groups event', function (): void {
+    $this->actingAs(scopeUser('editor'));
+    $own = scopeEvent('own');
+    $other = scopeEvent('other', ['title' => 'Elsewhere']);
+    $registration = Registration::create([
+        'event_id' => $own->id, 'firstname' => 'A', 'lastname' => 'B', 'email' => 'a@b.test', 'attending' => 1, 'status' => 'confirmed',
+        'cancel_token' => 'scope-token',
+    ]);
+
+    scopePage(RegistrationResource::class, 'edit', $registration->id)
+        ->fillForm(['event_id' => $other->id])
+        ->call('save')
+        ->assertHasFormErrors(['event_id']);
+
+    expect($registration->fresh()->event_id)->toBe($own->id);
+
+    $choices = scopePage(RegistrationResource::class, 'edit', $registration->id)
+        ->instance()->form->getFlatFields()['event_id']->getSearchResults('');
+
+    expect(array_values($choices))->toBe(['Seminar']);
+});

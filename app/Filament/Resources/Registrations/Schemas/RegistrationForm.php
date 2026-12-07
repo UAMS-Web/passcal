@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Registrations\Schemas;
 
+use App\Filament\Support\GroupScope;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+use Illuminate\Contracts\Database\Eloquent\Builder;
 
 class RegistrationForm
 {
@@ -15,7 +17,8 @@ class RegistrationForm
         return $schema
             ->components([
                 Select::make('event_id')
-                    ->relationship('event', 'title')
+                    ->relationship('event', 'title', fn ($query): Builder => GroupScope::limitEvents($query))
+                    ->rule(fn (): mixed => GroupScope::eventRule())
                     ->required(),
                 TextInput::make('event_instance_id')
                     ->numeric(),

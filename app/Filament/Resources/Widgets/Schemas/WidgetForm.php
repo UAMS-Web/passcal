@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Widgets\Schemas;
 
+use App\Filament\Support\GroupScope;
 use App\Models\Widget;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Placeholder;
@@ -13,6 +14,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -31,7 +33,9 @@ class WidgetForm
                     ->schema([
                         TextInput::make('title')->required()
                             ->helperText('Internal name, shown in this list only.'),
-                        Select::make('group_id')->relationship('group', 'name')
+                        Select::make('group_id')
+                            ->relationship('group', 'name', fn ($query): Builder => GroupScope::limitGroups($query))
+                            ->rule(fn (): mixed => GroupScope::groupRule())
                             ->label('Owned by group')->searchable()->nullable(),
                     ]),
                 Section::make('Event settings')
