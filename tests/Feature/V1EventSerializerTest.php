@@ -89,7 +89,7 @@ it('serializes a fully described event', function (): void {
         'wait_list_limit' => 5, 'rsvp_total' => null, 'rsvp_waitlist_total' => null,
         'event_types' => ['Talk'], 'event_types_audience' => ['Staff'], 'event_types_campus' => ['Main'],
         'tags' => ['global', 'starred', 'owned'], 'tags_starred' => ['starred'], 'tags_global' => ['global', 'starred'],
-        'last_editor' => null, 'last_modified' => $event->updated_at->getTimestamp(),
+        'last_editor' => null, 'last_modified' => present($event->updated_at)->getTimestamp(),
         'thumbnail:html' => "<picture>\n\t<img src=\"".e(url('/live/image/gid/77/pic.png'))."\" alt=\"A pic\" loading=\"lazy\"/>\n</picture>\n",
     ]);
 });
@@ -252,7 +252,7 @@ it('links an event by its instance id, then its own LiveWhale id, then its row i
 
     $plain->event->update(['slug' => 'custom']);
 
-    expect($serializer->eventUrl($plain->event->fresh('group')))->toBe(url('/plain/event/'.$plain->event->id.'-custom'));
+    expect($serializer->eventUrl(present($plain->event->fresh('group'))))->toBe(url('/plain/event/'.$plain->event->id.'-custom'));
 });
 
 it('describes the first image, and hides the text of a decorative one', function (): void {
@@ -268,7 +268,7 @@ it('describes the first image, and hides the text of a decorative one', function
         ->and($item['thumbnail'])->toEndWith('/first.jpg')
         ->and($item['thumbnail:html'])->toContain('alt="Alt &lt;b&gt;"');
 
-    $instance->event->images()->first()->update(['is_decorative' => true]);
+    $instance->event->images()->firstOrFail()->update(['is_decorative' => true]);
     $instance->load('event.images');
 
     expect(v1Item($instance)['thumbnail:html'])->toContain('alt=""');

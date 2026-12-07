@@ -32,7 +32,7 @@ function instanceTimes(Event $event): array
 
 function materialize(Event $event): void
 {
-    app(InstanceMaterializer::class)->materialize($event->fresh());
+    app(InstanceMaterializer::class)->materialize(stored($event));
 }
 
 it('makes the one instance of a single event, ending when the event does', function (): void {
@@ -65,13 +65,13 @@ it('keeps an instance and what it carries when its start is still in the series'
     $kept = $event->instances()->create(['starts_at' => '2027-03-12 18:00:00', 'ends_at' => '2027-03-12 18:45:00', 'lw_id' => 321, 'is_canceled' => true]);
     materialize($event);
 
-    $rows = $event->instances()->orderBy('starts_at')->get();
+    $rows = $event->instances()->orderBy('starts_at')->get()->all();
 
     expect($rows)->toHaveCount(2)
         ->and($rows[0]->id)->toBe($kept->id)
         ->and($rows[0]->lw_id)->toBe(321)
         ->and($rows[0]->is_canceled)->toBeTrue()
-        ->and($rows[0]->ends_at->format('H:i'))->toBe('18:45')
+        ->and(present($rows[0]->ends_at)->format('H:i'))->toBe('18:45')
         ->and($rows[1]->id)->not->toBe($kept->id)
         ->and($rows[1]->is_canceled)->toBeFalse();
 });

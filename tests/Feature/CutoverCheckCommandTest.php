@@ -293,7 +293,7 @@ it('dates an import by the newest change in its backup', function (): void {
 it('keeps the date of an import after an edit here', function (): void {
     importBackup([7 => '2027-01-01 00:00:00']);
 
-    Event::firstWhere('lw_id', 7)->update(['title' => 'Edited']);
+    Event::where('lw_id', 7)->firstOrFail()->update(['title' => 'Edited']);
 
     expect(freshnessLine())->toBe("  \u{2717} Import freshness: latest change in the last import's backup 2027-01-01 00:00:00");
 });

@@ -44,7 +44,7 @@ class CalendarSync
 
             $seenUids[] = $ext->uid;
 
-            $first = collect($ext->occurrences)->sortBy('start')->first();
+            $first = collect($ext->occurrences)->sortBy('start')->firstOrFail();
             $description = $this->sanitizer->sanitize($ext->descriptionHtml);
 
             $event = Event::updateOrCreate(

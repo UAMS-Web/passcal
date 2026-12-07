@@ -79,7 +79,8 @@ class AuthorHtmlSanitizer
 
         $doc = new \DOMDocument;
         @$doc->loadHTML($wrapped, LIBXML_NOERROR | LIBXML_NOWARNING);
-        $body = $doc->getElementsByTagName('body')->item(0);
+        $body = $doc->getElementsByTagName('body')->item(0)
+            ?? throw new \LogicException('The wrapped markup always has a body element.');
 
         $this->walk($doc, $body);
 
@@ -155,7 +156,7 @@ class AuthorHtmlSanitizer
             $new->appendChild($moved);
         }
 
-        $element->parentNode->replaceChild($new, $element);
+        ($element->parentNode ?? throw new \LogicException('A renamed element sits inside the body.'))->replaceChild($new, $element);
 
         return $new;
     }

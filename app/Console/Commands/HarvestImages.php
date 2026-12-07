@@ -21,7 +21,7 @@ class HarvestImages extends Command
 
     public function handle(): int
     {
-        $base = rtrim($this->option('base'), '/');
+        $base = rtrim($this->option('base') ?? throw new \LogicException('The --base option has a default.'), '/');
         $ok = 0;
         $failed = 0;
         $skipped = 0;

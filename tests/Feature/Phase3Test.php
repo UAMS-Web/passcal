@@ -103,7 +103,7 @@ it('publishes a passing event from an ICS sync', function (): void {
     expect($stats['synced'])->toBe(1)
         ->and($stats['published'])->toBe(1);
 
-    $event = Event::where('external_uid', 'abc-1')->first();
+    $event = Event::where('external_uid', 'abc-1')->firstOrFail();
 
     expect($event->status)->toBe('published')
         ->and($event->location_text)->toBe('Room 1')
@@ -122,7 +122,7 @@ it('queues a failing event instead of publishing it', function (): void {
 
     expect($stats['queued'])->toBe(1);
 
-    $event = Event::where('external_uid', 'bad-1')->first();
+    $event = Event::where('external_uid', 'bad-1')->firstOrFail();
 
     expect($event->status)->toBe('pending')
         ->and($event->a11y_status)->toBe('failed');
@@ -140,7 +140,7 @@ it('hides events that were removed from the feed', function (): void {
     $stats = app(CalendarSync::class)->sync($calendar);
 
     expect($stats['removed'])->toBe(1)
-        ->and(Event::where('external_uid', 'gone-1')->first()->status)->toBe('hidden');
+        ->and(Event::where('external_uid', 'gone-1')->firstOrFail()->status)->toBe('hidden');
 });
 
 it('maps the Graph calendar view to events', function (): void {
@@ -167,7 +167,7 @@ it('maps the Graph calendar view to events', function (): void {
 
     expect($stats['synced'])->toBe(1);
 
-    $event = Event::where('external_uid', 'master1')->first();
+    $event = Event::where('external_uid', 'master1')->firstOrFail();
 
     expect($event->title)->toBe('Graph Event')
         ->and($event->location_text)->toBe('Conf Room');

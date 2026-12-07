@@ -74,7 +74,7 @@ it('does not match a user by username in the callback', function (): void {
     $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
 
     $this->assertAuthenticated();
-    expect(auth()->user()->is($existing))->toBeFalse()
+    expect(present(auth()->user())->is($existing))->toBeFalse()
         ->and(User::count())->toBe(2);
 });
 
@@ -93,7 +93,7 @@ it('binds the Entra object id on first sign-in', function (): void {
 
     $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
 
-    expect($existing->fresh()->entra_id)->toBe('oid-jdoe@uams.edu');
+    expect(stored($existing)->entra_id)->toBe('oid-jdoe@uams.edu');
 });
 
 it('signs in a bound object id even when the email changed', function (): void {
@@ -116,7 +116,7 @@ it('refuses an email bound to a different object id', function (): void {
     $this->get('/auth/microsoft/callback')->assertForbidden();
 
     $this->assertGuest();
-    expect($existing->fresh()->entra_id)->toBe('oid-someone-else');
+    expect(stored($existing)->entra_id)->toBe('oid-someone-else');
 });
 
 it('records the object id on a new account', function (): void {
@@ -124,7 +124,7 @@ it('records the object id on a new account', function (): void {
 
     $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
 
-    expect(User::firstWhere('email', 'new@uams.edu')->entra_id)->toBe('oid-new@uams.edu');
+    expect(User::where('email', 'new@uams.edu')->firstOrFail()->entra_id)->toBe('oid-new@uams.edu');
 });
 
 it('refuses an identity without an object id', function (): void {
@@ -152,7 +152,7 @@ it('names a new account after the identity, or its address when it has no name',
 
     $this->get('/auth/microsoft/callback')->assertRedirect('/admin');
 
-    expect(User::firstWhere('email', 'new@uams.edu')->name)->toBe($expected);
+    expect(User::where('email', 'new@uams.edu')->firstOrFail()->name)->toBe($expected);
 })->with([
     'a name' => ['Nora New', 'Nora New'],
     'no name' => ['', 'new@uams.edu'],
@@ -165,8 +165,8 @@ it('gives a new account the address local-part as its username unless it is take
     $this->get('/auth/microsoft/callback');
     $this->get('/auth/microsoft/callback');
 
-    expect(User::firstWhere('email', 'fresh@uams.edu')->username)->toBe('fresh')
-        ->and(User::firstWhere('email', 'jdoe@other.example')->username)->toBeNull();
+    expect(User::where('email', 'fresh@uams.edu')->firstOrFail()->username)->toBe('fresh')
+        ->and(User::where('email', 'jdoe@other.example')->firstOrFail()->username)->toBeNull();
 });
 
 it('gives a new account a random 40 character password', function (): void {
@@ -185,7 +185,7 @@ it('gives a new account a random 40 character password', function (): void {
     }
 
     expect($lengths)->toContain(40)
-        ->and(Hash::check(str_repeat('x', 40), User::firstWhere('email', 'new@uams.edu')->password))->toBeTrue();
+        ->and(Hash::check(str_repeat('x', 40), User::where('email', 'new@uams.edu')->firstOrFail()->password))->toBeTrue();
 });
 
 it('remembers the browser it signs in', function (): void {

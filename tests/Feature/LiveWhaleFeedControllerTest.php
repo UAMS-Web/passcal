@@ -84,7 +84,7 @@ it('writes a timed event with every field it has', function (): void {
         ['ends_at' => '2027-03-20 17:00:00'],
         ['x', 'y'],
     );
-    $id = $event->instances()->first()->id;
+    $id = $event->instances()->firstOrFail()->id;
     $url = url('/feed/event/'.$event->id.'-tea-cake-and-a-talk');
 
     expect(lwIcalLines())->toBe([
@@ -143,7 +143,7 @@ it('marks a cancelled event or occurrence, and no other', function (): void {
 
     $lines = lwIcalLines();
     $statuses = collect($lines)->keys()->filter(fn (int $i): bool => $lines[$i] === 'STATUS:CANCELLED')
-        ->map(fn (int $i): string => collect(array_slice($lines, 0, $i))->last(fn (string $l): bool => str_starts_with($l, 'SUMMARY:')))
+        ->map(fn (int $i): string => present(collect(array_slice($lines, 0, $i))->last(fn (string $l): bool => str_starts_with($l, 'SUMMARY:'))))
         ->values()->all();
 
     expect($statuses)->toBe(['SUMMARY:Event cancelled', 'SUMMARY:Occurrence cancelled']);
@@ -221,7 +221,7 @@ it('writes an RSS item with the LiveWhale fields', function (): void {
 
 it('writes an RSS item for an event with no description, id or all-day flag', function (): void {
     lwEvent('Plain');
-    $id = Event::sole()->instances()->first()->id;
+    $id = Event::sole()->instances()->firstOrFail()->id;
 
     $xml = $this->get('/live/rss/events')->getContent();
 

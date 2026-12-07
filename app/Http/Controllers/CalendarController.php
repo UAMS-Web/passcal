@@ -77,7 +77,8 @@ class CalendarController extends Controller
         try {
             // A missing month fails the parse with or without the cast.
             // @pest-mutate-ignore: RemoveStringCast
-            $month = CarbonImmutable::createFromFormat('Y-m', (string) $request->query('month'), $tz)->startOfMonth();
+            $month = (CarbonImmutable::createFromFormat('Y-m', (string) $request->query('month'), $tz)
+                ?? throw new \LogicException('Strict parsing throws rather than returning null.'))->startOfMonth();
         } catch (\Throwable) {
             $month = CarbonImmutable::now($tz)->startOfMonth();
         }

@@ -86,7 +86,7 @@ class ContentChecker
         // 2.4.4 — links must have text, and the text must mean something.
         $meaningless = ['click here', 'here', 'read more', 'more', 'link', 'this link', 'learn more'];
         foreach ($this->elements($xpath, '//a') as $a) {
-            $text = trim(preg_replace('/\s+/', ' ', $a->textContent));
+            $text = trim(preg_replace('/\s+/', ' ', $a->textContent) ?? throw new \LogicException('The whitespace pattern is valid.'));
             $hasImgAlt = false;
             /** @var \DOMElement $img an `img` element, from the query */
             foreach ($this->elements($xpath, './/img[@alt]', $a) as $img) {

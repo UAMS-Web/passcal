@@ -31,7 +31,7 @@ it('stores a report per event and counts failures by check, most frequent first'
     ]]);
 
     expect(auditStatuses())->toBe(['failed', 'failed', 'passed', 'legacy'])
-        ->and(Event::orderBy('id')->get()->map(fn (Event $e): bool => $e->a11y_report['passed'])->all())
+        ->and(Event::orderBy('id')->get()->map(fn (Event $e): bool => present($e->a11y_report)['passed'])->all())
         ->toBe([false, false, true, true]);
 });
 
@@ -40,8 +40,8 @@ it('leaves a legacy event legacy when it fails', function (): void {
 
     runCommand('passcal:a11y-audit');
 
-    expect($event->fresh()->a11y_status)->toBe('legacy')
-        ->and($event->fresh()->a11y_report['passed'])->toBeFalse();
+    expect(stored($event)->a11y_status)->toBe('legacy')
+        ->and(present(stored($event)->a11y_report)['passed'])->toBeFalse();
 });
 
 it('audits only events with an instance from now on when asked', function (): void {
@@ -63,5 +63,5 @@ it('does not move the change date the feeds publish', function (): void {
 
     runCommand('passcal:a11y-audit');
 
-    expect($event->fresh()->updated_at->toDateTimeString())->toBe('2027-03-01 12:00:00');
+    expect(present(stored($event)->updated_at)->toDateTimeString())->toBe('2027-03-01 12:00:00');
 });

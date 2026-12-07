@@ -23,7 +23,8 @@ class IcsProvider implements CalendarSyncProvider
 {
     public function fetch(LinkedCalendar $calendar, CarbonImmutable $from, CarbonImmutable $until): array
     {
-        $url = preg_replace('/^webcal/', 'https', (string) $calendar->url);
+        $url = preg_replace('/^webcal/', 'https', (string) $calendar->url)
+            ?? throw new \LogicException('The scheme pattern is valid.');
         // The fake client ignores the timeout, so no test can see its value.
         // @pest-mutate-ignore: RemoveMethodCall, DecrementInteger, IncrementInteger
         $body = Http::timeout(30)->retry(2, 1000)->get($url)->throw()->body();

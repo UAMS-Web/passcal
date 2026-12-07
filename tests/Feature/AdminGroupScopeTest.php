@@ -88,7 +88,7 @@ it('does not let an editor move an event into another group', function (): void 
         ->call('save')
         ->assertHasFormErrors(['group_id']);
 
-    expect($event->fresh()->group_id)->toBe(scopeGroup('own')->id);
+    expect(stored($event)->group_id)->toBe(scopeGroup('own')->id);
 });
 
 it('does not let an editor publish from the create or edit form', function (): void {
@@ -106,7 +106,7 @@ it('does not let an editor publish from the create or edit form', function (): v
         ->assertHasFormErrors(['status']);
 
     expect(Event::count())->toBe(1)
-        ->and($draft->fresh()->status)->toBe('draft');
+        ->and(stored($draft)->status)->toBe('draft');
 });
 
 it('offers an editor no published status and a publisher one', function (): void {
@@ -146,7 +146,7 @@ it('lets an editor keep an event that is already published when saving other cha
         ->call('save')
         ->assertHasNoFormErrors();
 
-    expect($event->fresh()->title)->toBe('Renamed');
+    expect(stored($event)->title)->toBe('Renamed');
 });
 
 it('lists only the groups a member may write to, and every group for an administrator', function (): void {
@@ -213,7 +213,7 @@ it('does not let an editor move a registration onto another groups event', funct
         ->call('save')
         ->assertHasFormErrors(['event_id']);
 
-    expect($registration->fresh()->event_id)->toBe($own->id);
+    expect(stored($registration)->event_id)->toBe($own->id);
 
     $choices = narrowTo(schemaOf(
         scopePage(RegistrationResource::class, 'edit', $registration->id)

@@ -66,10 +66,10 @@ it('keeps a pending, public event with the submitter and its first occurrence', 
         'submitter_name' => 'Alex Citizen', 'submitter_email' => 'alex@example.test',
     ])->and($event->is_all_day)->toBeFalse()
         ->and($event->starts_at->toDateTimeString())->toBe('2027-03-20 15:30:00')
-        ->and($event->ends_at->toDateTimeString())->toBe('2027-03-20 17:00:00')
+        ->and(present($event->ends_at)->toDateTimeString())->toBe('2027-03-20 17:00:00')
         ->and($event->instances()->count())->toBe(1)
-        ->and($event->instances()->first()->starts_at->toDateTimeString())->toBe('2027-03-20 15:30:00')
-        ->and($event->instances()->first()->ends_at->toDateTimeString())->toBe('2027-03-20 17:00:00');
+        ->and($event->instances()->firstOrFail()->starts_at->toDateTimeString())->toBe('2027-03-20 15:30:00')
+        ->and(present($event->instances()->firstOrFail()->ends_at)->toDateTimeString())->toBe('2027-03-20 17:00:00');
 });
 
 it('leaves out the end and the location when they are not given', function (): void {
@@ -78,7 +78,7 @@ it('leaves out the end and the location when they are not given', function (): v
     $event = Event::sole();
 
     expect($event->ends_at)->toBeNull()->and($event->location_text)->toBeNull()
-        ->and($event->instances()->first()->ends_at)->toBeNull();
+        ->and($event->instances()->firstOrFail()->ends_at)->toBeNull();
 });
 
 it('starts an all-day event at midnight and ignores times it was sent', function (): void {
@@ -170,7 +170,7 @@ it('reads the times in the calendar time zone', function (): void {
 
     expect($event->timezone)->toBe('America/New_York')
         ->and($event->starts_at->toDateTimeString())->toBe('2027-03-20 14:30:00')
-        ->and($event->ends_at->toDateTimeString())->toBe('2027-03-20 16:00:00');
+        ->and(present($event->ends_at)->toDateTimeString())->toBe('2027-03-20 16:00:00');
 });
 
 it('accepts today, and the longest values the form allows', function (): void {

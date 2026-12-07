@@ -191,7 +191,7 @@ class V1EventSerializer
             return null;
         }
 
-        $local = CarbonImmutable::createFromFormat('Ymd\THis\Z', $m[1], 'UTC')->setTimezone($event->timezone);
+        $local = (CarbonImmutable::createFromFormat('Ymd\THis\Z', $m[1], 'UTC') ?? throw new \LogicException('Strict parsing throws rather than returning null.'))->setTimezone($event->timezone);
 
         return $this->displayDate($local);
     }
@@ -199,7 +199,7 @@ class V1EventSerializer
     private function repeatsEnd(Event $event): ?string
     {
         if ($event->rrule && preg_match('/UNTIL=(\d{8}T\d{6}Z)/', $event->rrule, $m)) {
-            return CarbonImmutable::createFromFormat('Ymd\THis\Z', $m[1], 'UTC')->format('Y-m-d H:i:s');
+            return (CarbonImmutable::createFromFormat('Ymd\THis\Z', $m[1], 'UTC') ?? throw new \LogicException('Strict parsing throws rather than returning null.'))->format('Y-m-d H:i:s');
         }
 
         return $event->ends_at ? CarbonImmutable::parse($event->ends_at, 'UTC')->format('Y-m-d H:i:s') : null;

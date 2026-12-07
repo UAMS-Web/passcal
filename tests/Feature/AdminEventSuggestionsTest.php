@@ -188,7 +188,7 @@ it('accepts a suggestion as a linked or an independent copy, and says which', fu
 
     $copy = Event::where('group_id', suggestionGroup('to')->id)->sole();
 
-    expect($record->fresh()->status)->toBe($status)
+    expect(stored($record)->status)->toBe($status)
         ->and($copy->origin_event_id)->toBe($linked ? $record->event_id : null);
     Notification::assertNotified(Notification::make()->success()->title($message));
 })->with([
@@ -202,7 +202,7 @@ it('declines a suggestion without copying the event', function (): void {
 
     suggestionList()->callTableAction('decline', $record);
 
-    expect($record->fresh()->status)->toBe('declined')
+    expect(stored($record)->status)->toBe('declined')
         ->and(Event::where('group_id', suggestionGroup('to')->id)->exists())->toBeFalse();
 });
 

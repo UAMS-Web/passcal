@@ -67,7 +67,8 @@ class HtmlSanitizer
 
         $doc = new \DOMDocument;
         @$doc->loadHTML($wrapped, LIBXML_NOERROR | LIBXML_NOWARNING);
-        $body = $doc->getElementsByTagName('body')->item(0);
+        $body = $doc->getElementsByTagName('body')->item(0)
+            ?? throw new \LogicException('The wrapped markup always has a body element.');
         $this->walk($body);
 
         $out = '';

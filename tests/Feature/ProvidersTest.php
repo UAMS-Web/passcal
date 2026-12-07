@@ -47,7 +47,7 @@ it('registers the azure driver with Socialite', function (): void {
 });
 
 it('sets up the admin panel', function (): void {
-    $panel = Filament::getPanel('admin');
+    $panel = present(Filament::getPanel('admin'));
 
     expect($panel->getId())->toBe('admin')
         ->and($panel->isDefault())->toBeTrue()
@@ -70,5 +70,5 @@ it('sets up the admin panel', function (): void {
 });
 
 it('uses amber as the primary color', function (): void {
-    expect(Filament::getPanel('admin')->getColors()['primary'])->toBe(Color::Amber);
+    expect(present(Filament::getPanel('admin'))->getColors()['primary'])->toBe(Color::Amber);
 });

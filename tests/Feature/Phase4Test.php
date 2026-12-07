@@ -88,7 +88,7 @@ it('promotes the waitlist first in, first out on cancellation', function (): voi
 
     app(RegistrationService::class)->cancel($first);
 
-    expect($waiting->fresh()->status)->toBe('confirmed');
+    expect(stored($waiting)->status)->toBe('confirmed');
     Mail::assertQueued(RegistrationPromoted::class);
 });
 
@@ -100,10 +100,10 @@ it('posts the public registration form and honors the cancel link', function ():
         'firstname' => 'Pat', 'lastname' => 'Doe', 'email' => 'pat@test.test', 'attending' => 1,
     ])->assertSessionHas('registration_status', 'confirmed');
 
-    $registration = $event->registrations()->first();
+    $registration = $event->registrations()->firstOrFail();
     $this->get("/registration/{$registration->cancel_token}/cancel")->assertOk();
 
-    expect($registration->fresh()->status)->toBe('cancelled');
+    expect(stored($registration)->status)->toBe('cancelled');
 });
 
 // Sharing and suggestions
@@ -118,12 +118,12 @@ it('keeps a linked copy synced after a suggestion is accepted', function (): voi
 
     expect($copy->group_id)->toBe($target->id)
         ->and($copy->origin_event_id)->toBe($origin->id)
-        ->and($copy->fresh()->status)->toBe('published'); // gate passed, so live
+        ->and(stored($copy)->status)->toBe('published'); // gate passed, so live
 
     // An origin edit flows down via the observer.
     $origin->update(['title' => 'Renamed Title']);
 
-    expect($copy->fresh()->title)->toBe('Renamed Title');
+    expect(stored($copy)->title)->toBe('Renamed Title');
 });
 
 it('does not sync an independent copy', function (): void {
@@ -136,7 +136,7 @@ it('does not sync an independent copy', function (): void {
 
     $origin->update(['title' => 'Changed']);
 
-    expect($copy->fresh()->title)->toBe('Original');
+    expect(stored($copy)->title)->toBe('Original');
 });
 
 // Public submission
@@ -157,7 +157,7 @@ it('creates a pending event from a submission and notifies publishers', function
         'submitter_email' => 'alex@example.test',
     ])->assertRedirect(route('submit.thanks'));
 
-    $event = Event::where('title', 'Community Bake Sale')->first();
+    $event = Event::where('title', 'Community Bake Sale')->firstOrFail();
 
     expect($event->status)->toBe('pending')
         ->and($event->submitter_email)->toBe('alex@example.test')

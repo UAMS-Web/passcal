@@ -436,7 +436,7 @@ class ImportLiveWhale extends Command
 
         foreach ($series as $seriesRows) {
             $seriesRows = $seriesRows->sortBy('date_dt')->values();
-            $master = $seriesRows->first();
+            $master = $seriesRows->firstOrFail();
 
             $tz = $master->timezone ?: 'America/Chicago';
             $localStart = CarbonImmutable::parse($master->date_dt, 'UTC')->setTimezone($tz);

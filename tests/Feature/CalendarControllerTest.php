@@ -63,7 +63,7 @@ function calLoadedOnRender(string $view, array $relations, callable $pick, strin
 {
     $loaded = [];
     view()->composer($view, function ($composing) use (&$loaded, $relations, $pick): void {
-        $event = $pick($composing->getData());
+        $event = present($pick($composing->getData()));
         $loaded = collect($relations)->mapWithKeys(fn (string $relation): array => [$relation => $event->relationLoaded($relation)])->all();
     });
 

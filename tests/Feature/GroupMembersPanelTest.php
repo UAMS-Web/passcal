@@ -112,7 +112,7 @@ it('offers to attach a user by name, username or email, as an editor by default'
         ->callMountedTableAction()
         ->assertHasNoTableActionErrors();
 
-    expect(membersGroup()->users()->find($user->id)->pivot->role)->toBe('editor');
+    expect(membersGroup()->users()->findOrFail($user->id)->pivot->role)->toBe('editor');
 
     $form = schemaOf($panel->mountTableAction('attach'), 'mountedActionSchema0');
 
@@ -135,5 +135,5 @@ it('changes a role from the row, and requires one', function (): void {
 
     $panel->setTableActionData(['role' => 'publisher'])->callMountedTableAction()->assertHasNoTableActionErrors();
 
-    expect(membersGroup()->users()->find($user->id)->pivot->role)->toBe('publisher');
+    expect(membersGroup()->users()->findOrFail($user->id)->pivot->role)->toBe('publisher');
 });

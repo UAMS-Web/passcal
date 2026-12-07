@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
+ * @property-read Group $group its foreign key is not nullable
  * @property array{checked_at: string, passed: bool, failures: list<array{check: string, criterion: string, message: string}>}|null $a11y_report the last accessibility check, from `CheckResult::toReport()`
  */
 class Event extends Model

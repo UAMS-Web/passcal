@@ -68,11 +68,11 @@ it('lists group, title, provider, whether active and when last refreshed', funct
         'record' => ['Action', 'EditAction'],
         'toolbar' => ['BulkActionGroup' => ['DeleteBulkAction']],
     ])
-        ->and($table->getColumn('last_refreshed_at')->getPlaceholder())->toBe('Never')
+        ->and(present($table->getColumn('last_refreshed_at'))->getPlaceholder())->toBe('Never')
         ->and(narrowTo($table->getFilter('group'), SelectFilter::class)->getSearchable())->toBeTrue()
         ->and(narrowTo($table->getFilter('group'), SelectFilter::class)->isPreloaded())->toBeTrue()
         ->and(narrowTo($table->getFilter('provider'), SelectFilter::class)->getOptions())->toBe(['ics' => 'ICS', 'microsoft_graph' => 'Microsoft 365'])
-        ->and($table->getFilter('is_active')->getLabel())->toBe('Active');
+        ->and(present($table->getFilter('is_active'))->getLabel())->toBe('Active');
 });
 
 it('names each provider and colors Microsoft 365 apart', function (string $provider, string $label, string $color): void {
