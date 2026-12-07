@@ -24,7 +24,7 @@ beforeEach(function (): void {
 });
 
 /**
- * @param  array<string, mixed>  $pages  response bodies, in order
+ * @param  list<array<string, mixed>>  $pages  response bodies, in order
  * @param  array<string, mixed>  $state
  * @return list<ExternalEvent>
  */

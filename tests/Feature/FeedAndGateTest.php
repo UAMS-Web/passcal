@@ -45,7 +45,7 @@ it('serves the v1 JSON feed in the LiveWhale shape', function (): void {
 
     $response->assertOk();
 
-    $item = $response->json(0);
+    $item = $response->json('0');
 
     expect($item['title'])->toBe('Feed Shape Event')
         // The compatibility contract: LiveWhale v1 field names present.
