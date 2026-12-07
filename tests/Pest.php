@@ -27,7 +27,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
-use Pest\Support\HigherOrderTapProxy;
 use Tests\TestCase;
 
 /*
@@ -92,8 +91,9 @@ function fakeLiveWhale(): void
 function actingAsPanelAdmin(): User
 {
     $admin = User::create(['name' => 'panel-admin', 'email' => 'panel-admin@test.test', 'password' => 'x', 'is_admin' => true]);
-    // Inside a running test, `test()` returns a proxy that forwards calls to it.
-    narrowTo(test(), HigherOrderTapProxy::class)->actingAs($admin);
+    // Inside a running test `test()` returns Pest's internal proxy, which forwards
+    // the call to the test case; PHPStan reads its declared `TestCall` member instead.
+    test()->actingAs($admin); // @phpstan-ignore method.notFound
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     return $admin;
