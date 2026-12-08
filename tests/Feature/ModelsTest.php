@@ -40,12 +40,20 @@ it('casts each attribute as the model declares', function (Model $model, array $
     [fn (): Group => new Group, ['id' => 'int', 'is_excluded' => 'bool']],
     [fn (): Image => new Image, ['id' => 'int', 'is_decorative' => 'bool']],
     [fn (): LinkedCalendar => new LinkedCalendar, ['id' => 'int', 'defaults' => 'array', 'sync_state' => 'array', 'last_refreshed_at' => 'datetime', 'is_active' => 'bool']],
-    [fn (): Place => new Place, ['id' => 'int', 'is_preset' => 'bool', 'requires_reservation' => 'bool']],
+    [fn (): Place => new Place, ['id' => 'int', 'latitude' => 'float', 'longitude' => 'float', 'is_preset' => 'bool', 'requires_reservation' => 'bool']],
     [fn (): RegistrationArchive => new RegistrationArchive, ['id' => 'int', 'is_cancelled' => 'bool', 'is_waitlisted' => 'bool', 'registered_at' => 'datetime']],
     [fn (): Tag => new Tag, ['id' => 'int', 'is_starred' => 'bool']],
     [fn (): User => new User, ['id' => 'int', 'email_verified_at' => 'datetime', 'password' => 'hashed', 'is_admin' => 'bool']],
     [fn (): Widget => new Widget, ['id' => 'int', 'args' => 'array']],
 ]);
+
+it('reads the coordinates of a place as numbers, whatever the database returns for a decimal', function (): void {
+    $place = new Place(['latitude' => '34.7000000', 'longitude' => '-92.3000000']);
+
+    expect($place->latitude)->toBe(34.7)
+        ->and($place->longitude)->toBe(-92.3)
+        ->and((new Place)->latitude)->toBeNull();
+});
 
 it('lists the group roles and what each may do', function (): void {
     expect(Group::ROLES)->toBe([
