@@ -1,4 +1,4 @@
-Written against the `main` branch.
+Written against the unreleased `main` branch.
 
 The integrations PassCal ships, one section each.
 
