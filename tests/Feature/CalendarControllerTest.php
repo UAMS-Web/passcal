@@ -156,6 +156,12 @@ it('loads what the listing shows with the events', function (): void {
         ->toBe(['group' => true, 'place' => true, 'types' => true, 'images' => true]);
 });
 
+it('shows the month named in the query when it is not the current month', function (): void {
+    $response = $this->get('/?view=month&month=2027-05')->assertOk()->assertViewIs('calendar.month');
+
+    expect($response->viewData('month')->format('Y-m-d'))->toBe('2027-05-01');
+});
+
 it('shows a Sunday-first month grid with the events in it', function (): void {
     calEvent('In March', ['starts_at' => '2027-03-10 18:00:00']);
     calEvent('In May', ['starts_at' => '2027-05-10 18:00:00']);
