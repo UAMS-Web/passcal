@@ -1,4 +1,4 @@
-Written against v0.2.0.
+Written against v0.2.3.
 
 PassCal is a calendar system for UAMS that replaces the LiveWhale Calendar. By the end of this page you know what it covers, what it is built on and where the plan lives.
 

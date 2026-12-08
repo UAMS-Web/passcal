@@ -1,4 +1,4 @@
-Written against the unreleased `main` branch.
+Written against v0.2.3.
 
 By the end of this page a development copy of PassCal answers at `http://passcal.test`, runs on MySQL and has an administrator you can sign in with. The commands to install and migrate are in the [README](https://github.com/UAMS-Web/passcal/blob/main/README.md#local-setup) (Installation (README)); this page covers what those commands leave to you.
 
