@@ -4,15 +4,17 @@ By the end of this page a development copy of PassCal answers at `http://passcal
 
 ## Configure `.env`
 
-Open `.env`, which the README's second step created, and set:
+`.env.example` already holds the values a development copy needs, so `.env` needs no edit when your MySQL server matches them:
 
-| Key | Value | Why |
+| Key | Value in `.env.example` | Why |
 | --- | --- | --- |
-| `APP_URL` | `http://passcal.test` | `.env.example` has `http://localhost`, and links and the URL `passcal:dev-user` prints are built from it. |
-| `DB_CONNECTION` | `mysql` | `.env.example` defaults to `sqlite`; the application and CI both run on MySQL. |
+| `APP_URL` | `http://passcal.test` | Links and the URL `passcal:dev-user` prints are built from it. |
+| `DB_CONNECTION` | `mysql` | The application and CI both run on MySQL. |
 | `DB_HOST`, `DB_PORT` | `127.0.0.1`, `3306` | The `mysql` connection reads them. |
-| `DB_DATABASE` | `passcal` | Create it before `php artisan migrate`, for example `CREATE DATABASE passcal`. |
-| `DB_USERNAME`, `DB_PASSWORD` | `root`, empty | The defaults in `config/database.php`. Change them for a server that has a password. |
+| `DB_DATABASE` | `passcal` | Create the empty database before `php artisan migrate`, for example `CREATE DATABASE passcal`. |
+| `DB_USERNAME`, `DB_PASSWORD` | `root`, empty | Change them for a server that has a password. |
+
+The file also lists the optional keys, commented out: `LIVEWHALE_DB_DATABASE`, `PASSCAL_TIMEZONE`, `PASSCAL_SSO_ENABLED` and the `PASSCAL_GRAPH_*` values. See [What is optional](#what-is-optional).
 
 Leave `APP_ENV=local`: `passcal:dev-user` refuses to run in any other environment.
 
