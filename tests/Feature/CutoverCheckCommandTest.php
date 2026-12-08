@@ -404,6 +404,18 @@ it('reports an entry of ours that cannot be compared', function (mixed $ours, ar
     ]],
 ]);
 
+it('names an entry of the live feed whose title is a number', function (): void {
+    freshImport();
+    fakeSites(live: [['id' => 1, 'title' => 123, 'date_utc' => 'd']], ours: [1 => true]);
+
+    [$exit, $lines] = runCommand('passcal:cutover-check');
+
+    expect($exit)->toBe(1)->and(array_slice($lines, 5, 2))->toBe([
+        "  \u{2717} Live parity: event 1 (\"123\") not found in PassCal",
+        "      \u{2192} Data drift \u{2014} re-import from a fresh backup.",
+    ]);
+});
+
 it('shows console markup from the live site as text', function (): void {
     freshImport();
     fakeSites(live: [['id' => 1, 'title' => '<fg=foo>x</>', 'date_utc' => '<info>d</info>']], ours: [1 => ['id' => 1, 'title' => 'T', 'date_utc' => 'e']]);

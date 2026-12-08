@@ -25,7 +25,7 @@ class GraphWebhookController extends Controller
 {
     public function __invoke(Request $request, CalendarSync $sync): Response
     {
-        $secret = config()->string('passcal.graph.webhook_secret', '');
+        $secret = config()->string('passcal.graph.webhook_secret');
 
         abort_if($secret === '', 503, 'Graph webhook secret is not configured.');
 

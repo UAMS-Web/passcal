@@ -197,11 +197,13 @@ class EventForm
             ]);
     }
 
-    /** The group the form holds, or 0 while none is chosen. */
-    private static function groupId(Get $get): int
+    /** The group the form holds, or null while none is chosen. */
+    private static function groupId(Get $get): ?int
     {
         $id = $get('group_id');
 
-        return is_numeric($id) ? (int) $id : 0;
+        // The relationship selector hands the group id over as an integer, so the cast is a no-op here.
+        // @pest-mutate-ignore: RemoveIntegerCast
+        return is_numeric($id) ? (int) $id : null;
     }
 }

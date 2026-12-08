@@ -109,7 +109,7 @@ class SsoController extends Controller
     {
         abort_unless(config()->boolean('passcal.sso.enabled'), 404);
 
-        $tenant = strtolower(trim(config()->string('services.azure.tenant', '')));
+        $tenant = strtolower(trim(config()->string('services.azure.tenant')));
 
         abort_if(
             $tenant === '' || in_array($tenant, self::SHARED_TENANTS, true),

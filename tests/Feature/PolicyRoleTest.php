@@ -115,6 +115,14 @@ it('refuses a record whose event is gone instead of failing', function (): void 
         ->and((new RegistrationPolicy)->view($outsider, new Registration))->toBeFalse();
 });
 
+it('lets a member of the group an event belongs to view a suggestion made from it', function (): void {
+    $suggestion = EventSuggestion::create(['event_id' => policyEvent()->id, 'to_group_id' => policyGroup('target')->id]);
+    $policy = new EventSuggestionPolicy;
+
+    expect($policy->view(policyUser('editor'), $suggestion))->toBeTrue()
+        ->and($policy->view(policyUser('outsider'), $suggestion))->toBeFalse();
+});
+
 it('answers no for a user with no admin flag', function (string $policy, string $ability, ?string $model): void {
     $arguments = $model === null ? [new User] : [new User, new $model];
 
