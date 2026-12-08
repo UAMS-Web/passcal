@@ -65,6 +65,10 @@ The database in `DB_DATABASE` does not exist. Create it, then run `php artisan m
 
 `passcal:dev-user` found `APP_ENV` set to something other than `local`. Set `APP_ENV=local` in `.env`.
 
+### `'vite' is not recognized as an internal or external command`
+
+`npm run build` ran before `npm install`, so `node_modules` has no `vite`. Run `npm install`, then `npm run build`.
+
 ### `Unable to locate file in Vite manifest`
 
 A page asked for the built assets and `public/build` does not exist. Run `npm install` and `npm run build`.
