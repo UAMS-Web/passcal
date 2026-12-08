@@ -28,7 +28,7 @@ class IcsProvider implements CalendarSyncProvider
         $url = preg_replace('/^webcal/', 'https', (string) $calendar->url)
             ?? throw new \LogicException('The scheme pattern is valid.');
         // The fake client ignores the timeout, so no test can see its value.
-        // @pest-mutate-ignore: RemoveMethodCall, DecrementInteger, IncrementInteger
+        // @pest-mutate-ignore: DecrementInteger, IncrementInteger
         $body = Http::timeout(30)->retry(2, 1000)->get($url)->throw()->body();
 
         /** @var VCalendar $vcal */

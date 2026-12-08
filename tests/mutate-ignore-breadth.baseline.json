@@ -1,0 +1,64 @@
+{
+    "findings": [
+        {
+            "path": "app/Console/Commands/ImportLiveWhale.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=14"
+        },
+        {
+            "path": "app/Console/Commands/ImportLiveWhale.php",
+            "marker": "// @pest-mutate-ignore: RemoveStringCast",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveStringCast=2"
+        },
+        {
+            "path": "app/Console/Commands/ImportLiveWhale.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=4"
+        },
+        {
+            "path": "app/Console/Commands/ImportLiveWhale.php",
+            "marker": "// @pest-mutate-ignore: RemoveIntegerCast",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveIntegerCast=2"
+        },
+        {
+            "path": "app/Console/Commands/ImportLiveWhale.php",
+            "marker": "// @pest-mutate-ignore: ConcatSwitchSides",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "ConcatSwitchSides=4"
+        },
+        {
+            "path": "app/Http/Controllers/LiveWhaleFeedController.php",
+            "marker": "// @pest-mutate-ignore: DecrementInteger",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "DecrementInteger=2"
+        },
+        {
+            "path": "app/Models/User.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=14"
+        },
+        {
+            "path": "app/Services/Feeds/V1EventSerializer.php",
+            "marker": "// @pest-mutate-ignore: RemoveIntegerCast, DecrementInteger",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveIntegerCast=1, DecrementInteger=2"
+        },
+        {
+            "path": "app/Services/Sync/Providers/GraphProvider.php",
+            "marker": "// @pest-mutate-ignore: EmptyStringToNotEmpty",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "EmptyStringToNotEmpty=2"
+        },
+        {
+            "path": "app/Services/Sync/Providers/IcsProvider.php",
+            "marker": "// @pest-mutate-ignore: DecrementInteger, IncrementInteger",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "DecrementInteger=3, IncrementInteger=3"
+        }
+    ]
+}
