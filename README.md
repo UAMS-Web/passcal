@@ -18,14 +18,40 @@ table as the query/feed surface — mirroring LiveWhale's occurrence model.
 
 Requirements: PHP 8.4, Composer, Node.js with npm, a MySQL server, and [Herd](https://herd.laravel.com) to serve the site at `http://passcal.test`.
 
-```sh
-composer install
-cp .env.example .env && php artisan key:generate
-# set APP_URL and the DB_* values in .env, then create the database
-php artisan migrate
-php artisan passcal:dev-user
-herd link passcal   # skip when the checkout is inside your Herd folder
-```
+The commands run unchanged in cmd, PowerShell 5.1 and bash.
+
+1. Install the PHP dependencies:
+
+   ```sh
+   composer install
+   ```
+
+2. Create the environment file, which keeps an existing one, and the application key:
+
+   ```sh
+   php -r "file_exists('.env') || copy('.env.example', '.env');"
+   php artisan key:generate
+   ```
+
+3. Create an empty MySQL database named `passcal`. `.env.example` points at it on `127.0.0.1:3306` as `root` with no password, so `.env` needs an edit only when your server differs. The wiki's [Local setup](https://github.com/UAMS-Web/passcal/wiki/Local-setup#configure-env) page lists the values.
+
+4. Create the tables:
+
+   ```sh
+   php artisan migrate
+   ```
+
+5. Create a local administrator:
+
+   ```sh
+   php artisan passcal:dev-user
+   ```
+
+6. Link the checkout in Herd, only when it is outside a folder Herd already serves. Herd serves any folder directly inside its configured paths (by default the `Herd` folder in your home directory) as `<folder name>.test`, so a checkout there needs no link. Anywhere else, run this from the checkout:
+
+   ```sh
+   herd link passcal
+   ```
 
 Then open `http://passcal.test/admin` and sign in with the address and password `passcal:dev-user` prints. The [Local setup](https://github.com/UAMS-Web/passcal/wiki/Local-setup) wiki page has the `.env` values, the optional services, the queue and troubleshooting.
 
