@@ -156,15 +156,11 @@ class EventForm
                                 'draft' => 'Draft', 'pending' => 'Pending review',
                                 'published' => 'Published', 'hidden' => 'Hidden',
                             ],
-                            // The form is only rendered for a signed-in user, so the null-safe call cannot see a guest.
-                            // @pest-mutate-ignore: RemoveNullSafeOperator
-                            fn (string $key): bool => $key !== 'published' || $record?->status === 'published' || auth()->user()?->canPublishIn(self::groupId($get)),
+                            fn (string $key): bool => $key !== 'published' || $record?->status === 'published' || self::mayPublish($get),
                             ARRAY_FILTER_USE_KEY,
                         ))->rule(fn (Get $get, ?Event $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record): void {
                             // An event already published keeps its status when an editor saves other changes.
-                            // Same reason as the options above: a signed-in user.
-                            // @pest-mutate-ignore: RemoveNullSafeOperator
-                            if ($value === 'published' && $record?->status !== 'published' && ! auth()->user()?->canPublishIn(self::groupId($get))) {
+                            if ($value === 'published' && $record?->status !== 'published' && ! self::mayPublish($get)) {
                                 $fail('You may not publish events in this group.');
                             }
                         })->required()->default('draft')
@@ -196,6 +192,14 @@ class EventForm
                             ->visible(fn (Get $get): mixed => $get('has_registration')),
                     ]),
             ]);
+    }
+
+    /** Whether the signed-in user may publish in the group the form holds. */
+    private static function mayPublish(Get $get): bool
+    {
+        // The form is only rendered for a signed-in user, so the null-safe call cannot see a guest.
+        // @pest-mutate-ignore: RemoveNullSafeOperator
+        return auth()->user()?->canPublishIn(self::groupId($get)) === true;
     }
 
     /** The group the form holds, or null while none is chosen. */

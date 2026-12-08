@@ -246,8 +246,6 @@ class ImportLiveWhale extends Command
                 // @pest-mutate-ignore: RemoveIntegerCast
                 if (isset($this->groupMap[(int) $gid])) {
                     $user->groups()->syncWithoutDetaching([
-                        // A numeric string is already an integer array key.
-                        // @pest-mutate-ignore: RemoveIntegerCast
                         $this->groupMap[(int) $gid] => ['role' => $role],
                     ]);
                 }
