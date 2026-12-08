@@ -18,7 +18,6 @@ use App\Models\Event;
 use App\Models\EventInstance;
 use App\Models\EventType;
 use App\Models\Group;
-use DateTimeInterface;
 use Illuminate\Support\Collection;
 
 beforeEach(function (): void {
