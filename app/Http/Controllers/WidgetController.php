@@ -56,7 +56,11 @@ class WidgetController extends Controller
             }
         }
 
-        $instances = $this->feedQuery->build($this->optionsToFilterPath($options))->get();
+        // Saved widget settings and inline options are text or numbers; nothing nested reaches the filter grammar.
+        /** @var array<string, scalar|null> $filterOptions */
+        $filterOptions = $options;
+
+        $instances = $this->feedQuery->build($this->optionsToFilterPath($filterOptions))->get();
 
         // Group by local calendar day, LiveWhale-style.
         $days = $instances->groupBy(
@@ -81,7 +85,7 @@ class WidgetController extends Controller
     /**
      * Translate widget args (saved or inline) into the feed filter grammar.
      *
-     * @param  array<string, mixed>  $options
+     * @param  array<string, scalar|null>  $options
      */
     private function optionsToFilterPath(array $options): string
     {

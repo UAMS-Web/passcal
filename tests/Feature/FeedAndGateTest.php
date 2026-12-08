@@ -49,6 +49,7 @@ it('serves the v1 JSON feed in the LiveWhale shape', function (): void {
 
     $response->assertOk();
 
+    /** @var array<string, mixed> $item */
     $item = $response->json('0');
 
     expect($item['title'])->toBe('Feed Shape Event')

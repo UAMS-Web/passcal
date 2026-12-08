@@ -182,12 +182,13 @@ it('keeps an ongoing multi-day event in the feed, clamped to today', function ()
     $event->instances()->delete();
     $event->instances()->create(['starts_at' => $event->starts_at, 'ends_at' => $event->ends_at]);
 
+    /** @var array{date_utc: string}|null $item */
     $item = $this->get('/live/json/events')->collect()
         ->firstWhere('title', 'Month Long');
 
     // The ongoing multi-day event must not be missing from the feed.
     expect($item)->not->toBeNull()
-        ->and($item['date_utc'])->toBe(
-            now(config('passcal.timezone'))->startOfDay()->utc()->format('Y-m-d H:i:s'),
+        ->and($item['date_utc'] ?? null)->toBe(
+            now(config()->string('passcal.timezone'))->startOfDay()->utc()->format('Y-m-d H:i:s'),
         );
 });

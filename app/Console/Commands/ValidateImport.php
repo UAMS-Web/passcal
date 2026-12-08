@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Services\Recurrence\Expander;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -100,6 +101,7 @@ class ValidateImport extends Command
         $allOk = $allOk && $widgetIdsMatch;
 
         // 4. Recurrence quality stats.
+        /** @var Collection<string, int> $stats */
         $stats = Event::query()
             ->selectRaw('recurrence, count(*) n')
             ->groupBy('recurrence')->pluck('n', 'recurrence');

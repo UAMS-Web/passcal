@@ -41,6 +41,7 @@ it('serves the v2 envelope with the default fields', function (): void {
         ->assertJsonStructure(['meta' => ['type', 'total_results', 'per_page', 'page', 'total_pages', 'response_fields', 'supported_fields', 'response_time'], 'links' => ['self', 'first', 'prev', 'next', 'last'], 'data'])
         ->assertJsonPath('meta.supported_fields', V2EventSerializer::SUPPORTED_FIELDS);
 
+    /** @var array<string, mixed> $item */
     $item = $response->json('data.0');
 
     // Default v2 items exclude the heavy field groups, include the core fields,
@@ -55,6 +56,7 @@ it('serves the v2 envelope with the default fields', function (): void {
 it('adds the full field groups with response_fields all', function (): void {
     v2Event();
 
+    /** @var array<string, mixed> $item */
     $item = $this->get('/live/json/v2/events/max/1/response_fields/all')->json('data.0');
 
     expect($item['description'])->toBe('<p>Body</p>')
@@ -74,7 +76,7 @@ it('links the pages of the v2 feed', function (): void {
         ->assertJsonPath('meta.page', 2);
 
     expect($response->json('links.next'))->toContain('page=3')
-        ->and((string) $response->json('links.first'))->not->toContain('page=');
+        ->and($response->json('links.first'))->not->toContain('page=');
 });
 
 it('renders the month view grid with the event', function (): void {

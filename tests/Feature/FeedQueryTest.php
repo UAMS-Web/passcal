@@ -28,7 +28,7 @@ beforeEach(function (): void {
  */
 function queryEvent(string $title, array $attributes = [], array $instance = []): Event
 {
-    $group = $attributes['group'] ?? Group::firstOrCreate(['slug' => 'g'], ['name' => 'G', 'timezone' => 'America/Chicago']);
+    $group = isset($attributes['group']) ? narrowTo($attributes['group'], Group::class) : Group::firstOrCreate(['slug' => 'g'], ['name' => 'G', 'timezone' => 'America/Chicago']);
     unset($attributes['group']);
 
     $event = Event::create(array_merge([

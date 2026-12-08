@@ -34,7 +34,7 @@ function graphNotification(array $fields): array
 }
 
 it('is unavailable until a secret is configured', function (): void {
-    config(['passcal.graph.webhook_secret' => null]);
+    config(['passcal.graph.webhook_secret' => '']);
 
     $this->postJson('/webhooks/graph', graphNotification(['clientState' => '']))
         ->assertStatus(503);

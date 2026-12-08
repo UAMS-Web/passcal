@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 class RegistrationService
 {
     /**
-     * @param  array<string, mixed>  $data
+     * @param  array{attending: int, ...<string, mixed>}  $data
      *
      * @throws RegistrationClosedException|EventFullException
      */

@@ -18,11 +18,11 @@ return [
      | Then set the three env vars; GraphProvider::configured() flips on.
      */
     'graph' => [
-        'tenant_id' => env('PASSCAL_GRAPH_TENANT_ID'),
-        'client_id' => env('PASSCAL_GRAPH_CLIENT_ID'),
-        'client_secret' => env('PASSCAL_GRAPH_CLIENT_SECRET'),
+        'tenant_id' => env('PASSCAL_GRAPH_TENANT_ID', ''),
+        'client_id' => env('PASSCAL_GRAPH_CLIENT_ID', ''),
+        'client_secret' => env('PASSCAL_GRAPH_CLIENT_SECRET', ''),
         // Shared secret in the webhook notification clientState for validation.
-        'webhook_secret' => env('PASSCAL_GRAPH_WEBHOOK_SECRET'),
+        'webhook_secret' => env('PASSCAL_GRAPH_WEBHOOK_SECRET', ''),
     ],
 
     /*
@@ -31,10 +31,10 @@ return [
      | profile, email permissions). SSO turns on when these are set.
      */
     'sso' => [
-        'enabled' => env('PASSCAL_SSO_ENABLED', false),
-        'tenant_id' => env('PASSCAL_GRAPH_TENANT_ID'),
-        'client_id' => env('PASSCAL_GRAPH_CLIENT_ID'),
-        'client_secret' => env('PASSCAL_GRAPH_CLIENT_SECRET'),
+        'enabled' => filter_var(env('PASSCAL_SSO_ENABLED', false), FILTER_VALIDATE_BOOL),
+        'tenant_id' => env('PASSCAL_GRAPH_TENANT_ID', ''),
+        'client_id' => env('PASSCAL_GRAPH_CLIENT_ID', ''),
+        'client_secret' => env('PASSCAL_GRAPH_CLIENT_SECRET', ''),
     ],
 
 ];

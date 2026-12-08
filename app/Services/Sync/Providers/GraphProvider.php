@@ -23,6 +23,21 @@ use Illuminate\Support\Facades\Http;
  * _CLIENT_SECRET. The linked calendar's `url` holds the mailbox address
  * (e.g. "dept-events@uams.edu"), `sync_state.calendar_id` optionally a
  * non-default calendar.
+ *
+ * @phpstan-type GraphEvent array{
+ *     id: string,
+ *     seriesMasterId?: string|null,
+ *     subject?: string|null,
+ *     body?: array{contentType?: string, content: string}|null,
+ *     location?: array{displayName?: string|null}|null,
+ *     webLink?: string|null,
+ *     isAllDay?: bool,
+ *     isCancelled?: bool,
+ *     start: array{dateTime: string, timeZone?: string},
+ *     end?: array{dateTime?: string, timeZone?: string}|null,
+ *     onlineMeeting?: array{joinUrl?: string|null}|null,
+ * }
+ * @phpstan-type GraphPage array{value?: list<GraphEvent>, '@odata.nextLink'?: string|null}
  */
 class GraphProvider implements CalendarSyncProvider
 {
@@ -59,6 +74,8 @@ class GraphProvider implements CalendarSyncProvider
             // The fake client ignores the timeout, so no test can see its value.
             // @pest-mutate-ignore: RemoveMethodCall, DecrementInteger, IncrementInteger
             $client = $client->timeout(30);
+            // The document is the Graph calendarView page the shape above describes.
+            /** @var GraphPage $response */
             $response = $client
                 // An empty query would replace the one the next link already carries.
                 ->get($url, $query === [] ? null : $query)
@@ -86,7 +103,7 @@ class GraphProvider implements CalendarSyncProvider
                 location: $first['location']['displayName'] ?? null,
                 url: $first['webLink'] ?? null,
                 allDay: (bool) ($first['isAllDay'] ?? false),
-                timezone: config('passcal.timezone', 'America/Chicago'),
+                timezone: config()->string('passcal.timezone', 'America/Chicago'),
                 occurrences: array_map(fn (array $item): array => [
                     'start' => CarbonImmutable::parse($item['start']['dateTime'], $item['start']['timeZone'] ?? 'UTC')->utc(),
                     'end' => isset($item['end']['dateTime'])
@@ -105,9 +122,11 @@ class GraphProvider implements CalendarSyncProvider
     private function token(): string
     {
         return Cache::remember('passcal.graph.token', 3000, function () {
-            $tenant = config('passcal.graph.tenant_id');
+            $tenant = config()->string('passcal.graph.tenant_id');
 
-            return Http::asForm()->post(
+            // The document is the token response the shape below describes.
+            /** @var array{access_token: string} $token */
+            $token = Http::asForm()->post(
                 "https://login.microsoftonline.com/{$tenant}/oauth2/v2.0/token",
                 [
                     'client_id' => config('passcal.graph.client_id'),
@@ -115,7 +134,9 @@ class GraphProvider implements CalendarSyncProvider
                     'scope' => 'https://graph.microsoft.com/.default',
                     'grant_type' => 'client_credentials',
                 ],
-            )->throw()->json('access_token');
+            )->throw()->json();
+
+            return $token['access_token'];
         });
     }
 }

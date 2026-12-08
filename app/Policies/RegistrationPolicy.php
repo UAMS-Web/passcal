@@ -48,6 +48,12 @@ class RegistrationPolicy
 
     private function canManage(User $user, Registration $registration): bool
     {
-        return $user->is_admin || $user->isCurator() || $user->isMemberOf(data_get($registration, 'event.group_id'));
+        return $user->is_admin || $user->isCurator() || $user->isMemberOf(self::intOrNull(data_get($registration, 'event.group_id')));
+    }
+
+    /** The value when it is an integer, otherwise null: a record whose event is gone has no group. */
+    private static function intOrNull(mixed $value): ?int
+    {
+        return is_int($value) ? $value : null;
     }
 }

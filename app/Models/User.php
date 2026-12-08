@@ -70,9 +70,7 @@ class User extends Authenticatable implements FilamentUser
             return null;
         }
 
-        // SQLite hands the ids back as integers, so the cast only matters on a driver that returns text.
-        // @pest-mutate-ignore: RemoveIntegerCast
-        return $this->groups()->pluck('groups.id')->map(fn ($id): int => (int) $id)->all();
+        return $this->groups()->get(['groups.id'])->map(fn (Group $group): int => $group->id)->all();
     }
 
     /** Whether the user may publish an event in the given group. */

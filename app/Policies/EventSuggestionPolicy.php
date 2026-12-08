@@ -31,7 +31,7 @@ class EventSuggestionPolicy
     {
         return $this->canManage($user)
             || $user->isMemberOf($suggestion->to_group_id)
-            || $user->isMemberOf(data_get($suggestion, 'event.group_id'));
+            || $user->isMemberOf(self::intOrNull(data_get($suggestion, 'event.group_id')));
     }
 
     public function create(User $user): bool
@@ -47,6 +47,12 @@ class EventSuggestionPolicy
     public function delete(User $user, EventSuggestion $suggestion): bool
     {
         return $this->canManage($user);
+    }
+
+    /** The value when it is an integer, otherwise null: a record whose event is gone has no group. */
+    private static function intOrNull(mixed $value): ?int
+    {
+        return is_int($value) ? $value : null;
     }
 
     private function canManage(User $user): bool

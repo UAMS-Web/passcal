@@ -132,10 +132,10 @@ class CutoverCheck extends Command
                 continue;
             }
 
-            $ours = $answer->json()[0] ?? null;
+            $ours = data_get($answer->json(), '0');
 
             if (! is_array($ours)) {
-                $this->report(false, "Live parity: event {$liveItem['id']} (\"".str($liveItem['title'])->limit(30).'") not found in PassCal', 'Data drift — re-import from a fresh backup.');
+                $this->report(false, "Live parity: event {$liveItem['id']} (\"".str("{$liveItem['title']}")->limit(30).'") not found in PassCal', 'Data drift — re-import from a fresh backup.');
 
                 continue;
             }
@@ -143,7 +143,7 @@ class CutoverCheck extends Command
             $fieldsMissing = array_diff(array_keys($liveItem), array_keys($ours));
             $ourStart = $ours['date_utc'] ?? null;
             $sameStart = $ourStart === $liveItem['date_utc'];
-            $shownStart = $ourStart ?? 'none';
+            $shownStart = is_string($ourStart) ? $ourStart : 'none';
             $this->report(
                 $fieldsMissing === [] && $sameStart,
                 "Live parity: event {$liveItem['id']} matches (fields + start time)",
@@ -152,12 +152,16 @@ class CutoverCheck extends Command
         }
     }
 
-    /** Whether there is something to compare, and every entry carries the fields the comparison reads. */
+    /**
+     * Whether there is something to compare, and every entry carries the fields the comparison reads.
+     *
+     * @phpstan-assert-if-true list<array{id: scalar, title: scalar, date_utc: scalar}> $live
+     */
     private function isEventList(mixed $live): bool
     {
-        return is_array($live) && $live !== [] && array_is_list($live) && array_all($live, fn (mixed $item): bool => is_scalar($item['id'] ?? null)
-            && is_scalar($item['title'] ?? null)
-            && is_scalar($item['date_utc'] ?? null));
+        return is_array($live) && $live !== [] && array_is_list($live) && array_all($live, fn (mixed $item): bool => is_scalar(data_get($item, 'id'))
+            && is_scalar(data_get($item, 'title'))
+            && is_scalar(data_get($item, 'date_utc')));
     }
 
     private function report(bool $pass, string $label, string $hint): void

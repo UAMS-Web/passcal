@@ -72,7 +72,7 @@ function sentNotificationTitles(): array
     $shown->mount();
     $shown->pullNotifications();
 
-    return $shown->notifications->map(fn (Notification $n): string => (string) $n->getTitle())->values()->all();
+    return $shown->notifications->map(fn (mixed $n): string => (string) narrowTo($n, Notification::class)->getTitle())->values()->all();
 }
 
 /** @return array<string, mixed> */
