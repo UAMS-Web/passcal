@@ -73,7 +73,7 @@ class IcsProvider implements CalendarSyncProvider
                 location: trim((string) ($first->LOCATION ?? '')) ?: null,
                 url: trim((string) ($first->URL ?? '')) ?: null,
                 allDay: $allDay,
-                timezone: config('passcal.timezone', 'America/Chicago'),
+                timezone: config()->string('passcal.timezone', 'America/Chicago'),
                 occurrences: $occurrences,
             );
         }

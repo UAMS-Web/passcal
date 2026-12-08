@@ -408,6 +408,8 @@ class ImportLiveWhale extends Command
         $typeLinks = $this->loadLinks('events_categories2any');
         $placeLinks = $this->loadLinks('places2any');
         $imageLinks = $this->loadLinks('images2any');
+        // LiveWhale keys the slug rows by event id, as a number, and holds the slug as text.
+        /** @var array<int, string> $slugs */
         $slugs = $this->lw('slugs')->where('type', 'events')->pluck('slug', 'pid')->all();
 
         $rows = $this->lw('events')
@@ -521,6 +523,7 @@ class ImportLiveWhale extends Command
         ?array $exdates = null,
     ): Event {
         $tz = $master->timezone ?: 'America/Chicago';
+        /** @var list<int> $rowIds */
         $rowIds = $seriesRows->pluck('id')->all();
 
         $rdates = null;

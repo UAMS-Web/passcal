@@ -22,7 +22,7 @@ class V1EventSerializer
     /** Offset added to PassCal-native instance ids so they never collide with LiveWhale ids. */
     private const int ID_OFFSET = 10_000_000;
 
-    /** @return array<string, mixed> */
+    /** @return array{tz_offset: string, tz2_offset: string|null, ...<string, mixed>} */
     public function serialize(EventInstance $instance, ?CarbonImmutable $windowStart = null): array
     {
         $event = $instance->event;

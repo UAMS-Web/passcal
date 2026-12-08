@@ -31,7 +31,7 @@ class CalendarController extends Controller
             return $this->month($request, $group);
         }
 
-        $tz = config('app.display_timezone', 'America/Chicago');
+        $tz = config()->string('app.display_timezone', 'America/Chicago');
         $from = $request->date('from') ?? CarbonImmutable::now($tz)->startOfDay();
 
         $query = EventInstance::query()
@@ -73,7 +73,7 @@ class CalendarController extends Controller
 
     private function month(Request $request, ?Group $group = null): Factory|View
     {
-        $tz = config('app.display_timezone', 'America/Chicago');
+        $tz = config()->string('app.display_timezone', 'America/Chicago');
         try {
             // A missing month fails the parse with or without the cast.
             // @pest-mutate-ignore: RemoveStringCast

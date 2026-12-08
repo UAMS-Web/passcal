@@ -37,7 +37,7 @@ function ssoJane(): User
 }
 
 it('is unavailable without a tenant', function (): void {
-    config(['services.azure.tenant' => null]);
+    config(['services.azure.tenant' => '']);
 
     $this->get('/auth/microsoft')->assertStatus(503);
     $this->get('/auth/microsoft/callback?code=x&state=y')->assertStatus(503);
@@ -52,7 +52,7 @@ it('is unavailable on a shared tenant endpoint', function (): void {
 });
 
 it('still answers 404 while disabled', function (): void {
-    config(['passcal.sso.enabled' => false, 'services.azure.tenant' => null]);
+    config(['passcal.sso.enabled' => false, 'services.azure.tenant' => '']);
 
     $this->get('/auth/microsoft')->assertNotFound();
 });

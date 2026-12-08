@@ -60,7 +60,7 @@ class FeedQuery
         // events (started before the window, still running) stay included —
         // LiveWhale lists a June 1-30 event on June 12.
         $start = $this->parseDate($one('start_date'))
-            ?? CarbonImmutable::now(config('passcal.timezone', 'America/Chicago'))->startOfDay();
+            ?? CarbonImmutable::now(config()->string('passcal.timezone', 'America/Chicago'))->startOfDay();
         $this->windowStart = $start;
         $query->where(fn (Builder $w): Builder => $w
             ->where('starts_at', '>=', $start->utc())
@@ -145,7 +145,7 @@ class FeedQuery
 
         try {
             // Handles absolute dates and LiveWhale's relative forms ("-24 hours", "+1 week").
-            return CarbonImmutable::parse($value, config('passcal.timezone', 'America/Chicago'));
+            return CarbonImmutable::parse($value, config()->string('passcal.timezone', 'America/Chicago'));
         } catch (\Throwable) {
             return null;
         }

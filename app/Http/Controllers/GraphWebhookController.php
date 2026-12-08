@@ -25,7 +25,7 @@ class GraphWebhookController extends Controller
 {
     public function __invoke(Request $request, CalendarSync $sync): Response
     {
-        $secret = (string) config('passcal.graph.webhook_secret');
+        $secret = config()->string('passcal.graph.webhook_secret', '');
 
         abort_if($secret === '', 503, 'Graph webhook secret is not configured.');
 
@@ -34,15 +34,15 @@ class GraphWebhookController extends Controller
             return response($token, 200, ['Content-Type' => 'text/plain']);
         }
 
-        foreach ($request->json('value', []) as $notification) {
-            $clientState = $notification['clientState'] ?? null;
+        foreach ($request->collect('value') as $notification) {
+            $clientState = data_get($notification, 'clientState');
 
             if (! is_string($clientState) || ! hash_equals($secret, $clientState)) {
                 continue; // not ours
             }
 
             $calendar = LinkedCalendar::where('provider', 'microsoft_graph')
-                ->where('sync_state->subscription_id', $notification['subscriptionId'] ?? null)
+                ->where('sync_state->subscription_id', data_get($notification, 'subscriptionId'))
                 ->first();
 
             $calendar?->is_active && dispatch(fn (): array => $sync->sync($calendar))->afterResponse();

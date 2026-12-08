@@ -51,7 +51,7 @@ class SubmissionController extends Controller
             'submitter_email' => ['required', 'email'],
         ]);
 
-        $tz = config('passcal.timezone', 'America/Chicago');
+        $tz = config()->string('passcal.timezone', 'America/Chicago');
         // The validated flag is true, false, 1 or 0, which read the same with or without the cast.
         // @pest-mutate-ignore: RemoveBooleanCast
         $allDay = (bool) ($data['all_day'] ?? false);

@@ -206,7 +206,7 @@ class LiveWhaleFeedController extends Controller
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'
             .'<rss version="2.0" xmlns:livewhale="http://www.livewhale.com/rss-module">'
             .'<channel>'
-            .'<title>'.e(config('app.name')).' Events</title>'
+            .'<title>'.e(config()->string('app.name')).' Events</title>'
             .'<link>'.e(url('/')).'</link>'
             .'<description>Upcoming events</description>'
             .'<generator>PassCal</generator>'

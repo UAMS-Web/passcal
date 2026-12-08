@@ -44,7 +44,7 @@ return [
         'client_id' => env('PASSCAL_GRAPH_CLIENT_ID'),
         'client_secret' => env('PASSCAL_GRAPH_CLIENT_SECRET'),
         'redirect' => '/auth/microsoft/callback',
-        'tenant' => env('PASSCAL_GRAPH_TENANT_ID'),
+        'tenant' => env('PASSCAL_GRAPH_TENANT_ID', ''),
     ],
 
 ];

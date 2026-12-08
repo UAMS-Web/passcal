@@ -36,6 +36,8 @@ class RegistrationController extends Controller
         $instance = $event->instances()->whereKey($data['instance_id'] ?? null)->first();
         unset($data['instance_id']);
 
+        $data['attending'] = $request->integer('attending');
+
         try {
             $registration = $service->register($event, $instance, $data);
         } catch (RegistrationClosedException|EventFullException $e) {
