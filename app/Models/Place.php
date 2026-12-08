@@ -14,6 +14,9 @@ class Place extends Model
     protected function casts(): array
     {
         return [
+            // A decimal column comes back as text on MySQL and as a number on SQLite.
+            'latitude' => 'float',
+            'longitude' => 'float',
             'is_preset' => 'bool',
             'requires_reservation' => 'bool',
         ];
