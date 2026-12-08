@@ -57,10 +57,10 @@ class RegistrationsTable
                             $out->fputcsv(['Event', 'First name', 'Last name', 'Email', 'Phone', 'Attending', 'Status', 'Comments', 'Registered at'], escape: '\\');
                             foreach ($rows as $r) {
                                 $out->fputcsv(
-                                    [
+                                    array_map(self::neutralizeFormula(...), [
                                         $r->event->title, $r->firstname, $r->lastname, $r->email,
                                         $r->phone, $r->attending, $r->status, $r->comments, $r->created_at,
-                                    ],
+                                    ]),
                                     escape: '\\'
                                 );
                             }
@@ -87,5 +87,18 @@ class RegistrationsTable
                         ->action(fn (Collection $records) => $records->each->update(['status' => 'no_show'])),
                 ]),
             ]);
+    }
+
+    /**
+     * Keeps a spreadsheet from reading an exported value as a formula: text that begins with `=`, `+`,
+     * `-`, `@`, a tab or a carriage return gets a leading single quote.
+     */
+    private static function neutralizeFormula(mixed $value): mixed
+    {
+        if (is_string($value) && $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

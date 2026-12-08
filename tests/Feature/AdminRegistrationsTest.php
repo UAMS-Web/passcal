@@ -185,6 +185,44 @@ it('exports the listed registrations as CSV, named for the day', function (): vo
         ]));
 });
 
+it('neutralizes a value a spreadsheet would read as a formula when it exports', function (string $value): void {
+    actingAsPanelAdmin();
+    $this->travelTo('2027-03-01 09:30:00');
+    signup(['firstname' => $value, 'comments' => $value], consoleEvent(['title' => $value]));
+    // A tab or a carriage return makes the CSV writer enclose the field in quotes.
+    $cell = "'{$value}";
+    $cell = preg_match('/[\t\r]/', $cell) === 1 ? "\"{$cell}\"" : $cell;
+
+    signupList()
+        ->callTableAction('export')
+        ->assertFileDownloaded('registrations-2027-03-01.csv', implode("\n", [
+            'Event,"First name","Last name",Email,Phone,Attending,Status,Comments,"Registered at"',
+            "{$cell},{$cell},Last,".Registration::firstOrFail()->email.",,1,confirmed,{$cell},\"2027-03-01 09:30:00\"",
+            '',
+        ]));
+})->with([
+    'an equals sign' => ['=1+1'],
+    'a plus sign' => ['+2'],
+    'a minus sign' => ['-3'],
+    'an at sign' => ['@x'],
+    'a tab' => ["\tx"],
+    'a carriage return' => ["\rx"],
+]);
+
+it('leaves a value that only contains a formula character alone when it exports', function (): void {
+    actingAsPanelAdmin();
+    $this->travelTo('2027-03-01 09:30:00');
+    signup(['firstname' => 'a=b', 'comments' => ''], consoleEvent(['title' => 'x-y']));
+
+    signupList()
+        ->callTableAction('export')
+        ->assertFileDownloaded('registrations-2027-03-01.csv', implode("\n", [
+            'Event,"First name","Last name",Email,Phone,Attending,Status,Comments,"Registered at"',
+            'x-y,a=b,Last,'.Registration::firstOrFail()->email.',,1,confirmed,,"2027-03-01 09:30:00"',
+            '',
+        ]));
+});
+
 it('creates a registration from the admin form with a cancel token of its own', function (): void {
     actingAsPanelAdmin();
     $event = consoleEvent(['has_registration' => true]);
