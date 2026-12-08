@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore webcal NOERROR NOWARNING PCRE vbscript
+
 namespace App\Services\Sync;
 
 /**
@@ -37,8 +39,44 @@ class HtmlSanitizer
 
     private const array KEEP_ATTRS = ['href', 'src', 'alt', 'title', 'colspan', 'rowspan', 'scope'];
 
+    /** Schemes `sanitizeLink()` refuses. */
+    private const array SCRIPT_SCHEMES = ['javascript', 'data', 'vbscript'];
+
     /** URL schemes kept per attribute. A URL with no scheme is relative and stays. */
     private const array SCHEMES = ['href' => ['http', 'https', 'mailto', 'tel', 'sms', 'geo', 'webcal'], 'src' => ['http', 'https']];
+
+    /**
+     * For a stored or imported field that may be HTML or plain text. A value
+     * that opens no tag is returned as it is, so plain text is not wrapped.
+     */
+    public function sanitizeMarkup(?string $value): ?string
+    {
+        if ($value === null || ! $this->opensTag($value)) {
+            return $value;
+        }
+
+        // `Name <a@b.edu>` and `<https://...>` are text, but a parser reads them as tags and drops them.
+        // preg_replace fails only on a PCRE error, which a pattern without `u` cannot be given here, so the cast changes nothing.
+        // @pest-mutate-ignore: RemoveStringCast
+        $kept = (string) preg_replace('#<((?:https?://|mailto:)[^\s<>"\']*|[^\s<>"\'=/!?]+@[^\s<>"\'=/]+)>#i', '&lt;$1&gt;', $value);
+
+        return $this->opensTag($kept) ? $this->sanitize($kept) : $kept;
+    }
+
+    /**
+     * A stored link target, or null when following it could run script. Other
+     * schemes stay: meeting apps have their own, and what was typed into the
+     * field is not always a URL.
+     */
+    public function sanitizeLink(?string $url): ?string
+    {
+        return $url !== null && in_array($this->scheme($url), self::SCRIPT_SCHEMES, true) ? null : $url;
+    }
+
+    private function opensTag(string $value): bool
+    {
+        return preg_match('#<[a-z/!?]#i', $value) === 1;
+    }
 
     public function sanitize(?string $html): ?string
     {
@@ -145,13 +183,20 @@ class HtmlSanitizer
             return true;
         }
 
+        $scheme = $this->scheme($value);
+
+        return $scheme === null || in_array($scheme, self::SCHEMES[$name], true);
+    }
+
+    /** The scheme a browser would read from a URL, in lowercase, or null for a relative one. */
+    private function scheme(string $value): ?string
+    {
         // Browsers ignore control characters and spaces inside a scheme.
         $stripped = preg_replace('/[\x00-\x20]+/', '', $value);
         // The fallback needs a PCRE failure, which a byte pattern without `u` cannot be given here.
         // @pest-mutate-ignore: EmptyStringToNotEmpty
         $url = $stripped ?? '';
 
-        return preg_match('/^([a-z][a-z0-9+.\-]*):/i', $url, $match) !== 1
-            || in_array(strtolower($match[1]), self::SCHEMES[$name], true);
+        return preg_match('/^([a-z][a-z0-9+.\-]*):/i', $url, $match) === 1 ? strtolower($match[1]) : null;
     }
 }

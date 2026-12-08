@@ -16,6 +16,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Services\Recurrence\Expander;
 use App\Services\Recurrence\LiveWhaleRecurrenceMapper;
+use App\Services\Sync\HtmlSanitizer;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Database\Query\Builder;
@@ -538,6 +539,9 @@ class ImportLiveWhale extends Command
             $placeId = $this->resolvePlace($lwPlace);
         }
 
+        // Content from the LiveWhale database comes from outside this application.
+        $sanitizer = app(HtmlSanitizer::class);
+
         $event = Event::updateOrCreate(
             $master->eid ? ['lw_eid' => $master->eid] : ['lw_id' => $master->id],
             [
@@ -546,8 +550,8 @@ class ImportLiveWhale extends Command
                 'title' => $this->text($master->title),
                 // LiveWhale slugs embed the row id ("1490031-online-mindfulness-…"); strip it.
                 'slug' => isset($slugs[$master->id]) ? preg_replace('/^\d+-/', '', $slugs[$master->id]) : null,
-                'summary' => $master->summary,
-                'description' => $master->description,
+                'summary' => $sanitizer->sanitizeMarkup($master->summary),
+                'description' => $sanitizer->sanitizeMarkup($master->description),
                 'url' => $master->url,
                 'status' => ((int) $master->status) === 1 ? 'published' : 'hidden',
                 'visibility' => match ((int) $master->visibility) {
@@ -566,12 +570,12 @@ class ImportLiveWhale extends Command
                 'location_text' => $this->text($master->location),
                 'place_id' => $placeId,
                 'cost' => $master->cost,
-                'contact_info' => $master->contact_info,
+                'contact_info' => $sanitizer->sanitizeMarkup($master->contact_info),
                 'is_online' => (bool) $master->is_online,
                 'online_type' => $master->online_type,
-                'online_url' => $master->online_url,
+                'online_url' => $sanitizer->sanitizeLink($master->online_url),
                 'online_button_label' => $master->online_button_label,
-                'online_instructions' => $master->online_instructions,
+                'online_instructions' => $sanitizer->sanitizeMarkup($master->online_instructions),
                 'is_starred' => (bool) $master->is_starred,
                 'is_canceled' => $seriesRows->every(fn ($r): bool => (bool) $r->is_canceled),
                 'has_registration' => (bool) $master->has_registration,
