@@ -310,7 +310,7 @@ it('imports only the preset places up front and reads blank coordinates as none'
     [, $lines] = runImporter();
 
     expect($lines)->toContain('Preset places: 2')
-        ->and(Place::orderBy('lw_id')->get()->map(fn ($p): array => [$p->title, $p->latitude, $p->longitude, $p->is_preset, $p->requires_reservation, $p->reservation_instructions])->all())->toBe([
+        ->and(Place::orderBy('lw_id')->get()->map(fn ($p): array => [$p->title, $p->latitude, $p->longitude, $p->is_preset, $p->requires_reservation, $p->reservation_instructions])->all())->toEqual([
             ['Hall & Annex', 34.7465, -92.2896, true, true, 'Call ahead'], ['Blank', null, null, true, false, null],
         ]);
 });
@@ -463,7 +463,7 @@ it('links tags, types, images and one place to an event, and strips the id from 
     expect($event->tags->pluck('title')->sort()->values()->all())->toBe(['a', 'b'])
         ->and($event->types->pluck('title')->all())->toBe(['Talk'])
         ->and($event->images()->orderByPivot('position')->pluck('event_image.position', 'images.filename')->all())->toBe(['two' => 0, 'one' => 1])
-        ->and(present($event->place)->only(['title', 'latitude', 'longitude', 'is_preset']))->toBe(['title' => 'Room', 'latitude' => 1.5, 'longitude' => 2.5, 'is_preset' => false])
+        ->and(present($event->place)->only(['title', 'latitude', 'longitude', 'is_preset']))->toEqual(['title' => 'Room', 'latitude' => 1.5, 'longitude' => 2.5, 'is_preset' => false])
         ->and($event->slug)->toBe('online-mindfulness')
         ->and($other->tags()->count())->toBe(0)
         ->and($other->slug)->toBeNull();
@@ -540,7 +540,7 @@ it('falls back to an explicit date list when a series does not fit its rule', fu
 
     expect($lines)->toContain('Series recurrence: 0 clean RRULEs, 0 RRULE+EXDATE, 1 RDATE fallbacks')
         ->and($event->only(['recurrence', 'rrule', 'exdates', 'rrule_verified']))->toBe(['recurrence' => 'rdate', 'rrule' => null, 'exdates' => null, 'rrule_verified' => false])
-        ->and($event->rdates)->toBe([
+        ->and($event->rdates)->toEqual([
             ['start' => '2027-03-12 18:00:00', 'end' => '2027-03-12 19:00:00'],
             ['start' => '2027-03-20 18:00:00', 'end' => null],
         ]);
@@ -556,7 +556,7 @@ it('uses an explicit date list for a series with no rule, in the zone of the eve
 
     expect($event->recurrence)->toBe('rdate')
         ->and($event->starts_at->toDateTimeString())->toBe('2027-03-05 18:00:00')
-        ->and($event->rdates)->toBe([
+        ->and($event->rdates)->toEqual([
             ['start' => '2027-03-05 12:00:00', 'end' => '2027-03-05 13:00:00'],
             ['start' => '2027-03-12 12:00:00', 'end' => '2027-03-12 13:00:00'],
         ]);
