@@ -90,7 +90,7 @@ it('sanitizes the fields as it imports an event', function (): void {
     $method = new ReflectionMethod($command, 'upsertEvent');
     $event = $method->invoke($command, $master, collect([(object) ['id' => 7, 'is_canceled' => 0]]), 'none', null, [], [], [], [], []);
 
-    expect($event->fresh()->only(array_keys(CLEAN_FIELDS)))->toBe(CLEAN_FIELDS);
+    expect(stored(narrowTo($event, Event::class))->only(array_keys(CLEAN_FIELDS)))->toBe(CLEAN_FIELDS);
 });
 
 it('cleans stored events without moving their timestamp', function (): void {

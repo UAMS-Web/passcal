@@ -66,8 +66,11 @@ it('lets a user be filled with its profile fields and hides the secrets', functi
 it('stores a password hashed', function (): void {
     $user = User::create(['name' => 'N', 'email' => 'n@test.test', 'password' => 'secret-pass']);
 
-    expect($user->getRawOriginal('password'))->not->toBe('secret-pass')
-        ->and(Hash::check('secret-pass', $user->getRawOriginal('password')))->toBeTrue();
+    $raw = $user->getRawOriginal('password');
+    assert(is_string($raw));
+
+    expect($raw)->not->toBe('secret-pass')
+        ->and(Hash::check('secret-pass', $raw))->toBeTrue();
 });
 
 it('has no timestamps on an instance or an archived registration', function (): void {

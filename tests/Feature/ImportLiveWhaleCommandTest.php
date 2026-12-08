@@ -269,6 +269,8 @@ it('gives each imported user a different random password', function (): void {
     runImporter();
     [$a, $b] = User::orderBy('lw_id')->pluck('password')->all();
 
+    assert(is_string($a));
+
     expect($a)->not->toBe($b)
         ->and(Hash::info($a)['algoName'])->not->toBe('unknown');
 });
@@ -689,7 +691,7 @@ it('tells places apart by title and by each coordinate, and joins those that rou
     expect(Place::count())->toBe(8)
         ->and($placeOf[108])->toBe($placeOf[107])
         ->and($placeOf[112])->toBe($placeOf[107])
-        ->and(array_unique([$placeOf[107], $placeOf[109], $placeOf[110], $placeOf[111], $placeOf[113], $placeOf[114], $placeOf[115], $placeOf[116]]))->toHaveCount(8);
+        ->and(array_unique([$placeOf[107], $placeOf[109], $placeOf[110], $placeOf[111], $placeOf[113], $placeOf[114], $placeOf[115], $placeOf[116]], SORT_REGULAR))->toHaveCount(8);
 });
 
 it('stores the title of an ad hoc place without the spaces around it', function (): void {

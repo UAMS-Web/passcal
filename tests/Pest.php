@@ -23,11 +23,14 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\TestResponse;
 use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /*
@@ -134,7 +137,32 @@ function present(mixed $value): mixed
  */
 function stored(Model $model): Model
 {
-    return $model->fresh() ?? throw new UnexpectedValueException(sprintf('%s %s is no longer stored.', $model::class, $model->getKey()));
+    return $model->fresh() ?? throw new UnexpectedValueException(sprintf('%s %s is no longer stored.', $model::class, var_export($model->getKey(), true)));
+}
+
+/**
+ * A datum the response's view was given, which must be a collection.
+ *
+ * @param  TestResponse<Response>  $response
+ * @return Collection<array-key, mixed>
+ */
+function viewCollection(TestResponse $response, string $key): Collection
+{
+    return narrowTo($response->viewData($key), Collection::class);
+}
+
+/**
+ * A datum the response's view was given, which must be a model of the class.
+ *
+ * @template TModel of Model
+ *
+ * @param  TestResponse<Response>  $response
+ * @param  class-string<TModel>  $class
+ * @return TModel
+ */
+function viewModel(TestResponse $response, string $key, string $class): Model
+{
+    return narrowTo($response->viewData($key), $class);
 }
 
 /**

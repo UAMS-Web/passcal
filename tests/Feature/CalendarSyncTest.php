@@ -28,7 +28,8 @@ function syncCalendar(array $attrs = []): LinkedCalendar
  */
 function external(string $uid, array $times = [['2027-01-05 18:00', '2027-01-05 19:00']], array $attrs = []): ExternalEvent
 {
-    return new ExternalEvent(...array_merge([
+    /** @var array{uid: string, title: string, descriptionHtml: ?string, location: ?string, url: ?string, allDay: bool, timezone: string, occurrences: list<array{start: CarbonImmutable, end: ?CarbonImmutable, canceled: bool}>} $args */
+    $args = array_merge([
         'uid' => $uid, 'title' => "Title {$uid}", 'descriptionHtml' => '<p>D</p>', 'location' => 'Room',
         'url' => 'https://uams.edu/e', 'allDay' => false, 'timezone' => 'America/Chicago',
         'occurrences' => array_map(fn (array $t): array => [
@@ -36,7 +37,9 @@ function external(string $uid, array $times = [['2027-01-05 18:00', '2027-01-05 
             'end' => $t[1] === null ? null : CarbonImmutable::parse($t[1], 'UTC'),
             'canceled' => $t[2] ?? false,
         ], $times),
-    ], $attrs));
+    ], $attrs);
+
+    return new ExternalEvent(...$args);
 }
 
 /** @return array{synced: int, published: int, queued: int, removed: int} */

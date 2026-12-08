@@ -238,6 +238,7 @@ it('answers not found for a feed format it does not write', function (): void {
 it('serves the v2 envelope with the fields asked for, trimmed and without blanks', function (): void {
     lwEvent('Seen');
 
+    /** @var array<string, mixed> $meta */
     $meta = $this->get('/live/json/v2/events/response_fields/title%2C%20%2C%2Curl%20%2C')
         ->assertOk()->assertHeader('Access-Control-Allow-Origin', '*')->json('meta');
 
@@ -261,6 +262,7 @@ it('pages the v2 feed and links to the pages', function (int $events, int $perPa
         lwEvent('Event '.$n, ['starts_at' => now()->addDays($n)->setTime(15, 0)]);
     }
 
+    /** @var array{meta: array<string, mixed>, data: list<array<string, mixed>>, links: array<string, mixed>} $json */
     $json = $this->get('/live/json/v2/events/max/'.$perPage.($page > 1 ? '?page='.$page : ''))->assertOk()->json();
     $base = url('/live/json/v2/events/max/'.$perPage);
 
@@ -321,6 +323,7 @@ it('keeps the filters in the page links', function (): void {
         lwEvent('Event '.$n, ['starts_at' => now()->addDays($n)->setTime(15, 0)]);
     }
 
+    /** @var array<string, mixed> $links */
     $links = $this->get('/live/json/v2/events/group/Feed/max/2')->json('links');
 
     expect($links['next'])->toBe(url('/live/json/v2/events/group/Feed/max/2?page=2'))
