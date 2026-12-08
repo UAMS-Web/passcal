@@ -70,7 +70,8 @@ it('serializes a fully described event', function (): void {
     $instance->load('event.images', 'event.place', 'event.tags', 'event.types');
     $url = url('/owner/event/4242-big-talk');
 
-    expect(v1Item($instance))->toBe([
+    // A decimal column comes back as text on MySQL and as a number on SQLite, so the values are compared loosely.
+    expect(v1Item($instance))->toEqual([
         'id' => 4242, 'gid' => 77, 'group_title' => 'The Owner', 'title' => 'Talk', 'url' => $url,
         'date' => 'March 12', 'date_time' => '12:00pm - 2:30pm', 'date_utc' => '2027-03-12 18:00:00',
         'date_iso' => '2027-03-12T12:00:00-06:00', 'date_ts' => CarbonImmutable::parse('2027-03-12 18:00:00', 'UTC')->getTimestamp(),

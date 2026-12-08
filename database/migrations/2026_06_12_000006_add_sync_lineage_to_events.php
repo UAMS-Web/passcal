@@ -21,9 +21,10 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('events', function (Blueprint $table): void {
+            // MySQL keeps the unique index for the foreign key to use, so the foreign key goes first.
+            $table->dropForeign(['linked_calendar_id']);
             $table->dropUnique(['linked_calendar_id', 'external_uid']);
-            $table->dropConstrainedForeignId('linked_calendar_id');
-            $table->dropColumn('external_uid');
+            $table->dropColumn(['linked_calendar_id', 'external_uid']);
         });
     }
 };

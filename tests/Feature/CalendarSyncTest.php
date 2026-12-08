@@ -109,7 +109,7 @@ it('stores a series as local dates, anchored on the earliest', function (): void
     expect($event->visibility)->toBe('sso')
         ->and($event->recurrence)->toBe('rdate')
         ->and((string) $event->starts_at)->toBe('2027-01-05 18:00:00')
-        ->and($event->rdates)->toBe([
+        ->and($event->rdates)->toEqual([
             ['start' => '2027-01-12 12:00:00', 'end' => null],
             ['start' => '2027-01-05 12:00:00', 'end' => '2027-01-05 13:00:00'],
         ])
