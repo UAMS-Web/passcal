@@ -5,6 +5,10 @@ name: Publish wiki
 # browser is overwritten. The `github-wiki` skill (.claude/skills/github-wiki/SKILL.md) records
 # how the action behaves at the pinned commit.
 #
+# Before the publish step, check-wiki-current.mjs fails the run when a page has no `Written against`
+# line, names a version a minor release or more behind the latest tag, or still holds template text, so a stale page
+# is not published. A patch release forces no edit.
+#
 # It runs by hand only. It does not run on pull requests, so it is not one of `main`'s required checks.
 
 on:
@@ -26,7 +30,13 @@ jobs:
       # Pushing to the wiki's git repository
       contents: write
     steps:
+      # Every tag, so the check can read the latest release.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the pages are current
+        run: node .claude/skills/github-wiki/scripts/check-wiki-current.mjs --require-release
 
       # Pinned to the commit of v5.0.6. Take input names from that commit's action.yml, not
       # from the README on the action's default branch, which describes unreleased changes.
