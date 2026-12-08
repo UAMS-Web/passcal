@@ -67,14 +67,28 @@ class RegistrationConfirmed extends Mailable
             $lines[] = 'DTEND:'.CarbonImmutable::parse($end, 'UTC')->format('Ymd\THis\Z');
         }
 
-        $lines[] = 'SUMMARY:'.str_replace([',', ';'], ['\,', '\;'], $event->title);
+        $lines[] = 'SUMMARY:'.$this->escapeText($event->title);
         if ($event->location_text) {
-            $lines[] = 'LOCATION:'.str_replace([',', ';'], ['\,', '\;'], $event->location_text);
+            $lines[] = 'LOCATION:'.$this->escapeText($event->location_text);
         }
 
         $lines[] = 'END:VEVENT';
         $lines[] = 'END:VCALENDAR';
 
         return implode("\r\n", $lines)."\r\n";
+    }
+
+    /**
+     * Escapes a TEXT value as RFC 5545 section 3.3.11 requires: a backslash, a semicolon and a comma
+     * take a leading backslash, and a carriage return, a line feed or a pair of them becomes the two
+     * characters backslash and `n`, so a value never ends its own property line.
+     */
+    private function escapeText(string $value): string
+    {
+        return str_replace(
+            ['\\', ';', ',', "\r\n", "\r", "\n"],
+            ['\\\\', '\;', '\,', '\n', '\n', '\n'],
+            $value,
+        );
     }
 }

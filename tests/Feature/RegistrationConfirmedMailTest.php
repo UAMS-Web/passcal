@@ -83,6 +83,25 @@ it('escapes commas and semicolons in the title and place, and writes the place w
         ->and($text)->toContain("\r\nLOCATION:Room 4\, North\; Floor 2\r\nEND:VEVENT");
 });
 
+it('keeps a line break in the title or place from starting a property of its own', function (string $break): void {
+    $text = icsOf(confirmation(['title' => "Talk{$break}ATTENDEE:mailto:x@test.test", 'location_text' => "Room{$break}URL:https://x.test"]));
+
+    expect($text)->toContain("\r\nSUMMARY:Talk\\nATTENDEE:mailto:x@test.test\r\n")
+        ->and($text)->toContain("\r\nLOCATION:Room\\nURL:https://x.test\r\n")
+        ->and(preg_match('/^(ATTENDEE|URL):/m', $text))->toBe(0);
+})->with([
+    'a carriage return and line feed' => ["\r\n"],
+    'a line feed' => ["\n"],
+    'a carriage return' => ["\r"],
+]);
+
+it('escapes a backslash in the title and place', function (): void {
+    $text = icsOf(confirmation(['title' => 'C:\\temp', 'location_text' => 'A\\B']));
+
+    expect($text)->toContain("\r\nSUMMARY:C:\\\\temp\r\n")
+        ->and($text)->toContain("\r\nLOCATION:A\\\\B\r\n");
+});
+
 it('leaves out the place and the end when there are none', function (): void {
     $text = icsOf(confirmation(['ends_at' => null, 'location_text' => null]));
 
