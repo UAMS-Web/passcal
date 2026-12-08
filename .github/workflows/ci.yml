@@ -12,9 +12,13 @@ name: CI
 # tag here moves.
 #
 # Chain inputs and why:
-# - `pest: false`. The suite needs an application key before it boots, which the chain's
-#   `pest` job does not generate, and the repository carries no `tests/skip-baseline.json`.
-#   The suite runs as the `tests` job below.
+# - `pest: true` with `pest-mysql-image` and `pest-mysql-database`. The chain's `pest` job is
+#   the MySQL job: it starts the service and runs `pest-command`, which writes the
+#   application key the suite needs before it boots, runs every migration up and down on
+#   MySQL, then runs the suite against MySQL. A custom `pest-command` writes no JUnit report,
+#   so the chain's skip-baseline check does not run (the repository carries no
+#   `tests/skip-baseline.json`). The same suite runs on in-memory SQLite as the `tests` job
+#   below, so a failure on one database and not the other names the database.
 # - `mutate-paths: app`, `mutate-advisory: false` and `mutate-shards: 4`. `app` is the whole
 #   coverage `<source>` in phpunit.xml. Mutation gates: a survivor fails the aggregate, since the
 #   whole population reached mutation-clean (#145, #21).
@@ -55,9 +59,26 @@ permissions:
 jobs:
   # The shared chain. Its checks report as `checks / <job name> (<operating system>)`.
   checks:
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.23.2
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.27.1
     with:
-      pest: false
+      pest: true
+      pest-mysql-image: mysql:8.4
+      pest-mysql-database: passcal_ci
+      pest-command: |
+        set -euo pipefail
+        cp .env.example .env
+        php artisan key:generate
+        # Everything below reaches MySQL through the environment, which wins over .env and,
+        # because phpunit.xml's <env> does not override a variable already set, over the
+        # suite's SQLite default too.
+        export DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=passcal_ci DB_USERNAME=root DB_PASSWORD=
+        # Every migration up, then every migration down. A migration that cannot run, or whose
+        # down() cannot reverse it, on MySQL fails the job here.
+        php artisan migrate --force
+        php artisan migrate:reset --force
+        php artisan test
+        # The reset left the database empty, so a table here means the suite connected to MySQL.
+        php -r '$pdo = new PDO("mysql:host=127.0.0.1;dbname=passcal_ci", "root", ""); exit($pdo->query("SHOW TABLES LIKE \"events\"")->rowCount() === 1 ? 0 : 1);'
       mutate-paths: app
       mutate-advisory: false
       mutate-shards: 4
