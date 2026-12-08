@@ -1,6 +1,6 @@
 name: CI
 
-# cspell:ignore pa11y
+# cspell:ignore pa11y dbname passcal pipefail
 
 # This repository is public, so Actions minutes are free and this workflow is the gate: every
 # job runs on every pull request and every push to main.
