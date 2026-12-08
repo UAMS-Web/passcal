@@ -12,12 +12,14 @@ use App\Services\Sync\ExternalEvent;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 use Sabre\VObject\Component\VCalendar;
-use Sabre\VObject\Component\VEvent;
+use Sabre\VObject\Property\ICalendar\DateTime as IcsDateTime;
 use Sabre\VObject\Reader;
 
 /**
  * Generic ICS-feed provider (Google Calendar, 25Live, any webcal URL).
  * sabre/vobject expands recurrences (RRULE/EXDATE/overrides) over the window.
+ *
+ * @phpstan-type IcsEvent object{UID: \Stringable|null, SUMMARY: \Stringable|null, DTSTART: IcsDateTime, DTEND: IcsDateTime|null, STATUS: \Stringable|null, LOCATION: \Stringable|null, URL: \Stringable|null, DESCRIPTION: \Stringable|null, 'X-ALT-DESC': \Stringable|null}
  */
 class IcsProvider implements CalendarSyncProvider
 {
@@ -35,10 +37,10 @@ class IcsProvider implements CalendarSyncProvider
 
         // Group expanded VEVENTs back into series by UID.
         $series = [];
-        foreach ($vcal->select('VEVENT') as $vevent) {
-            // Reading a missing start as null or failing the hash both leave the event unnamed in a feed that is already broken.
-            // @pest-mutate-ignore: RemoveNullSafeOperator
-            $uid = (string) $vevent->UID ?: md5($vevent->SUMMARY.$vevent->DTSTART?->getValue());
+        /** @var list<IcsEvent> $vevents */
+        $vevents = $vcal->select('VEVENT');
+        foreach ($vevents as $vevent) {
+            $uid = (string) $vevent->UID ?: md5($vevent->SUMMARY.$vevent->DTSTART->getValue());
             $series[$uid][] = $vevent;
         }
 
@@ -81,7 +83,8 @@ class IcsProvider implements CalendarSyncProvider
         return $events;
     }
 
-    private function description(VEvent $vevent): ?string
+    /** @param IcsEvent $vevent */
+    private function description(object $vevent): ?string
     {
         // Google exports HTML in X-ALT-DESC when rich; DESCRIPTION is plain text.
         $alt = $vevent->{'X-ALT-DESC'} ?? null;

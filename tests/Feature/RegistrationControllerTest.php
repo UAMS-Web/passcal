@@ -152,6 +152,7 @@ it('accepts the longest values the form allows', function (): void {
 });
 
 it('sends the person back with the reason when registration is closed or the event is full', function (array $attributes, string $reason): void {
+    /** @var array<string, mixed> $attributes */
     $event = signupEvent($attributes);
 
     $this->from('/back')->post(signupUrl($event), signupForm())

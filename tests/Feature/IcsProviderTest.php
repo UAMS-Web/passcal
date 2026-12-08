@@ -12,6 +12,7 @@ use App\Models\LinkedCalendar;
 use App\Services\Sync\ExternalEvent;
 use App\Services\Sync\Providers\IcsProvider;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterval;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -59,7 +60,7 @@ it('tries a failing feed a second time', function (): void {
 
     expect($events)->toHaveCount(1);
     Http::assertSentCount(2);
-    Sleep::assertSlept(fn ($duration): bool => $duration->totalMilliseconds === 1000.0, 1);
+    Sleep::assertSlept(fn (CarbonInterval $duration): bool => $duration->totalMilliseconds === 1000.0, 1);
 
 });
 

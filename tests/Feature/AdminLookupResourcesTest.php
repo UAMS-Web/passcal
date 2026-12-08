@@ -19,6 +19,7 @@ use App\Models\Group;
 use App\Models\Place;
 use App\Models\Tag;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -26,6 +27,8 @@ beforeEach(function (): void {
 });
 
 it('offers list, create and edit screens for each lookup record', function (string $resource, Closure $record, array $columns, array $fields): void {
+    /** @var class-string<Filament\Resources\Resource> $resource */
+    /** @var Closure(): Model $record */
     expect(array_keys($resource::getPages()))->toBe(['index', 'create', 'edit']);
 
     $list = Livewire::test($resource::getPages()['index']->getPage());

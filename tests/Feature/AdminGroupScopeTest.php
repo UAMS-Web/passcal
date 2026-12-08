@@ -22,6 +22,7 @@ use App\Models\Widget;
 use Filament\Forms\Components\Select;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\MessageBag;
 use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -61,6 +62,7 @@ function scopeEventData(string $group, string $status): array
 /** @return Testable<Component> */
 function scopePage(string $resource, string $page, ?int $record = null): Testable
 {
+    /** @var class-string<Filament\Resources\Resource> $resource */
     return Livewire::test($resource::getPages()[$page]->getPage(), $record === null ? [] : ['record' => $record]);
 }
 
@@ -230,7 +232,9 @@ it('says why an editor may not publish, and still lets an editor save a draft', 
         ->call('create')
         ->assertHasFormErrors(['status']);
 
-    expect($page->errors()->get('data.status'))->toContain('You may not publish events in this group.');
+    /** @var MessageBag $errors */
+    $errors = $page->errors();
+    expect($errors->get('data.status'))->toContain('You may not publish events in this group.');
 
     scopePage(EventResource::class, 'create')
         ->fillForm(scopeEventData('own', 'draft'))

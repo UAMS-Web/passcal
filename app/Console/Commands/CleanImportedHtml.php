@@ -43,10 +43,13 @@ class CleanImportedHtml extends Command
             ->select(['id', ...array_keys($columns)])
             ->orderBy('id')
             ->each(function (object $row) use ($columns, $dry, &$total): void {
+                /** @var object{id: int, summary: ?string, description: ?string, contact_info: ?string, online_instructions: ?string, online_url: ?string} $row */
                 $changes = [];
                 foreach ($columns as $column => $clean) {
-                    $cleaned = $clean($row->{$column});
-                    if ($cleaned !== $row->{$column}) {
+                    /** @var string|null $current */
+                    $current = $row->{$column};
+                    $cleaned = $clean($current);
+                    if ($cleaned !== $current) {
                         $changes[$column] = $cleaned;
                     }
                 }

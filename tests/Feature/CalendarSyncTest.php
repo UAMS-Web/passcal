@@ -9,6 +9,7 @@ use App\Services\Sync\CalendarSync;
 use App\Services\Sync\ExternalEvent;
 use App\Services\Sync\Providers\IcsProvider;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 
 /**
  * Turning fetched events into PassCal events: App\Services\Sync\CalendarSync,
@@ -56,7 +57,7 @@ it('asks for one month back and thirteen ahead', function (): void {
     $this->travelTo('2027-03-15 12:00:00');
     $window = [];
     $provider = Mockery::mock(IcsProvider::class);
-    $provider->shouldReceive('fetch')->andReturnUsing(function ($calendar, $from, $until) use (&$window): array {
+    $provider->shouldReceive('fetch')->andReturnUsing(function (LinkedCalendar $calendar, CarbonInterface $from, CarbonInterface $until) use (&$window): array {
         $window = [(string) $from, (string) $until];
 
         return [];

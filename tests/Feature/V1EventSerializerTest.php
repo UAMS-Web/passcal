@@ -150,6 +150,7 @@ it('marks a canceled event or instance', function (): void {
 });
 
 it('clamps a running multi-day event to the start of the window, and only then', function (array $event, bool $window, string $date): void {
+    /** @var array<string, mixed> $event */
     $item = v1Item(v1Instance($event), $window ? CarbonImmutable::parse('2027-03-10 06:00:00', 'UTC') : null);
 
     expect($item['date_utc'])->toBe($date);
@@ -229,6 +230,7 @@ it('shows the year of a repeat that ends in another one, in the event zone', fun
 });
 
 it('composes the contact from whichever fields are filled', function (array $fields, ?string $info): void {
+    /** @var array<string, mixed> $fields */
     expect(v1Item(v1Instance($fields))['contact_info'])->toBe($info);
 })->with([
     'name' => [['contact_name' => 'Ann & Bo'], '<p>Ann &amp; Bo</p>'],

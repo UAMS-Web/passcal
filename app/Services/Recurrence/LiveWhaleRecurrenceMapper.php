@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Recurrence;
 
 use Carbon\CarbonImmutable;
-use stdClass;
 
 /**
  * Maps LiveWhale's repeats* fields onto an RFC 5545 RRULE string.
@@ -27,11 +26,11 @@ class LiveWhaleRecurrenceMapper
     private const array WEEKDAYS = [1 => 'SU', 2 => 'MO', 3 => 'TU', 4 => 'WE', 5 => 'TH', 6 => 'FR', 7 => 'SA'];
 
     /**
-     * @param  stdClass  $row  a LiveWhale event occurrence row (rule fields are
-     *                         replicated on every row of a series)
+     * @param  object{repeats: int|string|null, repeats_on: ?string, repeats_by: int|string|null, repeats_every: int|string|null, repeats_until: ?string, repeats_occurrences: int|string|null}  $row  a LiveWhale event occurrence row
+     *                                                                                                                                                                                                 (rule fields are replicated on every row of a series)
      * @param  CarbonImmutable  $localStart  series start in the event's local timezone
      */
-    public function toRrule(stdClass $row, CarbonImmutable $localStart): ?string
+    public function toRrule(object $row, CarbonImmutable $localStart): ?string
     {
         $parts = match ((int) $row->repeats) {
             1 => ['FREQ=DAILY'],

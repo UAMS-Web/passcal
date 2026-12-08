@@ -53,6 +53,7 @@ it('starts a new widget showing five events, with no embed code yet', function (
         ->assertSee('Add setting')
         ->assertDontSee('Embed code')
         ->assertFormSet(function (array $state): array {
+            /** @var array{args: array<array-key, mixed>} $state */
             expect(array_values($state['args']))->toBe([['key' => 'max', 'value' => '5']]);
 
             return [];

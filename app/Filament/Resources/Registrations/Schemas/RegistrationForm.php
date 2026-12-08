@@ -17,7 +17,7 @@ class RegistrationForm
         return $schema
             ->components([
                 Select::make('event_id')
-                    ->relationship('event', 'title', fn ($query): Builder => GroupScope::limitEvents($query))
+                    ->relationship('event', 'title', fn (Builder $query): Builder => GroupScope::limitEvents($query))
                     ->rule(fn (): mixed => GroupScope::eventRule())
                     ->required(),
                 TextInput::make('event_instance_id')

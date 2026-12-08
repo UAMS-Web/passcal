@@ -12,7 +12,6 @@ use App\Models\Image;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use stdClass;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
@@ -33,6 +32,7 @@ class CutoverCheck extends Command
     {
         // 1. Import freshness: how old was the backup the last import read? Only
         // a finished run has a date, so a run that stopped partway cannot pass.
+        /** @var object{id: int, started_at: string, completed_at: ?string, newest_change_at: ?string}|null $run */
         $run = DB::table('import_runs')->latest('id')->first();
         $latest = $run?->newest_change_at;
         // Checked for null first: parsing null gives the current time, which passes.
@@ -82,10 +82,14 @@ class CutoverCheck extends Command
         return $this->ok ? self::SUCCESS : self::FAILURE;
     }
 
-    /** What the last `import_runs` row says about the backup, or that there is none. */
-    private function freshnessLabel(?stdClass $run): string
+    /**
+     * What the last `import_runs` row says about the backup, or that there is none.
+     *
+     * @param  object{started_at: string, completed_at: ?string, newest_change_at: ?string}|null  $run
+     */
+    private function freshnessLabel(?object $run): string
     {
-        if (! $run instanceof stdClass) {
+        if ($run === null) {
             return 'Import freshness: no import on record';
         }
 

@@ -14,13 +14,19 @@ use Carbon\CarbonImmutable;
  * Accepted equivalent mutants, each annotated in the class:
  * - A missing interval falling back to -1 or 1: neither adds INTERVAL.
  */
-/** @param  array<string, mixed>  $attrs */
-function recurrenceRow(array $attrs): stdClass
+/**
+ * @param  array<string, mixed>  $attrs
+ * @return object{repeats: int|string|null, repeats_on: ?string, repeats_by: int|string|null, repeats_every: int|string|null, repeats_until: ?string, repeats_occurrences: int|string|null}
+ */
+function recurrenceRow(array $attrs): object
 {
-    return (object) array_merge([
+    /** @var object{repeats: int|string|null, repeats_on: ?string, repeats_by: int|string|null, repeats_every: int|string|null, repeats_until: ?string, repeats_occurrences: int|string|null} $row */
+    $row = json_decode(json_encode(array_merge([
         'repeats' => null, 'repeats_on' => null, 'repeats_by' => null,
         'repeats_every' => null, 'repeats_until' => null, 'repeats_occurrences' => null,
-    ], $attrs);
+    ], $attrs), JSON_THROW_ON_ERROR), false, 512, JSON_THROW_ON_ERROR);
+
+    return $row;
 }
 
 function centralTime(string $dt): CarbonImmutable

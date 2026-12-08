@@ -11,6 +11,7 @@ use App\Services\Registration\EventFullException;
 use App\Services\Registration\RegistrationClosedException;
 use App\Services\Registration\RegistrationService;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 /**
  * Capacity, waitlist and promotion boundaries:
@@ -35,7 +36,7 @@ function rsvp(Event $event, int $attending, string $status = 'confirmed'): Regis
 {
     return $event->registrations()->create([
         'firstname' => 'Pat', 'lastname' => 'Doe', 'email' => 'p@test.test', 'attending' => $attending,
-        'status' => $status, 'cancel_token' => str()->random(40),
+        'status' => $status, 'cancel_token' => Str::random(40),
     ]);
 }
 
@@ -50,6 +51,7 @@ beforeEach(function (): void {
 });
 
 it('refuses registration unless it is on and the event is published', function (array $attrs): void {
+    /** @var array<string, mixed> $attrs */
     expect(fn (): Registration => (new RegistrationService)->register(rsvpEvent($attrs), null, rsvpData()))
         ->toThrow(RegistrationClosedException::class, 'not available');
 })->with([
@@ -88,6 +90,7 @@ it('promotes nobody when the event has no waitlist', function (): void {
 });
 
 it('promotes only into seats that are free, oldest first', function (int $taken, array $parties, array $expected): void {
+    /** @var list<int> $parties */
     $event = rsvpEvent(['registration_limit' => 3, 'has_wait_list' => true]);
     rsvp($event, $taken);
     $waiting = [];

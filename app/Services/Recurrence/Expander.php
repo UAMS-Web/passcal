@@ -55,6 +55,7 @@ class Expander
         $out = [];
         // php-rrule yields occurrences already in DTSTART's timezone with
         // wall-clock semantics (13:00 local stays 13:00 across DST).
+        /** @var \DateTimeInterface $occurrence */
         foreach ($rule as $occurrence) {
             $out[] = CarbonImmutable::instance($occurrence)->utc();
             if (count($out) >= self::MAX_OCCURRENCES) {

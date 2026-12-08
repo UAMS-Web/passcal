@@ -38,6 +38,7 @@ dataset('calendar title pages', [
 ]);
 
 it('prints markup in a title as text', function (Closure $path): void {
+    /** @var Closure(Event): string $path */
     $event = titledEvent('Bake <b>Sale</b> <script>alert(1)</script>');
 
     $this->get($path($event))
@@ -48,6 +49,7 @@ it('prints markup in a title as text', function (Closure $path): void {
 })->with('calendar title pages');
 
 it('does not encode an entity in a title twice', function (Closure $path): void {
+    /** @var Closure(Event): string $path */
     $event = titledEvent('Q&amp;A with the Dean');
 
     $this->get($path($event))

@@ -483,6 +483,7 @@ it('lists the accessibility failures of a saved event', function (): void {
 });
 
 it('shows imported contact text until a contact name or email replaces it', function (array $attributes, bool $shown): void {
+    /** @var array<string, mixed> $attributes */
     $page = eventPage('edit', consoleEvent($attributes));
     $label = 'Imported contact info (replaced by the fields above once filled in)';
 
