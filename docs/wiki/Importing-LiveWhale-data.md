@@ -1,4 +1,4 @@
-Written against `v0.2.0`.
+Written against v0.2.0.
 
 By the end of this page a restored LiveWhale backup has been imported and the import has been checked event by event.
 

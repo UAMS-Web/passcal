@@ -1,10 +1,24 @@
-Written against `v0.2.0`.
+Written against the unreleased `main` branch.
 
 The checks that run on this repository.
 
 ## The suite
 
-`php artisan test`
+The suite runs on Pest, with PHPUnit as the engine. Either entry point works:
+
+```sh
+vendor/bin/pest
+php artisan test
+```
+
+## Local CI
+
+```sh
+node .claude/skills/local-ci/local-ci.mjs --dry-run
+node .claude/skills/local-ci/local-ci.mjs --all
+```
+
+The runner runs the same checks locally, before a push. The gate is the `CI` workflow on the pull request, which calls the shared chain in `UAMS-Web/uams-ci-workflows`.
 
 ## The accessibility job
 
