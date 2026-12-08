@@ -45,7 +45,9 @@ function matchingImport(): void
     foreach (range(1, 3) as $_) {
         importedEvent(['2027-03-01 18:00:00']);
     }
-    DB::table('event_instances')->whereIn('id', [1, 3])->update(['is_canceled' => true]);
+    // MySQL does not restart its ids after a rolled-back test, so the first and third instances are looked up.
+    $instanceIds = DB::table('event_instances')->orderBy('id')->pluck('id');
+    DB::table('event_instances')->whereIn('id', [$instanceIds[0], $instanceIds[2]])->update(['is_canceled' => true]);
 
     DB::connection('livewhale')->table('events')->insert([
         ['status' => 1, 'eid' => 'first', 'is_canceled' => 1],
@@ -76,7 +78,11 @@ it('passes when the recurrence expands to the stored rows and every count matche
     matchingImport();
     $yes = "\u{2713}";
 
-    expect(runCommand('passcal:validate-import'))->toBe([0, [
+    [$status, $lines] = runCommand('passcal:validate-import');
+    // The breakdown lists the recurrences in the order the database groups them, which MySQL leaves unspecified.
+    $lines = array_map(fn (string $line): string => str_starts_with($line, '  Recurrence breakdown: ') ? '  Recurrence breakdown: '.implode(', ', collect(explode(', ', substr($line, 24)))->sort()->all()) : $line, $lines);
+
+    expect([$status, $lines])->toBe([0, [
         'Round-trip: 4 events checked, 0 mismatches',
         countLine($yes, 'events (series+singles)', 4, 4),
         countLine($yes, 'event_instances', 5, 5),

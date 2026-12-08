@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Services\Recurrence\Expander;
 use App\Services\Recurrence\LiveWhaleRecurrenceMapper;
 use Carbon\CarbonImmutable;
-use stdClass;
 
 /**
  * Mapping of LiveWhale recurrence rows to RRULE strings
