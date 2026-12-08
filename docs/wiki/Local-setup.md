@@ -20,7 +20,7 @@ The session, cache and queue drivers are all `database`, so `php artisan migrate
 
 ## Serve it with Herd
 
-Herd serves a folder as `<folder name>.test` when the folder is under its configured paths or linked. A checkout elsewhere on disk is linked from inside it:
+Herd serves a folder as `<folder name>.test` when the folder is directly under one of its configured paths (by default the `Herd` folder in the home directory) or is linked. A checkout there needs nothing more. A checkout elsewhere on disk is linked from inside it:
 
 ```sh
 herd link passcal

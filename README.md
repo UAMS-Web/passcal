@@ -24,7 +24,7 @@ cp .env.example .env && php artisan key:generate
 # set APP_URL and the DB_* values in .env, then create the database
 php artisan migrate
 php artisan passcal:dev-user
-herd link passcal
+herd link passcal   # skip when the checkout is inside your Herd folder
 ```
 
 Then open `http://passcal.test/admin` and sign in with the address and password `passcal:dev-user` prints. The [Local setup](https://github.com/UAMS-Web/passcal/wiki/Local-setup) wiki page has the `.env` values, the optional services, the queue and troubleshooting.
