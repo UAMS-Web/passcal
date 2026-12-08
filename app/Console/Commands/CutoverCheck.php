@@ -135,7 +135,7 @@ class CutoverCheck extends Command
             $ours = data_get($answer->json(), '0');
 
             if (! is_array($ours)) {
-                $this->report(false, "Live parity: event {$liveItem['id']} (\"".str((string) $liveItem['title'])->limit(30).'") not found in PassCal', 'Data drift — re-import from a fresh backup.');
+                $this->report(false, "Live parity: event {$liveItem['id']} (\"".str("{$liveItem['title']}")->limit(30).'") not found in PassCal', 'Data drift — re-import from a fresh backup.');
 
                 continue;
             }
