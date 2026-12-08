@@ -58,9 +58,9 @@ class EventForm
                     ->label('Accessibility issues to fix before this can publish')
                     ->columnSpanFull()
                     ->visible(fn (?Event $record): bool => filled($record->a11y_report['failures'] ?? null))
-                    ->content(fn (?Event $record): HtmlString => new HtmlString(
+                    ->content(fn (Event $record): HtmlString => new HtmlString(
                         '<ul style="list-style:disc;padding-left:1.25rem;color:#b91c1c">'
-                        .collect($record->a11y_report['failures'])
+                        .collect($record->a11y_report['failures'] ?? [])
                             ->map(fn ($f): string => '<li><strong>WCAG '.e($f['criterion']).':</strong> '.e($f['message']).'</li>')
                             ->implode('')
                         .'</ul>',

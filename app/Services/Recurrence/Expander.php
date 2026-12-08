@@ -28,7 +28,7 @@ class Expander
         return match ($event->recurrence) {
             'rrule' => $this->applyExdates(
                 $this->expandRrule(
-                    $event->rrule,
+                    $event->rrule ?? throw new \LogicException('An event that recurs by rule has one.'),
                     CarbonImmutable::parse($event->starts_at, 'UTC')->setTimezone($event->timezone),
                 ),
                 $event->exdates ?? [],

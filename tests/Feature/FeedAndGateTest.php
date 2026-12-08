@@ -121,8 +121,8 @@ it('blocks an image without alt text at the publish gate', function (): void {
     $result = app(PublishGate::class)->publish($event->load('images'));
 
     expect($result->passed())->toBeFalse()
-        ->and($event->fresh()->status)->toBe('pending')
-        ->and($event->fresh()->a11y_status)->toBe('failed');
+        ->and(stored($event)->status)->toBe('pending')
+        ->and(stored($event)->a11y_status)->toBe('failed');
 });
 
 it('passes a decorative image and publishes', function (): void {
@@ -133,7 +133,7 @@ it('passes a decorative image and publishes', function (): void {
     $result = app(PublishGate::class)->publish($event->load('images'));
 
     expect($result->passed())->toBeTrue()
-        ->and($event->fresh()->status)->toBe('published');
+        ->and(stored($event)->status)->toBe('published');
 });
 
 it('blocks meaningless link text and inline color', function (): void {
@@ -157,7 +157,7 @@ it('demotes a published event that now fails the gate', function (): void {
 
     app(PublishGate::class)->publish($event);
 
-    expect($event->fresh()->status)->toBe('pending');
+    expect(stored($event)->status)->toBe('pending');
 });
 
 it('renders the event detail page', function (): void {

@@ -70,7 +70,7 @@ it('writes nothing on a dry run', function (): void {
         ->expectsOutputToContain('would be decoded.')
         ->assertSuccessful();
 
-    expect($group->fresh()->name)->toBe('Outreach &amp; Engagement');
+    expect(stored($group)->name)->toBe('Outreach &amp; Engagement');
 });
 
 it('counts every plain text column of every table, in a dry run and a real one', function (): void {
@@ -95,7 +95,7 @@ it('counts every plain text column of every table, in a dry run and a real one',
 
     expect(runCommand('passcal:decode-entities', ['--dry-run' => true]))
         ->toBe([0, [...$report('would change'), "Dry run \u{2014} 10 field(s) would be decoded."]])
-        ->and($event->fresh()->title)->toBe('A &amp; B');
+        ->and(stored($event)->title)->toBe('A &amp; B');
 
     expect(runCommand('passcal:decode-entities'))
         ->toBe([0, [...$report('updated'), '10 field(s) decoded.']]);
@@ -107,7 +107,7 @@ it('counts every plain text column of every table, in a dry run and a real one',
         DB::table('widgets')->value('title'),
         DB::table('widgets')->value('name'),
         DB::table('linked_calendars')->value('title'),
-        $event->fresh()->location_text,
+        stored($event)->location_text,
     ])->toBe(['"Quoted"', "It's", 'A < B', '&', '>', 'X & Y', 'C & D']);
 });
 

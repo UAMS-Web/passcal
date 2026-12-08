@@ -20,6 +20,7 @@ use Filament\Schemas\Schema as FilamentSchema;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -108,6 +109,32 @@ function actingAsPanelAdmin(): User
 function actionNames(array $actions): array
 {
     return array_values(array_map(class_basename(...), $actions));
+}
+
+/**
+ * The value, checked to be present. Fails the test when it is null.
+ *
+ * @template TValue
+ *
+ * @param  TValue|null  $value
+ * @return TValue
+ */
+function present(mixed $value): mixed
+{
+    return $value ?? throw new UnexpectedValueException('Expected a value, got null.');
+}
+
+/**
+ * The model as it is stored now. Fails the test when it is no longer stored.
+ *
+ * @template TModel of Model
+ *
+ * @param  TModel  $model
+ * @return TModel
+ */
+function stored(Model $model): Model
+{
+    return $model->fresh() ?? throw new UnexpectedValueException(sprintf('%s %s is no longer stored.', $model::class, $model->getKey()));
 }
 
 /**

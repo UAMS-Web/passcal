@@ -221,14 +221,14 @@ it('reads each time in the zone Graph names, or UTC when it names none', functio
 
     expect($first['start']->toDateTimeString())->toBe('2027-03-12 18:00:00')
         ->and($first['start']->getTimezone()->getName())->toBe('UTC')
-        ->and($first['end']->toDateTimeString())->toBe('2027-03-12 19:30:00');
+        ->and(present($first['end'])->toDateTimeString())->toBe('2027-03-12 19:30:00');
 });
 
 it('reads a time with no zone as UTC', function (): void {
     $event = readGraph([['value' => [graphItem('a', ['start' => ['dateTime' => '2027-03-13T12:00:00'], 'end' => ['dateTime' => '2027-03-13T13:00:00']])]]])[0];
 
     expect($event->occurrences[0]['start']->toDateTimeString())->toBe('2027-03-13 12:00:00')
-        ->and($event->occurrences[0]['end']->toDateTimeString())->toBe('2027-03-13 13:00:00');
+        ->and(present($event->occurrences[0]['end'])->toDateTimeString())->toBe('2027-03-13 13:00:00');
 });
 
 it('reads the flags of an item as true or false', function (): void {

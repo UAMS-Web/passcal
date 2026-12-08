@@ -41,7 +41,7 @@ it('downloads an image from the default site', function (): void {
 
     expect($asked)->toBe([['https://calendar.uams.edu/live/image/gid/7/photo.jpg', 20]])
         ->and(Storage::disk('public')->get('images/7/photo.jpg'))->toBe('bytes')
-        ->and($image->fresh()->disk_path)->toBe('images/7/photo.jpg');
+        ->and(stored($image)->disk_path)->toBe('images/7/photo.jpg');
 });
 
 it('takes another base address, with or without a trailing slash', function (): void {
@@ -61,8 +61,8 @@ it('relinks files already on disk without a request', function (): void {
     Http::fake();
 
     expect(runCommand('passcal:harvest-images')[1][1])->toBe('Harvested 2, failed 0, skipped 0 (no gid/extension)')
-        ->and($image->fresh()->disk_path)->toBe('images/7/photo.jpg')
-        ->and($second->fresh()->disk_path)->toBe('images/7/other.jpg');
+        ->and(stored($image)->disk_path)->toBe('images/7/photo.jpg')
+        ->and(stored($second)->disk_path)->toBe('images/7/other.jpg');
     Http::assertNothingSent();
 });
 

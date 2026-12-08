@@ -101,7 +101,7 @@ class CutoverCheck extends Command
     private function liveParityCheck(): void
     {
         try {
-            $response = Http::timeout(15)->get(rtrim($this->option('live'), '/').'/live/json/events/max/3');
+            $response = Http::timeout(15)->get(rtrim($this->option('live') ?? throw new \LogicException('The --live option has a default.'), '/').'/live/json/events/max/3');
         } catch (\Throwable) {
             $this->warn('~ Live parity: live site unreachable, skipped');
 

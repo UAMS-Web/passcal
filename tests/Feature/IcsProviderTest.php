@@ -100,7 +100,7 @@ it('describes a single event', function (): void {
         ->and($event->occurrences)->toHaveCount(1)
         ->and($event->occurrences[0]['start']->toDateTimeString())->toBe('2027-03-12 18:00:00')
         ->and($event->occurrences[0]['start']->getTimezone()->getName())->toBe('UTC')
-        ->and($event->occurrences[0]['end']->toDateTimeString())->toBe('2027-03-12 20:30:00')
+        ->and(present($event->occurrences[0]['end'])->toDateTimeString())->toBe('2027-03-12 20:30:00')
         ->and($event->occurrences[0]['canceled'])->toBeFalse();
 });
 
@@ -152,11 +152,11 @@ it('reads an all-day event, whose end date is not part of it', function (): void
 
     expect($day->allDay)->toBeTrue()
         ->and($day->occurrences[0]['start']->toDateTimeString())->toBe('2027-03-12 00:00:00')
-        ->and($day->occurrences[0]['end']->toDateTimeString())->toBe('2027-03-13 00:00:00')
+        ->and(present($day->occurrences[0]['end'])->toDateTimeString())->toBe('2027-03-13 00:00:00')
         ->and($open->allDay)->toBeTrue()
         ->and($open->occurrences[0]['end'])->toBeNull()
         ->and($timed->allDay)->toBeFalse()
-        ->and($timed->occurrences[0]['end']->toDateTimeString())->toBe('2027-03-23 10:00:00');
+        ->and(present($timed->occurrences[0]['end'])->toDateTimeString())->toBe('2027-03-23 10:00:00');
 });
 
 it('marks a canceled occurrence however the status is written', function (string $status, bool $canceled): void {
@@ -180,5 +180,5 @@ it('expands a repeating event into occurrences of one series, inside the window 
     expect($events)->toHaveCount(1)
         ->and(array_map(fn (array $o): string => $o['start']->format('m-d H:i'), $events[0]->occurrences))
         ->toBe(['03-03 18:00', '03-04 18:00', '03-05 18:00'])
-        ->and($events[0]->occurrences[1]['end']->format('m-d H:i'))->toBe('03-04 19:00');
+        ->and(present($events[0]->occurrences[1]['end'])->format('m-d H:i'))->toBe('03-04 19:00');
 });

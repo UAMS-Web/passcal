@@ -53,7 +53,7 @@ function shareOrigin(): Event
     $event->tags()->attach(Tag::create(['title' => 'local', 'group_id' => $group->id]));
     $event->images()->attach(Image::create(['filename' => 'a', 'alt' => 'A']));
 
-    return $event->fresh();
+    return stored($event);
 }
 
 function shareSuggestion(): EventSuggestion
@@ -68,7 +68,7 @@ function shareSuggestion(): EventSuggestion
  */
 function sharedContent(Event $event): array
 {
-    $event = $event->fresh();
+    $event = stored($event);
 
     return [
         'fields' => $event->only(SHARED_FIELDS),
@@ -98,11 +98,11 @@ it('records who suggested and writes to the publishers and admins', function ():
         User::create(['name' => $role, 'email' => "{$role}@test.test", 'password' => 'x'])
             ->groups()->attach($target, ['role' => $role]);
     }
-    $by = User::where('name', 'editor')->first();
+    $by = User::where('name', 'editor')->firstOrFail();
 
     $suggestion = app(SharingService::class)->suggest(shareOrigin(), $target, $by);
 
-    expect($suggestion->fresh()->suggested_by)->toBe($by->id);
+    expect(stored($suggestion)->suggested_by)->toBe($by->id);
     Mail::assertQueued(EventSuggested::class, fn (EventSuggested $mail): bool => $mail->hasTo('publisher@test.test')
         && $mail->hasTo('admin@test.test') && ! $mail->hasTo('editor@test.test'));
 });
@@ -119,9 +119,9 @@ it('copies an accepted event and records how it was taken', function (bool $link
     $copy = app(SharingService::class)->accept($suggestion, $linked);
 
     expect(sharedContent($copy))->toEqual(expectedContent($suggestion->event))
-        ->and($copy->fresh()->status)->toBe($state)
+        ->and(stored($copy)->status)->toBe($state)
         ->and($copy->origin_event_id)->toBe($linked ? $suggestion->event_id : null)
-        ->and($suggestion->fresh()->status)->toBe($status);
+        ->and(stored($suggestion)->status)->toBe($status);
 })->with([
     'linked' => [true, 'accepted_linked', 'published'],
     'independent' => [false, 'accepted_copy', 'pending'],
@@ -132,7 +132,7 @@ it('records a declined suggestion', function (): void {
 
     app(SharingService::class)->decline($suggestion);
 
-    expect($suggestion->fresh()->status)->toBe('declined');
+    expect(stored($suggestion)->status)->toBe('declined');
 });
 
 it('brings a linked copy back in line with its origin and judges it again', function (): void {
@@ -146,7 +146,7 @@ it('brings a linked copy back in line with its origin and judges it again', func
     app(SharingService::class)->syncLinkedCopy($copy);
 
     expect(sharedContent($copy))->toEqual(expectedContent($origin))
-        ->and($copy->fresh()->status)->toBe('published');
+        ->and(stored($copy)->status)->toBe('published');
 });
 
 it('leaves an event without an origin alone', function (): void {
@@ -154,5 +154,5 @@ it('leaves an event without an origin alone', function (): void {
 
     app(SharingService::class)->syncLinkedCopy($origin);
 
-    expect($origin->fresh()->instances)->toHaveCount(1);
+    expect(stored($origin)->instances)->toHaveCount(1);
 });

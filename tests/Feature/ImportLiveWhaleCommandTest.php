@@ -297,7 +297,7 @@ it('imports event types by dimension, tags with their group, and decodes titles'
         ->and(EventType::orderBy('lw_id')->get()->map(fn ($t): array => [$t->dimension, $t->title, $t->is_starred])->all())->toBe([
             ['type', 'Health & Wellness', true], ['audience', 'Staff', false], ['campus', 'Main', false], ['campus', 'Other', false],
         ])
-        ->and(Tag::orderBy('lw_id')->get()->map(fn ($t): array => [$t->title, $t->group_id === null ? null : Group::find($t->group_id)->lw_id, $t->is_starred])->all())->toBe([
+        ->and(Tag::orderBy('lw_id')->get()->map(fn ($t): array => [$t->title, $t->group_id === null ? null : Group::query()->whereKey($t->group_id)->firstOrFail()->lw_id, $t->is_starred])->all())->toBe([
             ['Sleep & Rest', 1, true], ['Global', null, false],
         ]);
 });
@@ -323,7 +323,7 @@ it('imports images with their group and flags', function (): void {
     [, $lines] = runImporter();
 
     expect($lines)->toContain('Images: 2')
-        ->and(Image::orderBy('lw_id')->get()->map(fn ($i): array => [$i->filename, $i->extension, $i->alt, $i->caption, $i->credit, $i->is_decorative, $i->hash, $i->group_id === null ? null : Group::find($i->group_id)->lw_id])->all())->toBe([
+        ->and(Image::orderBy('lw_id')->get()->map(fn ($i): array => [$i->filename, $i->extension, $i->alt, $i->caption, $i->credit, $i->is_decorative, $i->hash, $i->group_id === null ? null : Group::query()->whereKey($i->group_id)->firstOrFail()->lw_id])->all())->toBe([
             ['pic', 'png', 'A pic', 'Cap', 'Me', true, 'abc', 1], ['two', 'jpg', null, null, null, false, null, null],
         ]);
 });
@@ -334,8 +334,8 @@ it('keeps widget ids and decodes saved settings, or keeps the raw text when it c
     importerRow('widgets', ['id' => 56, 'gid' => 99, 'title' => 'Broken', 'args' => 'not serialized']);
 
     [, $lines] = runImporter();
-    $first = DB::table('widgets')->where('id', 55)->first();
-    $second = DB::table('widgets')->where('id', 56)->first();
+    $first = DB::table('widgets')->where('id', 55)->firstOrFail();
+    $second = DB::table('widgets')->where('id', 56)->firstOrFail();
 
     expect($lines)->toContain('Widgets: 2 (ids preserved)')
         ->and([$first->title, $first->name, $first->type, $first->syntax, $first->created_at, $first->updated_at])->toBe(['Up & Coming', 'Up & Name', 'events', '<xml/>', '2026-01-01 00:00:00', '2026-02-01 00:00:00'])
@@ -360,7 +360,7 @@ it('imports live subscriptions as linked calendars and skips the defunct host', 
             ['Feed & One', 'ics', 'https://feeds.test/a.ics?x=1&y=2', true, '2027-02-01 00:00:00'],
             ['No group', 'ics', 'https://feeds.test/b.ics', true, null],
         ])
-        ->and($calendars[1]->group_id)->toBe(Group::orderBy('id')->value('id'));
+        ->and(present($calendars[1])->group_id)->toBe(Group::orderBy('id')->value('id'));
 });
 
 it('imports a single event with everything it carries', function (): void {
@@ -392,13 +392,13 @@ it('imports a single event with everything it carries', function (): void {
             'registration_limit' => 40, 'has_wait_list' => true, 'wait_list_limit' => 5, 'a11y_status' => 'legacy', 'slug' => null,
         ])
         ->and($event->starts_at->toDateTimeString())->toBe('2027-03-12 18:00:00')
-        ->and($event->ends_at->toDateTimeString())->toBe('2027-03-12 19:30:00')
-        ->and($event->registration_opens_at->toDateTimeString())->toBe('2027-03-01 00:00:00')
-        ->and($event->registration_closes_at->toDateTimeString())->toBe('2027-03-11 00:00:00')
-        ->and($event->created_at->toDateTimeString())->toBe('2027-01-01 08:00:00')
-        ->and($event->updated_at->toDateTimeString())->toBe('2027-03-01 09:00:00')
+        ->and(present($event->ends_at)->toDateTimeString())->toBe('2027-03-12 19:30:00')
+        ->and(present($event->registration_opens_at)->toDateTimeString())->toBe('2027-03-01 00:00:00')
+        ->and(present($event->registration_closes_at)->toDateTimeString())->toBe('2027-03-11 00:00:00')
+        ->and(present($event->created_at)->toDateTimeString())->toBe('2027-01-01 08:00:00')
+        ->and(present($event->updated_at)->toDateTimeString())->toBe('2027-03-01 09:00:00')
         ->and($event->group->lw_id)->toBe(1)
-        ->and($event->instances->map(fn ($i): array => [$i->lw_id, $i->starts_at->toDateTimeString(), $i->ends_at->toDateTimeString(), $i->is_canceled])->all())
+        ->and($event->instances->map(fn ($i): array => [$i->lw_id, present($i->starts_at)->toDateTimeString(), present($i->ends_at)->toDateTimeString(), $i->is_canceled])->all())
         ->toBe([[500, '2027-03-12 18:00:00', '2027-03-12 19:30:00', true]]);
 });
 
@@ -463,7 +463,7 @@ it('links tags, types, images and one place to an event, and strips the id from 
     expect($event->tags->pluck('title')->sort()->values()->all())->toBe(['a', 'b'])
         ->and($event->types->pluck('title')->all())->toBe(['Talk'])
         ->and($event->images()->orderByPivot('position')->pluck('event_image.position', 'images.filename')->all())->toBe(['two' => 0, 'one' => 1])
-        ->and($event->place->only(['title', 'latitude', 'longitude', 'is_preset']))->toBe(['title' => 'Room', 'latitude' => 1.5, 'longitude' => 2.5, 'is_preset' => false])
+        ->and(present($event->place)->only(['title', 'latitude', 'longitude', 'is_preset']))->toBe(['title' => 'Room', 'latitude' => 1.5, 'longitude' => 2.5, 'is_preset' => false])
         ->and($event->slug)->toBe('online-mindfulness')
         ->and($other->tags()->count())->toBe(0)
         ->and($other->slug)->toBeNull();
@@ -496,7 +496,7 @@ it('reuses a preset place for an event that names it', function (): void {
     runImporter();
 
     expect(Place::count())->toBe(1)
-        ->and(Event::sole()->place->is_preset)->toBeTrue();
+        ->and(present(Event::sole()->place)->is_preset)->toBeTrue();
 });
 
 it('imports a clean repeating series as a rule, and keeps every occurrence as an instance', function (): void {
@@ -595,7 +595,7 @@ it('archives registrations and ties them to the event of the occurrence', functi
 
     [, $lines] = runImporter();
     runImporter();
-    $archive = DB::table('registration_archives')->orderBy('lw_id')->get();
+    $archive = DB::table('registration_archives')->orderBy('lw_id')->get()->all();
 
     expect($lines)->toContain('Registration archive: 2')
         ->and($archive)->toHaveCount(2)
@@ -705,7 +705,7 @@ it('stores the title of an ad hoc place without the spaces around it', function 
 it('keeps the type of a widget and never builds an object out of its saved settings', function (): void {
     importerRow('widgets', ['id' => 57, 'title' => 'Object', 'type' => 'banner', 'args' => 'O:8:"stdClass":1:{s:1:"a";i:1;}']);
     runImporter();
-    $row = DB::table('widgets')->where('id', 57)->first();
+    $row = DB::table('widgets')->where('id', 57)->firstOrFail();
 
     expect($row->type)->toBe('banner')
         ->and($row->args)->toContain('__PHP_Incomplete_Class_Name');
@@ -719,7 +719,7 @@ it('puts a linked calendar and an event in their own group, and in the first whe
     importerEvent(1, ['gid' => 2]);
     importerEvent(2, ['gid' => 99, 'date_dt' => '2027-03-13 18:00:00']);
     runImporter();
-    $groupOf = fn ($model): int => Group::query()->whereKey($model->group_id)->firstOrFail()->lw_id;
+    $groupOf = fn ($model): ?int => Group::query()->whereKey($model->group_id)->firstOrFail()->lw_id;
 
     expect($groupOf(LinkedCalendar::where('lw_id', 1)->sole()))->toBe(2)
         ->and($groupOf(LinkedCalendar::where('lw_id', 2)->sole()))->toBe(1)

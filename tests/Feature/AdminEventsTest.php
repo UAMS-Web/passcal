@@ -60,7 +60,7 @@ function eventPage(string $page, ?Event $record = null): Testable
 /** The messages the gate gives for an event, joined as the notifications show them. */
 function gateMessages(Event $event): string
 {
-    return implode("\n\n", array_column(app(ContentChecker::class)->check($event->fresh())->failures, 'message'));
+    return implode("\n\n", array_column(app(ContentChecker::class)->check(stored($event))->failures, 'message'));
 }
 
 /** @return array<mixed> */
@@ -151,7 +151,7 @@ it('lists events latest start first, with their status and accessibility status'
         ->and(narrowTo($table->getFilter('status'), SelectFilter::class)->getOptions())->toBe([
             'published' => 'Published', 'pending' => 'Pending', 'hidden' => 'Hidden', 'draft' => 'Draft',
         ])
-        ->and($table->getFilter('a11y_status')->getLabel())->toBe('A11y status')
+        ->and(present($table->getFilter('a11y_status'))->getLabel())->toBe('A11y status')
         ->and(narrowTo($table->getFilter('a11y_status'), SelectFilter::class)->getOptions())->toBe([
             'passed' => 'Passed', 'failed' => 'Failed', 'legacy' => 'Legacy (imported)', 'unchecked' => 'Unchecked',
         ]);
@@ -210,7 +210,7 @@ it('publishes an event that passes the checks and blocks one that does not', fun
         Notification::make()->danger()->title('Publishing blocked: fix these accessibility issues')->body(gateMessages($bad))->persistent(),
     );
 
-    expect($good->fresh()->status)->toBe('published')->and($bad->fresh()->status)->toBe('draft')
+    expect(stored($good)->status)->toBe('published')->and(stored($bad)->status)->toBe('draft')
         ->and(gateMessages($bad))->toContain("\n\n");
 });
 
@@ -226,7 +226,7 @@ it('re-checks a published event and unpublishes it when it now fails', function 
         Notification::make()->danger()->title('Unpublished: accessibility issues found')->body(gateMessages($bad)),
     );
 
-    expect($good->fresh()->status)->toBe('published')->and($bad->fresh()->status)->toBe('pending');
+    expect(stored($good)->status)->toBe('published')->and(stored($bad)->status)->toBe('pending');
 });
 
 it('suggests an event to another group chosen by name', function (): void {
@@ -285,7 +285,7 @@ it('saves an event that has a time zone outside the two listed', function (): vo
 
     $page = eventPage('edit', $event)->fillForm(['title' => 'Renamed'])->call('save')->assertHasNoFormErrors();
 
-    expect($event->fresh()->title)->toBe('Renamed')->and($event->fresh()->timezone)->toBe('UTC')
+    expect(stored($event)->title)->toBe('Renamed')->and(stored($event)->timezone)->toBe('UTC')
         ->and(narrowTo(schemaOf($page)->getFlatFields()['timezone'], Select::class)->getOptions())->toBe([
             'America/Chicago' => 'Central (America/Chicago)', 'America/New_York' => 'Eastern (America/New_York)', 'UTC' => 'UTC',
         ]);
@@ -296,7 +296,7 @@ it('keeps an edited event published while it passes', function (): void {
 
     eventPage('edit', $event)->fillForm(['title' => 'Renamed'])->call('save')->assertHasNoFormErrors();
 
-    expect($event->fresh()->status)->toBe('published')->and($event->fresh()->a11y_status)->toBe('passed')
+    expect(stored($event)->status)->toBe('published')->and(stored($event)->a11y_status)->toBe('passed')
         ->and($event->instances()->count())->toBe(1);
     // One read of the mailbox empties it, so compare everything that was sent.
     expect(sentNotificationTitles())->toBe(['Saved']);
@@ -307,7 +307,7 @@ it('says what to fix after a failing edit, unpublishing a published event', func
 
     eventPage('edit', $event)->fillForm(['description' => VAGUE_LINK, 'title' => 'Renamed'])->call('save')->assertHasNoFormErrors();
 
-    expect($event->fresh()->status)->toBe($saved)->and($event->instances()->count())->toBe(1);
+    expect(stored($event)->status)->toBe($saved)->and($event->instances()->count())->toBe(1);
     Notification::assertNotified(Notification::make()->danger()->title($title)->body(gateMessages($event))->persistent());
 })->with([
     'published' => ['published', 'pending', 'Unpublished: fix these accessibility issues'],

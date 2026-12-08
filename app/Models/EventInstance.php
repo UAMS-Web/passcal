@@ -7,6 +7,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property-read Event $event its foreign key is not nullable
+ */
 class EventInstance extends Model
 {
     // A test checks this, but the run reports no covered line for a property initializer.

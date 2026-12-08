@@ -100,7 +100,7 @@ it('relates an event to what it belongs to and what belongs to it', function ():
     $registration = Registration::create(['event_id' => $event->id, 'firstname' => 'A', 'lastname' => 'B', 'email' => 'a@test.test', 'cancel_token' => 'tok']);
 
     expect($event->group->is($group))->toBeTrue()
-        ->and($event->place->is($place))->toBeTrue()
+        ->and(present($event->place)->is($place))->toBeTrue()
         ->and($event->instances->pluck('id')->all())->toBe([$instance->id])
         ->and($event->tags->pluck('id')->all())->toBe([$tag->id])
         ->and($event->types->pluck('id')->all())->toBe([$type->id])
@@ -131,7 +131,7 @@ it('relates a copy of an event to its origin and back', function (): void {
         'starts_at' => '2027-03-12 18:00:00', 'timezone' => 'America/Chicago', 'recurrence' => 'none', 'origin_event_id' => $event->id,
     ]);
 
-    expect($copy->origin->is($event))->toBeTrue()
+    expect(present($copy->origin)->is($event))->toBeTrue()
         ->and($event->linkedCopies->pluck('id')->all())->toBe([$copy->id])
         ->and($event->origin)->toBeNull();
 });
@@ -162,9 +162,9 @@ it('relates images, tags and widgets to their group', function (): void {
     $tag = Tag::create(['title' => 'a', 'group_id' => $group->id]);
     $widget = Widget::create(['title' => 'W', 'group_id' => $group->id]);
 
-    expect($image->group->is($group))->toBeTrue()
-        ->and($tag->group->is($group))->toBeTrue()
-        ->and($widget->group->is($group))->toBeTrue();
+    expect(present($image->group)->is($group))->toBeTrue()
+        ->and(present($tag->group)->is($group))->toBeTrue()
+        ->and(present($widget->group)->is($group))->toBeTrue();
 });
 
 it('relates a registration to its instance and an archive to its event', function (): void {
@@ -173,8 +173,8 @@ it('relates a registration to its instance and an archive to its event', functio
     $registration = Registration::create(['event_id' => $event->id, 'event_instance_id' => $instance->id, 'firstname' => 'A', 'lastname' => 'B', 'email' => 'a@test.test', 'cancel_token' => 'tok']);
     $archive = RegistrationArchive::create(['lw_id' => 1, 'lw_event_id' => 2, 'event_id' => $event->id]);
 
-    expect($registration->instance->is($instance))->toBeTrue()
-        ->and($archive->event->is($event))->toBeTrue();
+    expect(present($registration->instance)->is($instance))->toBeTrue()
+        ->and(present($archive->event)->is($event))->toBeTrue();
 });
 
 it('names a registrant from first and last name', function (string $first, string $last, string $name): void {
@@ -190,7 +190,7 @@ it('is global when a tag has no group', function (): void {
 
 it('lets an admin or a group member into the panel and nobody else', function (): void {
     [$group] = modelFixture();
-    $panel = Filament::getPanel('admin');
+    $panel = present(Filament::getPanel('admin'));
     $admin = User::create(['name' => 'A', 'email' => 'a@test.test', 'password' => 'x', 'is_admin' => true]);
     $member = User::create(['name' => 'M', 'email' => 'm@test.test', 'password' => 'x']);
     $member->groups()->attach($group, ['role' => 'editor']);

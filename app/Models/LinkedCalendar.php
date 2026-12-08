@@ -7,6 +7,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property-read Group $group its foreign key is not nullable
+ */
 class LinkedCalendar extends Model
 {
     protected $guarded = [];

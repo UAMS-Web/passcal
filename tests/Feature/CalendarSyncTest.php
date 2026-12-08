@@ -95,8 +95,8 @@ it('stores a single event with every field from the feed', function (): void {
     ])
         ->and((string) $event->starts_at)->toBe('2027-01-05 18:00:00')
         ->and((string) $event->ends_at)->toBe('2027-01-05 19:00:00')
-        ->and($event->a11y_report['passed'])->toBeTrue()
-        ->and((string) $calendar->fresh()->last_refreshed_at)->toBe('2027-01-01 00:00:00');
+        ->and(present($event->a11y_report)['passed'])->toBeTrue()
+        ->and((string) stored($calendar)->last_refreshed_at)->toBe('2027-01-01 00:00:00');
 });
 
 it('stores a series as local dates, anchored on the earliest', function (): void {

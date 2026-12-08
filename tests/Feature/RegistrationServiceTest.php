@@ -84,7 +84,7 @@ it('promotes nobody when the event has no waitlist', function (): void {
 
     (new RegistrationService)->promoteFromWaitlist($event);
 
-    expect($waiting->fresh()->status)->toBe('waitlisted');
+    expect(stored($waiting)->status)->toBe('waitlisted');
 });
 
 it('promotes only into seats that are free, oldest first', function (int $taken, array $parties, array $expected): void {
@@ -98,7 +98,7 @@ it('promotes only into seats that are free, oldest first', function (int $taken,
 
     (new RegistrationService)->promoteFromWaitlist($event);
 
-    expect(array_map(fn (Registration $r): string => $r->fresh()->status, $waiting))->toBe($expected);
+    expect(array_map(fn (Registration $r): string => stored($r)->status, $waiting))->toBe($expected);
 })->with([
     'no free seat' => [3, [1], ['waitlisted']],
     'seats run out' => [1, [2, 2], ['confirmed', 'waitlisted']],

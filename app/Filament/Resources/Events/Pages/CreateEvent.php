@@ -18,7 +18,7 @@ class CreateEvent extends CreateRecord
     protected function afterCreate(): void
     {
         /** @var Event $record the event resource's record */
-        $record = $this->record->refresh();
+        $record = ($this->record ?? throw new \LogicException('A created event has a record.'))->refresh();
         app(InstanceMaterializer::class)->materialize($record);
 
         $result = app(PublishGate::class)->evaluate($record);

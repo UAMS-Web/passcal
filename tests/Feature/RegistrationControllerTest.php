@@ -177,7 +177,7 @@ it('cancels the registration behind a token and says so', function (): void {
         ->assertSee('Registration cancelled')
         ->assertSee('Open house');
 
-    expect($registration->fresh()->status)->toBe('cancelled');
+    expect(stored($registration)->status)->toBe('cancelled');
 });
 
 it('answers not found for a token that matches no registration', function (): void {

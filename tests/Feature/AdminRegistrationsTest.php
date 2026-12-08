@@ -142,8 +142,8 @@ it('cancels on confirmation, moving the next person off the waitlist', function 
 
     $list->callTableAction('cancel', $confirmed);
 
-    expect($confirmed->fresh()->status)->toBe('cancelled')
-        ->and($waiting->fresh()->status)->toBe('confirmed');
+    expect(stored($confirmed)->status)->toBe('cancelled')
+        ->and(stored($waiting)->status)->toBe('confirmed');
 });
 
 it('marks the selected registrations attended or not shown', function (string $action, string $label, string $status): void {
@@ -154,11 +154,11 @@ it('marks the selected registrations attended or not shown', function (string $a
 
     $list = signupList();
 
-    expect(tableOf($list)->getBulkAction($action)->getLabel())->toBe($label);
+    expect(present(tableOf($list)->getBulkAction($action))->getLabel())->toBe($label);
 
     $list->callTableBulkAction($action, [$one, $two]);
 
-    expect([$one->fresh()->status, $two->fresh()->status, $untouched->fresh()->status])
+    expect([stored($one)->status, stored($two)->status, stored($untouched)->status])
         ->toBe([$status, $status, 'confirmed']);
 })->with([
     ['markAttended', 'Mark attended', 'attended'],
@@ -180,7 +180,7 @@ it('exports the listed registrations as CSV, named for the day', function (): vo
         ->callTableAction('export')
         ->assertFileDownloaded('registrations-2027-03-01.csv', implode("\n", [
             'Event,"First name","Last name",Email,Phone,Attending,Status,Comments,"Registered at"',
-            'Talk,Ada,Last,'.Registration::firstWhere('firstname', 'Ada')->email.',"555 0100",2,confirmed,"Front row, please","2027-03-01 09:30:00"',
+            'Talk,Ada,Last,'.Registration::where('firstname', 'Ada')->firstOrFail()->email.',"555 0100",2,confirmed,"Front row, please","2027-03-01 09:30:00"',
             '',
         ]));
 });

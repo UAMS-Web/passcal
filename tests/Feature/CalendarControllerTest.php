@@ -63,7 +63,7 @@ function calLoadedOnRender(string $view, array $relations, callable $pick, strin
 {
     $loaded = [];
     view()->composer($view, function ($composing) use (&$loaded, $relations, $pick): void {
-        $event = $pick($composing->getData());
+        $event = present($pick($composing->getData()));
         $loaded = collect($relations)->mapWithKeys(fn (string $relation): array => [$relation => $event->relationLoaded($relation)])->all();
     });
 
@@ -154,6 +154,12 @@ it('loads what the listing shows with the events', function (): void {
 
     expect(calLoadedOnRender('calendar.index', ['group', 'place', 'types', 'images'], fn (array $data): Event => $data['days']->flatten(1)->first()->event, '/'))
         ->toBe(['group' => true, 'place' => true, 'types' => true, 'images' => true]);
+});
+
+it('shows the month named in the query when it is not the current month', function (): void {
+    $response = $this->get('/?view=month&month=2027-05')->assertOk()->assertViewIs('calendar.month');
+
+    expect($response->viewData('month')->format('Y-m-d'))->toBe('2027-05-01');
 });
 
 it('shows a Sunday-first month grid with the events in it', function (): void {
