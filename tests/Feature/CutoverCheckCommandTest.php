@@ -10,6 +10,7 @@ use App\Models\Image;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
@@ -38,7 +39,7 @@ beforeEach(function (): void {
  */
 function fakeSites(array|string|null $live = [], array $ours = [], array $statuses = [], array &$asked = [], int $liveStatus = 200): void
 {
-    Http::fake(function ($request, array $options) use ($live, $ours, $statuses, &$asked, $liveStatus) {
+    Http::fake(function (Request $request, array $options) use ($live, $ours, $statuses, &$asked, $liveStatus) {
         $url = $request->url();
         $asked[$url] = $options['timeout'];
 
@@ -267,7 +268,7 @@ it('reports where the live feed and ours differ', function (): void {
         $no.'Live parity: event 3 matches (fields + start time)',
         $hint.'Start differs: ours=2027-03-03 live=2027-03-02',
     ]);
-    Http::assertSent(fn ($request): bool => $request->url() === 'https://old.test/live/json/events/max/3');
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://old.test/live/json/events/max/3');
 });
 
 it('fails the freshness check when no import is on record', function (): void {
@@ -329,6 +330,7 @@ it('records a --fresh import that stops while clearing the tables', function ():
 });
 
 it('does not date an import by a change later than now', function (array $changed, string $line): void {
+    /** @var array<int, string> $changed */
     importBackup($changed);
 
     expect(freshnessLine())->toBe($line);

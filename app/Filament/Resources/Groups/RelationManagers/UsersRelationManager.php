@@ -74,7 +74,7 @@ class UsersRelationManager extends RelationManager
                 TextColumn::make('role')
                     ->label('Role')
                     ->badge()
-                    ->getStateUsing(fn ($record) => $record->pivot->role)
+                    ->getStateUsing(fn (Model $record): mixed => data_get($record, 'pivot.role'))
                     ->formatStateUsing(fn (string $state): string => ucfirst($state))
                     ->color(fn (string $state): string => match ($state) {
                         'admin' => 'danger',

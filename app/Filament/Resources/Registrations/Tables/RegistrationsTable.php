@@ -12,8 +12,10 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use SplFileObject;
 
@@ -49,8 +51,11 @@ class RegistrationsTable
                 Action::make('export')
                     ->label('Export CSV')
                     ->icon('heroicon-o-arrow-down-tray')
-                    ->action(function ($livewire) {
-                        $rows = $livewire->getFilteredTableQuery()->with('event')->get();
+                    ->action(function (HasTable $livewire) {
+                        // The export is only offered on the table, which always has a query.
+                        /** @var Builder<Registration> $query */
+                        $query = $livewire->getFilteredTableQuery();
+                        $rows = $query->with('event')->get();
 
                         return response()->streamDownload(function () use ($rows): void {
                             $out = new SplFileObject('php://output', 'w');

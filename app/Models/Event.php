@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property-read Group $group its foreign key is not nullable
+ * @property list<array{start: string, end?: string|null}>|null $rdates the dates of a recurrence by date
+ * @property list<string>|null $exdates the dates a recurrence by rule skips
  * @property array{checked_at: string, passed: bool, failures: list<array{check: string, criterion: string, message: string}>}|null $a11y_report the last accessibility check, from `CheckResult::toReport()`
  */
 class Event extends Model

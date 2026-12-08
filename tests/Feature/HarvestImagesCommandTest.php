@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Group;
 use App\Models\Image;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
@@ -28,7 +29,7 @@ function harvestImage(array $attributes = []): Image
 it('downloads an image from the default site', function (): void {
     $image = harvestImage();
     $asked = [];
-    Http::fake(function ($request, array $options) use (&$asked) {
+    Http::fake(function (Request $request, array $options) use (&$asked) {
         $asked[] = [$request->url(), $options['timeout']];
 
         return Http::response('bytes', 200, ['Content-Type' => 'image/jpeg']);
@@ -50,7 +51,7 @@ it('takes another base address, with or without a trailing slash', function (): 
 
     runCommand('passcal:harvest-images', ['--base' => 'https://mirror.test/']);
 
-    Http::assertSent(fn ($request): bool => $request->url() === 'https://mirror.test/live/image/gid/7/photo.jpg');
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://mirror.test/live/image/gid/7/photo.jpg');
 });
 
 it('relinks files already on disk without a request', function (): void {

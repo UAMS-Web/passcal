@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property-read Group $group its foreign key is not nullable
+ * @property array{calendar_id?: string, ...<string, mixed>}|null $sync_state what the provider keeps between syncs
  */
 class LinkedCalendar extends Model
 {

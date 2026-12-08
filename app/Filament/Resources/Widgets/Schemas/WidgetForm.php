@@ -34,7 +34,7 @@ class WidgetForm
                         TextInput::make('title')->required()
                             ->helperText('Internal name, shown in this list only.'),
                         Select::make('group_id')
-                            ->relationship('group', 'name', fn ($query): Builder => GroupScope::limitGroups($query))
+                            ->relationship('group', 'name', fn (Builder $query): Builder => GroupScope::limitGroups($query))
                             ->rule(fn (): mixed => GroupScope::groupRule())
                             ->label('Owned by group')->searchable()->nullable(),
                     ]),

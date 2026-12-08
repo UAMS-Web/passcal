@@ -23,6 +23,7 @@ class RegistrationController extends Controller
     {
         abort_unless($event->group_id === $group->id, 404);
 
+        /** @var array{firstname: string, lastname: string, email: string, phone?: string|null, attending: int, comments?: string|null, instance_id?: int|null} $data */
         $data = $request->validate([
             'firstname' => ['required', 'string', 'max:255'],
             'lastname' => ['required', 'string', 'max:255'],

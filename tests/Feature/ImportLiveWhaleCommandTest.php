@@ -336,7 +336,9 @@ it('keeps widget ids and decodes saved settings, or keeps the raw text when it c
     importerRow('widgets', ['id' => 56, 'gid' => 99, 'title' => 'Broken', 'args' => 'not serialized']);
 
     [, $lines] = runImporter();
+    /** @var object{title: string, name: string, type: string, syntax: string, created_at: string, updated_at: string, group_id: int|null, args: string} $first */
     $first = DB::table('widgets')->where('id', 55)->firstOrFail();
+    /** @var object{title: string, name: string, type: string, syntax: string, created_at: string, updated_at: string, group_id: int|null, args: string} $second */
     $second = DB::table('widgets')->where('id', 56)->firstOrFail();
 
     expect($lines)->toContain('Widgets: 2 (ids preserved)')
@@ -721,7 +723,7 @@ it('puts a linked calendar and an event in their own group, and in the first whe
     importerEvent(1, ['gid' => 2]);
     importerEvent(2, ['gid' => 99, 'date_dt' => '2027-03-13 18:00:00']);
     runImporter();
-    $groupOf = fn ($model): ?int => Group::query()->whereKey($model->group_id)->firstOrFail()->lw_id;
+    $groupOf = fn (object $model): ?int => Group::query()->whereKey(data_get($model, 'group_id'))->firstOrFail()->lw_id;
 
     expect($groupOf(LinkedCalendar::where('lw_id', 1)->sole()))->toBe(2)
         ->and($groupOf(LinkedCalendar::where('lw_id', 2)->sole()))->toBe(1)

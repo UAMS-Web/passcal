@@ -47,7 +47,7 @@ pest()->extend(TestCase::class)
 /**
  * Runs a console command and returns its exit status and output lines.
  *
- * @param  array<string, mixed>  $parameters
+ * @param  array<array-key, mixed>  $parameters
  * @return array{0: int, 1: list<string>}
  */
 function runCommand(string $command, array $parameters = []): array
@@ -301,6 +301,7 @@ function tableShape(Table $table): array
  */
 function formShape(FilamentSchema $form): array
 {
+    /** @var array<string, string> $fields */
     $fields = [];
 
     foreach ($form->getFlatFields(withHidden: true) as $name => $field) {
@@ -312,7 +313,7 @@ function formShape(FilamentSchema $form): array
             'email' => method_exists($field, 'isEmail') && $field->isEmail(),
             'password' => method_exists($field, 'isPassword') && $field->isPassword(),
         ]));
-        $fields[$name] = trim(class_basename($field).' '.plainText($field->getLabel()).': '.implode(' ', $flags));
+        $fields[(string) $name] = trim(class_basename($field).' '.plainText($field->getLabel()).': '.implode(' ', $flags));
     }
 
     return $fields;

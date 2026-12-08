@@ -16,6 +16,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 
 beforeEach(function (): void {
@@ -46,7 +47,7 @@ it('offers the groups that are not excluded, by name', function (): void {
     Group::create(['slug' => 'gone', 'name' => 'Aardvark', 'timezone' => 'America/Chicago', 'is_excluded' => true]);
 
     $this->get('/submit')->assertOk()->assertViewIs('calendar.submit')
-        ->assertViewHas('groups', fn ($groups): bool => $groups->pluck('name')->all() === ['Abe', 'Zed']);
+        ->assertViewHas('groups', fn (Collection $groups): bool => $groups->pluck('name')->all() === ['Abe', 'Zed']);
 });
 
 it('says thank you', function (): void {

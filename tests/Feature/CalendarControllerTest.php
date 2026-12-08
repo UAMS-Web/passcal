@@ -19,6 +19,7 @@ use App\Models\EventInstance;
 use App\Models\EventType;
 use App\Models\Group;
 use Illuminate\Support\Collection;
+use Illuminate\View\View;
 
 beforeEach(function (): void {
     $this->travelTo('2027-03-15 12:00:00');
@@ -69,8 +70,10 @@ function calFirstEvent(mixed $days): Event
 function calLoadedOnRender(string $view, array $relations, callable $pick, string $path): array
 {
     $loaded = [];
-    view()->composer($view, function ($composing) use (&$loaded, $relations, $pick): void {
-        $event = present($pick($composing->getData()));
+    view()->composer($view, function (View $composing) use (&$loaded, $relations, $pick): void {
+        /** @var array<string, mixed> $data */
+        $data = $composing->getData();
+        $event = present($pick($data));
         $loaded = collect($relations)->mapWithKeys(fn (string $relation): array => [$relation => $event->relationLoaded($relation)])->all();
     });
 
@@ -230,6 +233,7 @@ it('shows an event by its LiveWhale instance id, event id or own id', function (
 ]);
 
 it('answers not found for an event that does not exist or is not public', function (array $attributes): void {
+    /** @var array<string, mixed> $attributes */
     $event = calEvent('Hidden', $attributes);
 
     $this->get('/cal/event/'.$event->id)->assertNotFound();

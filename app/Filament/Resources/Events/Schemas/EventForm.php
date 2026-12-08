@@ -22,6 +22,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -71,7 +72,7 @@ class EventForm
                     ->schema([
                         TextInput::make('title')->required()->maxLength(255)->columnSpanFull(),
                         Select::make('group_id')
-                            ->relationship('group', 'name', fn ($query): Builder => GroupScope::limitGroups($query))
+                            ->relationship('group', 'name', fn (Builder $query): Builder => GroupScope::limitGroups($query))
                             ->rule(fn (): mixed => GroupScope::groupRule())
                             ->label('Calendar')->searchable()->required()->live(),
                         TextInput::make('url')->url()->label('More-info URL')
@@ -113,17 +114,17 @@ class EventForm
                     ->columns(2)
                     ->schema([
                         TextInput::make('location_text')->label('Location')->maxLength(255),
-                        Select::make('place_id')->relationship('place', 'title', fn ($query) => $query->where('is_preset', true))
+                        Select::make('place_id')->relationship('place', 'title', fn (EloquentBuilder $query) => $query->where('is_preset', true))
                             ->label('Saved place')->searchable()->nullable(),
                         Toggle::make('is_online')->label('Online event')->live()->inline(false),
                         TextInput::make('online_url')->url()->label('Join URL')
-                            ->visible(fn ($get) => $get('is_online')),
+                            ->visible(fn (Get $get): mixed => $get('is_online')),
                         TextInput::make('online_button_label')->label('Join button label')
-                            ->visible(fn ($get) => $get('is_online'))
+                            ->visible(fn (Get $get): mixed => $get('is_online'))
                             ->placeholder('Join online'),
                         RichEditor::make('online_instructions')
                             ->columnSpanFull()
-                            ->visible(fn ($get) => $get('is_online'))
+                            ->visible(fn (Get $get): mixed => $get('is_online'))
                             ->toolbarButtons(self::MINIMAL_TOOLBAR)
                             ->dehydrateStateUsing($sanitize),
                     ]),
@@ -139,8 +140,8 @@ class EventForm
                         Placeholder::make('legacy_contact')
                             ->label('Imported contact info (replaced by the fields above once filled in)')
                             ->columnSpanFull()
-                            ->visible(fn ($record): bool => filled($record?->contact_info) && blank($record->contact_name) && blank($record->contact_email))
-                            ->content(fn ($record): HtmlString => new HtmlString(
+                            ->visible(fn (?Event $record): bool => filled($record?->contact_info) && blank($record->contact_name) && blank($record->contact_email))
+                            ->content(fn (Event $record): HtmlString => new HtmlString(
                                 '<div style="color:#6b7280">'
                                 .app(HtmlSanitizer::class)->sanitize($record->contact_info)
                                 .'</div>',
@@ -184,15 +185,15 @@ class EventForm
                     ->schema([
                         Toggle::make('has_registration')->label('Enable registration')->live()->inline(false),
                         TextInput::make('registration_limit')->numeric()->minValue(1)
-                            ->visible(fn ($get) => $get('has_registration')),
+                            ->visible(fn (Get $get): mixed => $get('has_registration')),
                         Toggle::make('has_wait_list')->label('Waitlist when full')->live()->inline(false)
-                            ->visible(fn ($get) => $get('has_registration')),
+                            ->visible(fn (Get $get): mixed => $get('has_registration')),
                         TextInput::make('wait_list_limit')->numeric()->minValue(1)
-                            ->visible(fn ($get): bool => $get('has_registration') && $get('has_wait_list')),
+                            ->visible(fn (Get $get): bool => $get('has_registration') && $get('has_wait_list')),
                         DateTimePicker::make('registration_opens_at')->seconds(false)
-                            ->visible(fn ($get) => $get('has_registration')),
+                            ->visible(fn (Get $get): mixed => $get('has_registration')),
                         DateTimePicker::make('registration_closes_at')->seconds(false)
-                            ->visible(fn ($get) => $get('has_registration')),
+                            ->visible(fn (Get $get): mixed => $get('has_registration')),
                     ]),
             ]);
     }

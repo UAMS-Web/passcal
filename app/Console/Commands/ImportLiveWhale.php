@@ -26,8 +26,22 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use stdClass;
 
+/**
+ * The rows of the restored LiveWhale database, as the columns this command reads. MySQL hands
+ * back numbers and text depending on the column, so a flag or an id is typed as it is stored.
+ *
+ * @phpstan-type LwGroup object{id: int, directory: ?string, fullname: string, fullname_public: ?string, timezone: ?string, is_excluded: int|string|null}
+ * @phpstan-type LwUser object{id: int, email: ?string, username: string, firstname: ?string, lastname: ?string, gid: int|string|null, switch_groups: ?string}
+ * @phpstan-type LwCategory object{id: int, type: int|string, title: string, is_starred: int|string|null}
+ * @phpstan-type LwTag object{id: int, gid: int|string|null, title: string, is_starred: int|string|null}
+ * @phpstan-type LwPlace object{id: int, title: string, latitude: float|int|string|null, longitude: float|int|string|null, requires_reservation: int|string|null, reservation_instructions: ?string}
+ * @phpstan-type LwImage object{id: int, gid: int|string|null, filename: ?string, extension: ?string, alt: ?string, caption: ?string, credit: ?string, is_decoration: int|string|null, hash: ?string}
+ * @phpstan-type LwWidget object{id: int, gid: int|string|null, title: ?string, name: ?string, type: ?string, args: string, syntax: ?string, date_created: ?string, last_modified: ?string}
+ * @phpstan-type LwSubscription object{id: int, gid: int|string|null, title: ?string, url: string, last_refreshed: ?string}
+ * @phpstan-type LwRegistration object{id: int, pid: int, firstname: ?string, lastname: ?string, email: ?string, phone: ?string, attending: int|string|null, is_cancelled: int|string|null, is_waitlisted: int|string|null, custom_fields: ?string, comments_by_registrant: ?string, date_created: ?string}
+ * @phpstan-type LwEvent object{id: int, eid: ?string, gid: int|string|null, timezone: ?string, date_dt: string, date2_dt: ?string, repeats: int|string|null, repeats_on: ?string, repeats_by: int|string|null, repeats_every: int|string|null, repeats_until: ?string, repeats_occurrences: int|string|null, title: ?string, summary: ?string, description: ?string, url: ?string, status: int|string, visibility: int|string|null, is_all_day: int|string|null, is_multi_day: int|string|null, is_online: int|string|null, is_starred: int|string|null, is_canceled: int|string|null, has_registration: int|string|null, has_wait_list: int|string|null, location: ?string, cost: ?string, contact_info: ?string, online_type: ?string, online_url: ?string, online_button_label: ?string, online_instructions: ?string, registration_limit: int|string|null, wait_list_limit: int|string|null, registration_open: ?string, registration_close: ?string, date_created: ?string, last_modified: ?string}
+ */
 class ImportLiveWhale extends Command
 {
     protected $signature = 'passcal:import-livewhale {--fresh : Truncate PassCal tables before importing}';
@@ -66,6 +80,7 @@ class ImportLiveWhale extends Command
         // Expires on its own, so an import that dies without releasing it does not block the next one for good.
         $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
         if (! $lock->get()) {
+            /** @var object{id: int, started_at: string}|null $running */
             $running = DB::table('import_runs')->whereNull('completed_at')->latest('id')->first();
             $this->error($running === null
                 ? 'Another import is running; not starting a second one.'
@@ -155,6 +170,7 @@ class ImportLiveWhale extends Command
     private function importGroups(): void
     {
         foreach ($this->lw('groups')->get() as $row) {
+            /** @var LwGroup $row */
             // directory holds a full URL ("https://calendar.uams.edu/get-healthy-uams/"); keep the path slug.
             // A null directory reads as an empty string in both calls.
             // @pest-mutate-ignore: RemoveStringCast
@@ -191,6 +207,7 @@ class ImportLiveWhale extends Command
 
         $count = 0;
         foreach ($this->lw('users')->get() as $row) {
+            /** @var LwUser $row */
             $userFlags = $flags[$row->id] ?? [];
             $role = match (true) {
                 in_array('core_admin', $userFlags) => 'admin',
@@ -245,6 +262,7 @@ class ImportLiveWhale extends Command
     private function importEventTypes(): void
     {
         foreach ($this->lw('events_categories')->get() as $row) {
+            /** @var LwCategory $row */
             $type = EventType::updateOrCreate(['lw_id' => $row->id], [
                 'dimension' => match ((int) $row->type) {
                     1 => 'type',
@@ -265,6 +283,7 @@ class ImportLiveWhale extends Command
     private function importTags(): void
     {
         foreach ($this->lw('tags')->get() as $row) {
+            /** @var LwTag $row */
             $tag = Tag::updateOrCreate(['lw_id' => $row->id], [
                 'title' => $this->text(trim($row->title)),
                 'group_id' => $this->groupMap[$row->gid] ?? null,
@@ -282,6 +301,7 @@ class ImportLiveWhale extends Command
     {
         $count = 0;
         foreach ($this->lw('places')->where('is_preset', 1)->get() as $row) {
+            /** @var LwPlace $row */
             $place = Place::updateOrCreate(['lw_id' => $row->id], [
                 'title' => $this->text(trim($row->title)),
                 'latitude' => $row->latitude ?: null,
@@ -299,7 +319,8 @@ class ImportLiveWhale extends Command
         $this->line("Preset places: {$count}");
     }
 
-    private function placeKey(stdClass $row): string
+    /** @param LwPlace $row */
+    private function placeKey(object $row): string
     {
         // Swapping the parts of the key changes its shape and not which places share it.
         // @pest-mutate-ignore: ConcatSwitchSides
@@ -309,6 +330,7 @@ class ImportLiveWhale extends Command
     /** Find-or-create a PassCal place for an ad-hoc LiveWhale place row (dedupe by title+coords). */
     private function resolvePlace(int $lwPlaceId): ?int
     {
+        /** @var LwPlace|null $row */
         $row = $this->lw('places')->where('id', $lwPlaceId)->first();
         if (! $row || trim($row->title) === '') {
             return null;
@@ -330,6 +352,7 @@ class ImportLiveWhale extends Command
     private function importImages(): void
     {
         foreach ($this->lw('images')->get() as $row) {
+            /** @var LwImage $row */
             $image = Image::updateOrCreate(['lw_id' => $row->id], [
                 'group_id' => $this->groupMap[$row->gid] ?? null,
                 'filename' => $row->filename,
@@ -352,6 +375,7 @@ class ImportLiveWhale extends Command
     {
         $count = 0;
         foreach ($this->lw('widgets')->get() as $row) {
+            /** @var LwWidget $row */
             $args = @unserialize($row->args, ['allowed_classes' => false]);
             // ids preserved verbatim: WordPress embeds reference them.
             DB::table('widgets')->updateOrInsert(['id' => $row->id], [
@@ -375,6 +399,7 @@ class ImportLiveWhale extends Command
         $live = 0;
         $dead = 0;
         foreach ($this->lw('events_subscriptions')->where('status', 1)->get() as $row) {
+            /** @var LwSubscription $row */
             // 38 of 41 subscriptions point at cal.uams.edu, a defunct WP ai1ec export
             // that now 301s back to the calendar itself. Skip the corpses.
             if (str_contains($row->url, 'cal.uams.edu')) {
@@ -412,6 +437,7 @@ class ImportLiveWhale extends Command
         /** @var array<int, string> $slugs */
         $slugs = $this->lw('slugs')->where('type', 'events')->pluck('slug', 'pid')->all();
 
+        /** @var Collection<int, LwEvent> $rows */
         $rows = $this->lw('events')
             ->whereIn('status', [1, 2])
             ->orderBy('date_dt')
@@ -495,6 +521,7 @@ class ImportLiveWhale extends Command
     {
         $links = [];
         foreach ($this->lw($table)->where('type', 'events')->get(['id1', 'id2']) as $row) {
+            /** @var object{id1: int, id2: int} $row */
             $links[$row->id2][] = $row->id1;
         }
 
@@ -502,7 +529,8 @@ class ImportLiveWhale extends Command
     }
 
     /**
-     * @param  Collection<int, stdClass>  $seriesRows  the series' LiveWhale rows, oldest first
+     * @param  LwEvent  $master
+     * @param  Collection<int, LwEvent>  $seriesRows  the series' LiveWhale rows, oldest first
      * @param  array<int, int[]>  $tagLinks
      * @param  array<int, int[]>  $typeLinks
      * @param  array<int, int[]>  $placeLinks
@@ -511,7 +539,7 @@ class ImportLiveWhale extends Command
      * @param  list<string>|null  $exdates
      */
     private function upsertEvent(
-        stdClass $master,
+        object $master,
         Collection $seriesRows,
         string $recurrence,
         ?string $rrule,
@@ -603,7 +631,7 @@ class ImportLiveWhale extends Command
         return $event;
     }
 
-    /** @param  Collection<int, stdClass>  $rows */
+    /** @param  Collection<int, LwEvent>  $rows */
     private function syncInstances(Event $event, Collection $rows): void
     {
         $event->instances()->delete();
@@ -624,6 +652,7 @@ class ImportLiveWhale extends Command
 
         $count = 0;
         foreach ($this->lw('events_registrations')->get() as $row) {
+            /** @var LwRegistration $row */
             DB::table('registration_archives')->updateOrInsert(['lw_id' => $row->id], [
                 'lw_event_id' => $row->pid,
                 'event_id' => $instanceMap[$row->pid] ?? null,

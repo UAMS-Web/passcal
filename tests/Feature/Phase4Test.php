@@ -56,7 +56,7 @@ it('confirms a registration and emails it with an ICS attachment', function (): 
     $registration = phase4Register(phase4Event());
 
     expect($registration->status)->toBe('confirmed');
-    Mail::assertQueued(RegistrationConfirmed::class, fn ($mail): bool => count($mail->attachments()) === 1);
+    Mail::assertQueued(RegistrationConfirmed::class, fn (RegistrationConfirmed $mail): bool => count($mail->attachments()) === 1);
 });
 
 it('sends capacity overflow to the waitlist', function (): void {

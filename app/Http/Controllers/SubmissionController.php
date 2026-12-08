@@ -38,6 +38,8 @@ class SubmissionController extends Controller
             return redirect()->route('submit.thanks');
         }
 
+        // start_time is read only for a timed event, where validation requires it.
+        /** @var array{group_id: string, title: string, date: string, start_time: string, end_time?: string|null, all_day?: bool|null, location?: string|null, description: string, submitter_name: string, submitter_email: string} $data */
         $data = $request->validate([
             'group_id' => ['required', 'exists:groups,id'],
             'title' => ['required', 'string', 'max:255'],

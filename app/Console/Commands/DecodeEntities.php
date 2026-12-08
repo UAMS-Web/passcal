@@ -52,10 +52,10 @@ class DecodeEntities extends Command
                     ->get();
 
                 foreach ($rows as $row) {
+                    // Every target column is text, and rows without a value are excluded above.
+                    /** @var string $value */
                     $value = $row->{$column};
-                    // Every target column is text, so the value is already a string.
-                    // @pest-mutate-ignore: RemoveStringCast
-                    $decoded = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
                     if ($decoded === $value) {
                         continue;
                     }
