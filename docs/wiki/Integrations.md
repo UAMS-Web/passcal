@@ -1,5 +1,3 @@
-Written against v0.2.3.
-
 The integrations PassCal ships, one section each.
 
 ## Linked calendars

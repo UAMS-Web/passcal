@@ -5,9 +5,10 @@ name: Publish wiki
 # browser is overwritten. The `github-wiki` skill (.claude/skills/github-wiki/SKILL.md) records
 # how the action behaves at the pinned commit.
 #
-# Before the publish step, check-wiki-current.mjs fails the run when a page has no `Written against`
-# line, names a version a minor release or more behind the latest tag, or still holds template text, so a stale page
-# is not published. A patch release forces no edit.
+# Before the publish step, check-wiki-current.mjs fails the run when `_Footer.md` has no `Written against`
+# line or names a version a minor release or more behind the latest tag, or when a page carries a
+# `Written against` line of its own or still holds template text, so a stale page is not published. A patch
+# release forces no edit.
 #
 # It runs by hand only. It does not run on pull requests, so it is not one of `main`'s required checks.
 

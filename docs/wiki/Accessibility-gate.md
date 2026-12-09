@@ -1,5 +1,3 @@
-Written against v0.2.3.
-
 PassCal blocks publishing content that fails WCAG 2.2 AA. By the end of this page you know what the gate checks and where it runs.
 
 ## What the gate checks
