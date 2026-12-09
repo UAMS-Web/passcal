@@ -1,5 +1,3 @@
-Written against v0.2.3.
-
 The checks that run on this repository.
 
 ## The suite

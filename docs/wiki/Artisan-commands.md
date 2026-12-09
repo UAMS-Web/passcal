@@ -1,5 +1,3 @@
-Written against v0.2.3.
-
 Every `passcal:` command in `app/Console/Commands/`, with what it does. Run each with `php artisan <command>`.
 
 | Command | What it does |

@@ -1,5 +1,3 @@
-Written against v0.2.3.
-
 By the end of this page you know which LiveWhale-style URLs PassCal serves and how the WordPress widget embed keeps working.
 
 ## Feeds
