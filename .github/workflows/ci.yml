@@ -19,6 +19,10 @@ name: CI
 #   so the chain's skip-baseline check does not run (the repository carries no
 #   `tests/skip-baseline.json`). The same suite runs on in-memory SQLite as the `tests` job
 #   below, so a failure on one database and not the other names the database.
+# - `changed-tests: false`. The chain's `changed-tests` job is on by default from v0.28.0 and
+#   compares `tests/Unit` only, in a job with no database. This repository keeps its own
+#   `changed-tests` job beside the call, which compares every changed test file under `tests/`
+#   (Feature tests included), so the chain's copy is switched off rather than run twice.
 # - `mutate-paths: app`, `mutate-advisory: false` and `mutate-shards: 4`. `app` is the whole
 #   coverage `<source>` in phpunit.xml. Mutation gates: a survivor fails the aggregate, since the
 #   whole population reached mutation-clean (#145, #21).
@@ -59,7 +63,7 @@ permissions:
 jobs:
   # The shared chain. Its checks report as `checks / <job name> (<operating system>)`.
   checks:
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.27.1
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.28.1
     with:
       pest: true
       pest-mysql-image: mysql:8.4
@@ -82,6 +86,7 @@ jobs:
       mutate-paths: app
       mutate-advisory: false
       mutate-shards: 4
+      changed-tests: false
 
   tests:
     runs-on: ubuntu-latest
