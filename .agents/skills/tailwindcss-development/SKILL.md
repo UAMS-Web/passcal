@@ -138,6 +138,7 @@ Every change meets these without being asked, and the pull request does not need
 - Visible keyboard focus on everything interactive.
 - Reduced-motion preferences respected.
 - Text contrast meeting WCAG AA, checked with the [`wcag-contrast`](../wcag-contrast/SKILL.md) skill rather than judged by eye.
+- Every form field has an accessible name and the form works by keyboard alone, tested as the [`keyboard-accessible-forms`](../keyboard-accessible-forms/SKILL.md) skill describes.
 
 ### Interface Copy
 
