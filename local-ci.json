@@ -7,6 +7,7 @@
       "sentinel-key\\.php$",
       "wp-config\\.php$",
       "\\.sql(\\.gz)?$",
+      "\\.sql\\.tar\\.gz$",
       "\\.(csv|tsv|xlsx?)$",
       "(^|/)\\.env(\\.(local|production|prod|staging|testing|backup))?$",
       "\\.pem$",
