@@ -10,9 +10,13 @@ name: Publish wiki
 # `Written against` line of its own or still holds template text, so a stale page is not published. A patch
 # release forces no edit.
 #
-# It runs by hand only. It does not run on pull requests, so it is not one of `main`'s required checks.
+# It runs when a release is published, from the release's tag, so the wiki describes what people
+# install; it also runs by hand, from the branch chosen. It does not run on pull requests, so it is
+# not one of `main`'s required checks.
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
 
 concurrency:
@@ -37,7 +41,10 @@ jobs:
           fetch-depth: 0
 
       - name: Check the pages are current
-        run: node .claude/skills/github-wiki/scripts/check-wiki-current.mjs --require-release
+        env:
+          # Empty on a manual run, where the highest version tag stands in.
+          RELEASE: ${{ github.event.release.tag_name }}
+        run: node .claude/skills/github-wiki/scripts/check-wiki-current.mjs --require-release --release "$RELEASE"
 
       # Pinned to the commit of v5.0.6. Take input names from that commit's action.yml, not
       # from the README on the action's default branch, which describes unreleased changes.
