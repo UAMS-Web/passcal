@@ -15,10 +15,11 @@ name: CI
 # - `pest: true` with `pest-mysql-image` and `pest-mysql-database`. The chain's `pest` job is
 #   the MySQL job: it starts the service and runs `pest-command`, which writes the
 #   application key the suite needs before it boots, runs every migration up and down on
-#   MySQL, then runs the suite against MySQL. A custom `pest-command` writes no JUnit report,
-#   so the chain's skip-baseline check does not run (the repository carries no
-#   `tests/skip-baseline.json`). The same suite runs on in-memory SQLite as the `tests` job
-#   below, so a failure on one database and not the other names the database.
+#   MySQL, then runs the suite against MySQL. A custom `pest-command` writes no JUnit report
+#   of its own, so the chain's skip-baseline check does not run; the command writes the report
+#   and runs the same check itself, against `tests/skip-baseline.json` (UAMS-Web/passcal#195).
+#   The same suite runs on in-memory SQLite as the `tests` job below, so a failure on one
+#   database and not the other names the database.
 # - `changed-tests: false`. The chain's `changed-tests` job is on by default from v0.28.0 and
 #   compares `tests/Unit` only, in a job with no database. This repository keeps its own
 #   `changed-tests` job beside the call, which compares every changed test file under `tests/`
@@ -80,7 +81,11 @@ jobs:
         # down() cannot reverse it, on MySQL fails the job here.
         php artisan migrate --force
         php artisan migrate:reset --force
-        php artisan test
+        php artisan test --log-junit=junit.xml
+        # The comparison the chain makes for the default command: fail when more tests were
+        # skipped than tests/skip-baseline.json records. The chain skips it for this command
+        # because it writes no report there.
+        php .claude/skills/pest-testing/scripts/check-skip-baseline.php --report=junit.xml --baseline=tests/skip-baseline.json
         # The reset left the database empty, so a table here means the suite connected to MySQL.
         php -r '$pdo = new PDO("mysql:host=127.0.0.1;dbname=passcal_ci", "root", ""); exit($pdo->query("SHOW TABLES LIKE \"events\"")->rowCount() === 1 ? 0 : 1);'
       mutate-paths: app
