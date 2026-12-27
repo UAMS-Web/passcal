@@ -32,3 +32,5 @@ livewhale_data.sql
 livewhale_data.sql.tar.gz
 schema.sql
 restore_errors.log
+
+/junit.xml

@@ -1,0 +1,10 @@
+{
+    "bands": {
+        "suite": {
+            "expected": 0,
+            "why": "The suite skips no test: none calls skip(), markTestSkipped() or a skip helper, so a skipped case on MySQL means a test lost its input.",
+            "owner": "@joshdaugherty",
+            "review": "2027-01-26"
+        }
+    }
+}
