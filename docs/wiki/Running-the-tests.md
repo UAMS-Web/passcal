@@ -9,14 +9,16 @@ vendor/bin/pest
 php artisan test
 ```
 
-## Local CI
+## Before a push
 
 ```sh
-node .claude/skills/local-ci/local-ci.mjs --dry-run
-node .claude/skills/local-ci/local-ci.mjs --all
+composer test:pint
+composer test:refactor
+composer stan
+php artisan test
 ```
 
-The runner runs the same checks locally, before a push. The gate is the `CI` workflow on the pull request, which calls the shared chain in `UAMS-Web/uams-ci-workflows`.
+They check formatting, the Rector rules, static analysis and the suite, and change no file. The gate is the `CI` workflow on the pull request, which calls the shared chain in `UAMS-Web/uams-ci-workflows`.
 
 ## The accessibility job
 
