@@ -66,11 +66,11 @@ The long-form documentation lives in the [wiki](https://github.com/UAMS-Web/pass
 - [Integrations](https://github.com/UAMS-Web/passcal/wiki/Integrations): linked calendars, the Statamic add-on, single sign-on, roles, RSVP, sharing and public submissions
 - [Artisan commands](https://github.com/UAMS-Web/passcal/wiki/Artisan-commands): every `passcal:` command
 - [Accessibility gate](https://github.com/UAMS-Web/passcal/wiki/Accessibility-gate): the WCAG 2.2 AA publishing gate
-- [Running the tests](https://github.com/UAMS-Web/passcal/wiki/Running-the-tests): the suite, local CI and the accessibility and embed checks
+- [Running the tests](https://github.com/UAMS-Web/passcal/wiki/Running-the-tests): the suite, the checks to run before a push, and the accessibility and embed checks
 
 ## Tests
 
-`vendor/bin/pest` or `php artisan test`. The [Running the tests](https://github.com/UAMS-Web/passcal/wiki/Running-the-tests) page covers local CI and the other checks. The gate is the `CI` workflow on the pull request, which calls the shared chain in `UAMS-Web/uams-ci-workflows`.
+`vendor/bin/pest` or `php artisan test`. The [Running the tests](https://github.com/UAMS-Web/passcal/wiki/Running-the-tests) page covers the checks to run before a push and the other checks in `CI`. The gate is the `CI` workflow on the pull request, which calls the shared chain in `UAMS-Web/uams-ci-workflows`.
 
 ## License
 
